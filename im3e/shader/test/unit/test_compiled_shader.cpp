@@ -14,32 +14,62 @@ namespace {
 // Header of a SPIR-V module: magic number, version 1.5, generator, bound and schema
 constexpr std::array<uint32_t, 5U> SpirvHeader{0x07230203U, 0x00010500U, 0U, 1U, 0U};
 
-auto createFakeReflection() -> ShaderReflection
+}  // namespace
+
+TEST(CompiledShaderTest, constructor)
 {
-    return ShaderReflection{
+    const ShaderReflection reflection{
         .entryPoints{
-            ShaderEntryPoint{
-                .stage = ShaderStage::Vertex,
-                .name = "vertexMain",
-            },
+            ShaderEntryPoint{.stage = ShaderStage::Vertex,
+                             .name = "vertexMain",
+                             .pushConstants =
+                                 PushConstantRange{
+                                     .size = 64U,
+                                 }},
             ShaderEntryPoint{
                 .stage = ShaderStage::Fragment,
                 .name = "fragmentMain",
             },
         },
     };
-};
-
-}  // namespace
-
-TEST(CompiledShaderTest, constructor)
-{
-    const auto reflection = createFakeReflection();
     const CompiledShader shader(SpirvHeader, reflection);
 
     EXPECT_THAT(shader.getSpirv().data(), Eq(SpirvHeader.data()));
     EXPECT_THAT(shader.getSpirv().size(), Eq(SpirvHeader.size()));
     EXPECT_THAT(shader.getReflection(), Eq(reflection));
+}
+
+TEST(CompiledShaderTest, constructor_withEmptyReflection)
+{
+    EXPECT_THROW(CompiledShader(SpirvHeader, ShaderReflection{}), std::invalid_argument);
+}
+
+TEST(CompiledShaderTest, constructor_withSingleEntryPoint)
+{
+    const ShaderReflection reflection{
+        .entryPoints{
+            ShaderEntryPoint{
+                .stage = ShaderStage::Vertex,
+                .name = "vertexShader",
+            },
+        },
+    };
+    CompiledShader shader(SpirvHeader, reflection);
+    EXPECT_THAT(shader.getReflection(), Eq(reflection));
+}
+
+TEST(CompiledShaderTest, constructor_withInvalidPushConstantSize)
+{
+    const ShaderReflection reflection{
+        .entryPoints{
+            ShaderEntryPoint{
+                .stage = ShaderStage::Fragment,
+                .name = "main",
+                .pushConstants = PushConstantRange{.size = 0U},
+            },
+        },
+    };
+    EXPECT_THROW(CompiledShader(SpirvHeader, reflection), std::invalid_argument);
 }
 
 TEST(CompiledShaderTest, constructor_withEmptyCode)

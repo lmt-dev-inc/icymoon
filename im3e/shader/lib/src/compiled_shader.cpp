@@ -2,6 +2,7 @@
 
 #include <im3e/utils/core/throw_utils.h>
 
+#include <algorithm>
 #include <stdexcept>
 #include <utility>
 
@@ -28,4 +29,13 @@ CompiledShader::CompiledShader(std::span<const uint32_t> spirv, ShaderReflection
   , m_reflection(std::move(reflection))
 {
     throwIfSpirvInvalid(m_spirv);
+    throwIfFalse<std::invalid_argument>(!m_reflection.entryPoints.empty(),
+                                        "Cannot create compiled shader without any entry point");
+    throwIfFalse<std::invalid_argument>(
+        std::ranges::all_of(m_reflection.entryPoints,
+                            [](const ShaderEntryPoint& entryPoint) {
+                                return !entryPoint.pushConstants.has_value() ||
+                                       (entryPoint.pushConstants.value().size > 0U);
+                            }),
+        "Cannot create compiled shader with an entry point whose push constants size is 0");
 }
