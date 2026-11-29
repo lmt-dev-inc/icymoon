@@ -321,17 +321,42 @@ auto toShaderStage(SlangStage stage) -> ShaderStage
 
 auto generateReflection(slang::ProgramLayout* programLayout)
 {
-    ShaderReflection reflection{};
+    std::vector<ShaderEntryPoint> entryPoints;
+    entryPoints.reserve(programLayout->getEntryPointCount());
     for (SlangUInt i = 0U; i < programLayout->getEntryPointCount(); i++)
     {
         auto* entryPoint = programLayout->getEntryPointByIndex(i);
 
-        reflection.entryPoints.emplace_back(ShaderEntryPoint{
+        entryPoints.emplace_back(ShaderEntryPoint{
             .stage = toShaderStage(entryPoint->getStage()),
             .name = entryPoint->getName(),
         });
     }
-    return reflection;
+
+    std::optional<PushConstantRange> pushConstants;
+    for (SlangUInt i = 0U; i < programLayout->getParameterCount(); i++)
+    {
+        auto* parameter = programLayout->getParameterByIndex(i);
+        if (parameter->getCategory() == slang::ParameterCategory::PushConstantBuffer)
+        {
+            throwIfFalse<std::runtime_error>(!pushConstants.has_value(),
+                                             "error: only one push constant block is supported");
+            auto* typeLayout = parameter->getTypeLayout();
+            if (typeLayout->getKind() == slang::TypeReflection::Kind::ConstantBuffer)
+            {
+                typeLayout = typeLayout->getElementTypeLayout();
+            }
+            pushConstants = PushConstantRange{
+                .offset = 0U,
+                .size = static_cast<uint32_t>(typeLayout->getSize()),
+            };
+        }
+    }
+
+    return ShaderReflection{
+        .entryPoints = std::move(entryPoints),
+        .pushConstants = std::move(pushConstants),
+    };
 }
 
 void writeFileIfChanged(const std::filesystem::path& filePath, std::string_view content)
@@ -421,16 +446,6 @@ auto convertShaderReflectionToString(const ShaderReflection& reflection, uint32_
         indent++;
         strStream << withIndent() << ".stage = " << entryPoint.stage << ",\n";
         strStream << withIndent() << ".name = \"" << entryPoint.name << "\",\n";
-        if (entryPoint.pushConstants.has_value())
-        {
-            const auto& pushConstants = entryPoint.pushConstants.value();
-            strStream << withIndent() << ".pushConstants = PushConstantRange{\n";
-            indent++;
-            strStream << withIndent() << ".offset = " << pushConstants.offset << "U,\n";
-            strStream << withIndent() << ".size = " << pushConstants.size << "U,\n";
-            indent--;
-            strStream << withIndent() << "},\n";
-        }
         indent--;
         strStream << withIndent() << "},";
     }
@@ -440,6 +455,16 @@ auto convertShaderReflectionToString(const ShaderReflection& reflection, uint32_
         strStream << "\n" << withIndent();
     }
     strStream << "},\n";
+    if (reflection.pushConstants.has_value())
+    {
+        const auto& pushConstants = reflection.pushConstants.value();
+        strStream << withIndent() << ".pushConstants = PushConstantRange{\n";
+        indent++;
+        strStream << withIndent() << ".offset = " << pushConstants.offset << "U,\n";
+        strStream << withIndent() << ".size = " << pushConstants.size << "U,\n";
+        indent--;
+        strStream << withIndent() << "},\n";
+    }
     indent--;
     strStream << withIndent() << "}";
 
@@ -467,7 +492,7 @@ constexpr auto SpirVCode = {spirVCode};
 auto {functionName}() -> const CompiledShader&
 {{
     static const CompiledShader shader{{
-        SpirVCode, 
+        SpirVCode,
 {shaderReflection},
     }};
     return shader;

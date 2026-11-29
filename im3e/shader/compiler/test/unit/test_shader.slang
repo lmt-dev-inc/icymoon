@@ -12,7 +12,7 @@ struct VertexOutput
 static const float2 Positions[3] = { float2(0.0, -0.5), float2(0.5, 0.5), float2(-0.5, 0.5) };
 
 [shader("vertex")]
-VertexOutput vertexMain(uint vertexId: SV_VertexID)
+VertexOutput vertexMain(uint vertexId : SV_VertexID)
 {
     VertexOutput output;
     output.position = float4(Positions[vertexId], 0.0, 1.0);

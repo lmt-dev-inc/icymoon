@@ -26,18 +26,8 @@ auto im3e::operator<<(std::ostream& stream, const PushConstantRange& range) -> s
 
 auto im3e::operator<<(std::ostream& stream, const ShaderEntryPoint& entryPoint) -> std::ostream&
 {
-    std::stringstream pushConstantsStr;
-    if (entryPoint.pushConstants.has_value())
-    {
-        pushConstantsStr << entryPoint.pushConstants.value();
-    }
-    else
-    {
-        pushConstantsStr << "none";
-    }
-
-    stream << fmt::format("ShaderEntryPoint{{ .stage = {}, .name = {}, .pushConstants = {} }}",
-                          fmt::streamed(entryPoint.stage), fmt::streamed(entryPoint.name), pushConstantsStr.str());
+    stream << fmt::format("ShaderEntryPoint{{ .stage = {}, .name = {:?} }}", fmt::streamed(entryPoint.stage),
+                          fmt::streamed(entryPoint.name));
     return stream;
 }
 
@@ -50,6 +40,16 @@ auto im3e::operator<<(std::ostream& stream, const ShaderReflection& reflection) 
         stream << separator << entryPoint;
         separator = ", ";
     }
-    stream << " } }";
+    stream << " }, ";
+    stream << ".pushConstants = ";
+    if (reflection.pushConstants.has_value())
+    {
+        stream << reflection.pushConstants.value();
+    }
+    else
+    {
+        stream << "none";
+    }
+    stream << " }";
     return stream;
 }

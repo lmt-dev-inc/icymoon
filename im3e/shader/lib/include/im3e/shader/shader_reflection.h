@@ -27,9 +27,8 @@ struct PushConstantRange
 /// Function of a shader that a pipeline can run, as declared in its Slang file.
 struct ShaderEntryPoint
 {
-    ShaderStage stage{};                             ///< Stage the entry point runs in.
-    std::string name;                                ///< Name of the entry point.
-    std::optional<PushConstantRange> pushConstants;  ///< Push constants of the entry point, if it has any.
+    ShaderStage stage{};  ///< Stage the entry point runs in.
+    std::string name;     ///< Name of the entry point.
 
     auto operator==(const ShaderEntryPoint&) const -> bool = default;
 };
@@ -43,6 +42,9 @@ struct ShaderReflection
     /// Entry points of the shader, in the order of its Slang file. Several entry points can have the same stage, e.g.
     /// the compute kernels of one file: the code creating a pipeline chooses the ones it uses.
     std::vector<ShaderEntryPoint> entryPoints;
+
+    /// Push constants of the shader module, if it has any.
+    std::optional<PushConstantRange> pushConstants;
 
     auto operator==(const ShaderReflection&) const -> bool = default;
 };

@@ -20,17 +20,19 @@ TEST(CompiledShaderTest, constructor)
 {
     const ShaderReflection reflection{
         .entryPoints{
-            ShaderEntryPoint{.stage = ShaderStage::Vertex,
-                             .name = "vertexMain",
-                             .pushConstants =
-                                 PushConstantRange{
-                                     .size = 64U,
-                                 }},
+            ShaderEntryPoint{
+                .stage = ShaderStage::Vertex,
+                .name = "vertexMain",
+            },
             ShaderEntryPoint{
                 .stage = ShaderStage::Fragment,
                 .name = "fragmentMain",
             },
         },
+        .pushConstants =
+            PushConstantRange{
+                .size = 64U,
+            },
     };
     const CompiledShader shader(SpirvHeader, reflection);
 
@@ -65,9 +67,9 @@ TEST(CompiledShaderTest, constructor_withInvalidPushConstantSize)
             ShaderEntryPoint{
                 .stage = ShaderStage::Fragment,
                 .name = "main",
-                .pushConstants = PushConstantRange{.size = 0U},
             },
         },
+        .pushConstants = PushConstantRange{.size = 0U},
     };
     EXPECT_THROW(CompiledShader(SpirvHeader, reflection), std::invalid_argument);
 }
