@@ -1,3 +1,4 @@
+#include "test_reflection.slang.h"
 #include "test_shader.slang.h"
 
 #include <im3e/shader/compiled_shader.h>
@@ -67,7 +68,19 @@ auto escapeSpaces(const std::string& path) -> std::string
 TEST(ShaderCompilerTest, generatesValidShader)
 {
     // CompiledShader checks the size and the magic number of the code
-    EXPECT_NO_THROW([[maybe_unused]] auto shader = shaders::getTestShader());
+    auto& shader = shaders::getTestShader();
+    const auto& reflection = shader.getReflection();
+    EXPECT_THAT(reflection.entryPoints, ElementsAreArray({
+                                            ShaderEntryPoint{
+                                                .stage = ShaderStage::Vertex,
+                                                .name = "vertexMain",
+                                            },
+                                            ShaderEntryPoint{
+                                                .stage = ShaderStage::Fragment,
+                                                .name = "fragmentMain",
+                                            },
+                                        }));
+    EXPECT_THAT(reflection.pushConstants.has_value(), IsFalse());
 }
 
 TEST(ShaderCompilerTest, generatesSameShaderOnEachCall)
@@ -100,4 +113,39 @@ TEST(ShaderCompilerTest, writesGeneratedFilesDependingOnShaderAndImportedModules
     std::ifstream file(path::fromUtf8(TEST_SHADER_GENERATED_DIR) / "test_shader.slang.d", std::ios::binary);
     const std::string depfile{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
     EXPECT_THAT(depfile, Eq(expected));
+}
+
+TEST(ShaderCompilerTest, generatesReflection)
+{
+    const auto& shader = shaders::getTestReflectionShader();
+    const auto& reflection = shader.getReflection();
+
+    const auto expectedReflection = ShaderReflection{
+        .entryPoints{
+            ShaderEntryPoint{
+                .stage = ShaderStage::Vertex,
+                .name = "projectCorner",
+            },
+            ShaderEntryPoint{
+                .stage = ShaderStage::Fragment,
+                .name = "shaderFlat",
+            },
+            ShaderEntryPoint{
+                .stage = ShaderStage::Fragment,
+                .name = "shaderTint",
+            },
+            ShaderEntryPoint{
+                .stage = ShaderStage::Compute,
+                .name = "clearData",
+            },
+        },
+        .pushConstants =
+            PushConstantRange{
+                .offset = 0U,
+                .size = 112U,
+            },
+    };
+
+    EXPECT_THAT(reflection.entryPoints, ElementsAreArray(expectedReflection.entryPoints));
+    EXPECT_THAT(reflection.pushConstants, Eq(expectedReflection.pushConstants));
 }

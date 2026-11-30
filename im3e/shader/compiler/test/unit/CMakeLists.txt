@@ -7,6 +7,7 @@ im3e_add_unit_tests_executable(
     test_shader_compiler.cpp
     test_syntax_error.slang
   SHADERS
+    test_reflection.slang
     test_shader.slang
 )
 

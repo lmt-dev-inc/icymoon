@@ -2,31 +2,22 @@
     // C++ IntelliSense: include paths and defines come from the active CMake preset
     "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
     "cmake.useCMakePresets": "always",
-    // Test Explorer: group tests by GTest suite ("Suite.Test"), and run the selected tests in one parallel ctest
-    // invocation instead of one ctest invocation per test:
-    "cmake.ctest.testSuiteDelimiter": "\\.",
-    "cmake.ctest.testSuiteDelimiterMaxOccurrence": 1,
-    "cmake.ctest.allowParallelJobs": true,
     // "Run Tests with Coverage" (coverage presets only): see cmake/code_coverage/im3e_init_code_coverage.cmake
     "cmake.preRunCoverageTarget": "im3e_coverage_clean",
     "cmake.postRunCoverageTarget": "im3e_coverage_report",
     "cmake.coverageInfoFiles": [
         "${command:cmake.buildDirectory}/coverage/lcov.info"
     ],
-    // Coverage Gutters shows the same lcov.info in the editor, for any coverage preset. It reads the file directly,
-    // as the Test Coverage view stopped showing line coverage from CMake Tools (seen with VS Code 1.146).
-    "coverage-gutters.coverageBaseDir": "build/*/coverage",
-    "coverage-gutters.coverageFileNames": [
-        "lcov.info"
-    ],
-    "coverage-gutters.showGutterCoverage": true,
-    "coverage-gutters.showLineCoverage": false,
-    "coverage-gutters.showRulerCoverage": false,
-    "coverage-gutters.watchOnActivate": true,
-    // Don't re-run configure when a CMakeLists.txt / *.cmake file changes
-    "cmake.configureOnEdit": false,
     // Don't re-run configure when CMakePresets.json changes (the preset is reloaded and re-applied)
     "cmake.automaticReconfigure": false,
+    // Don't re-run configure when a CMakeLists.txt / *.cmake file changes
+    "cmake.configureOnEdit": false,
+    // Test Explorer: group tests by GTest suite ("Suite.Test"), and run the selected tests in one parallel ctest
+    // invocation instead of one ctest invocation per test:
+    "cmake.ctest.testSuiteDelimiter": "\\.",
+    "cmake.ctest.testSuiteDelimiterMaxOccurrence": 1,
+    "cmake.ctest.allowParallelJobs": true,
+    "cmake.ctest.neverDebugTestsWithLaunchConfiguration": true,
     // Status bar: show the CMake Tools launch target picker (hidden by default since CMake Tools 1.17), and hide
     // VS Code's own launch.json debug button in favour of the CMake Tools one
     "cmake.options.advanced": {
@@ -37,6 +28,16 @@
             "statusBarVisibility": "visible"
         }
     },
+    // Coverage Gutters shows the same lcov.info in the editor, for any coverage preset. It reads the file directly,
+    // as the Test Coverage view stopped showing line coverage from CMake Tools (seen with VS Code 1.146).
+    "coverage-gutters.coverageBaseDir": "build/*/coverage",
+    "coverage-gutters.coverageFileNames": [
+        "lcov.info"
+    ],
+    "coverage-gutters.showGutterCoverage": true,
+    "coverage-gutters.showLineCoverage": false,
+    "coverage-gutters.showRulerCoverage": false,
+    "coverage-gutters.watchOnActivate": true,
     "debug.showInStatusBar": "never",
     "editor.formatOnSave": true,
     "editor.acceptSuggestionOnCommitCharacter": false,
@@ -54,7 +55,8 @@
         "**/profiles/{base,os,compilers,variants}/*": "ini",
         "**/profiles/*-*-*": "ini"
     },
+    "files.trimTrailingWhitespace": true,
+    "files.insertFinalNewline": true,
     "python.terminal.activateEnvironment": true,
     "python.analysis.typeCheckingMode": "standard",
-    "cmake.ctest.neverDebugTestsWithLaunchConfiguration": true,
 }

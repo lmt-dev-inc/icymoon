@@ -18,6 +18,7 @@
 //
 // Arguments are read as UTF-8 on every OS. On Windows, argv uses the code page of the process, so CLI11 reads them
 // from the UTF-16 command line instead.
+#include <im3e/shader/shader_reflection.h>
 #include <im3e/utils/core/path_utils.h>
 #include <im3e/utils/core/throw_utils.h>
 
@@ -38,6 +39,7 @@
 #include <regex>
 #include <set>
 #include <span>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -296,6 +298,68 @@ auto generateSpirVCode(Slang::ComPtr<slang::IComponentType> program)
     return spirVCode;
 }
 
+auto getProgramLayout(Slang::ComPtr<slang::IComponentType> program)
+{
+    Slang::ComPtr<slang::IBlob> diagnostics;
+    auto layout = program->getLayout(0, diagnostics.writeRef());
+    logIfExists(diagnostics);
+    throwIfNull<std::runtime_error>(layout, "error: failed to get the program layout");
+    return layout;
+}
+
+auto toShaderStage(SlangStage stage) -> ShaderStage
+{
+    switch (stage)
+    {
+        case SLANG_STAGE_VERTEX: return ShaderStage::Vertex;
+        case SLANG_STAGE_FRAGMENT: return ShaderStage::Fragment;
+        case SLANG_STAGE_COMPUTE: return ShaderStage::Compute;
+        default: break;
+    }
+    throw std::runtime_error(fmt::format("error: could not convert Slang shader stage {}: not supported",
+                                         static_cast<SlangStageIntegral>(stage)));
+}
+
+auto generateReflection(slang::ProgramLayout* programLayout)
+{
+    std::vector<ShaderEntryPoint> entryPoints;
+    entryPoints.reserve(programLayout->getEntryPointCount());
+    for (SlangUInt i = 0U; i < programLayout->getEntryPointCount(); i++)
+    {
+        auto* entryPoint = programLayout->getEntryPointByIndex(i);
+
+        entryPoints.emplace_back(ShaderEntryPoint{
+            .stage = toShaderStage(entryPoint->getStage()),
+            .name = entryPoint->getName(),
+        });
+    }
+
+    std::optional<PushConstantRange> pushConstants;
+    for (SlangUInt i = 0U; i < programLayout->getParameterCount(); i++)
+    {
+        auto* parameter = programLayout->getParameterByIndex(i);
+        if (parameter->getCategory() == slang::ParameterCategory::PushConstantBuffer)
+        {
+            throwIfFalse<std::runtime_error>(!pushConstants.has_value(),
+                                             "error: only one push constant block is supported");
+            auto* typeLayout = parameter->getTypeLayout();
+            if (typeLayout->getKind() == slang::TypeReflection::Kind::ConstantBuffer)
+            {
+                typeLayout = typeLayout->getElementTypeLayout();
+            }
+            pushConstants = PushConstantRange{
+                .offset = 0U,
+                .size = static_cast<uint32_t>(typeLayout->getSize()),
+            };
+        }
+    }
+
+    return ShaderReflection{
+        .entryPoints = std::move(entryPoints),
+        .pushConstants = std::move(pushConstants),
+    };
+}
+
 void writeFileIfChanged(const std::filesystem::path& filePath, std::string_view content)
 {
     // Keeps the timestamp of an unchanged file, so that the build system doesn't rebuild what depends on it. Comparing
@@ -368,7 +432,59 @@ auto convertSpirVToString(Slang::ComPtr<slang::IBlob> spirVCode) -> std::string
     return fmt::format("std::array<uint32_t, {wordCount}>{{{text}\n}}", "wordCount"_a = words.size(), "text"_a = text);
 }
 
-void createSourceFile(const Arguments& args, Slang::ComPtr<slang::IBlob> spirVCode)
+auto convertShaderStageToString(ShaderStage stage) -> std::string
+{
+    switch (stage)
+    {
+        case ShaderStage::Vertex: return "ShaderStage::Vertex";
+        case ShaderStage::Fragment: return "ShaderStage::Fragment";
+        case ShaderStage::Compute: return "ShaderStage::Compute";
+        default: break;
+    }
+    throw std::runtime_error(fmt::format("error: shader stage {} not supported", static_cast<uint32_t>(stage)));
+}
+
+auto convertShaderReflectionToString(const ShaderReflection& reflection, uint32_t indent) -> std::string
+{
+    auto withIndent = [&indent]() { return std::string(indent * 4U, ' '); };
+
+    std::stringstream strStream;
+    strStream << withIndent() << "ShaderReflection{\n";
+    indent++;
+    strStream << withIndent() << ".entryPoints{";
+    indent++;
+    for (const auto& entryPoint : reflection.entryPoints)
+    {
+        strStream << "\n" << withIndent() << "ShaderEntryPoint{\n";
+        indent++;
+        strStream << withIndent() << ".stage = " << convertShaderStageToString(entryPoint.stage) << ",\n";
+        strStream << withIndent() << ".name = \"" << entryPoint.name << "\",\n";
+        indent--;
+        strStream << withIndent() << "},";
+    }
+    indent--;
+    if (!reflection.entryPoints.empty())
+    {
+        strStream << "\n" << withIndent();
+    }
+    strStream << "},\n";
+    if (reflection.pushConstants.has_value())
+    {
+        const auto& pushConstants = reflection.pushConstants.value();
+        strStream << withIndent() << ".pushConstants = PushConstantRange{\n";
+        indent++;
+        strStream << withIndent() << ".offset = " << pushConstants.offset << "U,\n";
+        strStream << withIndent() << ".size = " << pushConstants.size << "U,\n";
+        indent--;
+        strStream << withIndent() << "},\n";
+    }
+    indent--;
+    strStream << withIndent() << "}";
+
+    return strStream.str();
+}
+
+void createSourceFile(const Arguments& args, Slang::ComPtr<slang::IBlob> spirVCode, const ShaderReflection& reflection)
 {
     constexpr auto Source = R"(// Generated by im3e_shader_compiler
 // Source file: "{shaderFile}"
@@ -378,15 +494,20 @@ void createSourceFile(const Arguments& args, Slang::ComPtr<slang::IBlob> spirVCo
 #include <array>
 #include <cstdint>
 
+using namespace im3e;
+
 namespace {{
 
 constexpr auto SpirVCode = {spirVCode};
 
 }}  // namespace
 
-auto {functionName}() -> const im3e::CompiledShader&
+auto {functionName}() -> const CompiledShader&
 {{
-    static const im3e::CompiledShader shader{{SpirVCode}};
+    static const CompiledShader shader{{
+        SpirVCode,
+{shaderReflection},
+    }};
     return shader;
 }}
 )";
@@ -394,7 +515,8 @@ auto {functionName}() -> const im3e::CompiledShader&
     writeFileIfChanged(args.source,
                        fmt::format(Source, "shaderFile"_a = path::toUtf8(args.input.filename()),
                                    "headerFile"_a = path::toUtf8(args.header.filename()),
-                                   "spirVCode"_a = convertSpirVToString(spirVCode), "functionName"_a = args.function));
+                                   "spirVCode"_a = convertSpirVToString(spirVCode), "functionName"_a = args.function,
+                                   "shaderReflection"_a = convertShaderReflectionToString(reflection, 2U)));
 }
 
 // Absolute path in generic form ("/" separators on every OS), escaped for the Makefile syntax of depfiles, which CMake
@@ -468,10 +590,12 @@ int main(int argc, char* argv[])
         const auto entryPoints = getEntryPoints(arguments.input, module);
         const auto program = composeAndLinkProgram(session, module, entryPoints);
         const auto spirVCode = generateSpirVCode(program);
+        const auto programLayout = getProgramLayout(program);
+        const auto reflection = generateReflection(programLayout);
 
         FunctionName functionName{arguments.function};
         createHeaderFile(arguments.input, arguments.header, functionName);
-        createSourceFile(arguments, spirVCode);
+        createSourceFile(arguments, spirVCode, reflection);
         createDepfile(arguments, module);
     }
     catch (const std::exception& exception)
