@@ -68,7 +68,7 @@ auto escapeSpaces(const std::string& path) -> std::string
 TEST(ShaderCompilerTest, generatesValidShader)
 {
     // CompiledShader checks the size and the magic number of the code
-    auto shader = shaders::getTestShader();
+    auto& shader = shaders::getTestShader();
     const auto& reflection = shader.getReflection();
     EXPECT_THAT(reflection.entryPoints, ElementsAreArray({
                                             ShaderEntryPoint{
@@ -115,10 +115,10 @@ TEST(ShaderCompilerTest, writesGeneratedFilesDependingOnShaderAndImportedModules
     EXPECT_THAT(depfile, Eq(expected));
 }
 
-TEST(ShaderCompilerTest, reflection)
+TEST(ShaderCompilerTest, generatesReflection)
 {
-    const auto shader = shaders::getTestReflectionShader();
-    const auto reflection = shader.getReflection();
+    const auto& shader = shaders::getTestReflectionShader();
+    const auto& reflection = shader.getReflection();
 
     const auto expectedReflection = ShaderReflection{
         .entryPoints{

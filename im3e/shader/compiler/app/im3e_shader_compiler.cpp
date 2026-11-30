@@ -433,7 +433,7 @@ auto convertSpirVToString(Slang::ComPtr<slang::IBlob> spirVCode) -> std::string
 
 auto convertShaderReflectionToString(const ShaderReflection& reflection, uint32_t indent) -> std::string
 {
-    auto withIndent = [&indent]() { return std::string(indent, '\t'); };
+    auto withIndent = [&indent]() { return std::string(indent * 4U, ' '); };
 
     std::stringstream strStream;
     strStream << withIndent() << "ShaderReflection{\n";
