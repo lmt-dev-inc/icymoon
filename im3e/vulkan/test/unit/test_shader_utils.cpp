@@ -19,6 +19,7 @@ struct ShaderUtilsTest : public Test
     NiceMock<MockDevice> m_mockDevice;
     MockVulkanDeviceFcts& m_mockFcts = m_mockDevice.getMockDeviceFcts();
     const VkDevice m_mockVkDevice = m_mockDevice.getMockVkDevice();
+    const VkPipelineLayout m_mockVkLayout = reinterpret_cast<VkPipelineLayout>(0xc2a8f);
     const CompiledShader m_shader{
         FakeSpirv,
         ShaderReflection{
@@ -30,6 +31,27 @@ struct ShaderUtilsTest : public Test
             },
         },
     };
+
+    auto createGraphicsShader(bool withPushConstants = false)
+    {
+        return CompiledShader{
+            FakeSpirv,
+            ShaderReflection{
+                .entryPoints{
+                    ShaderEntryPoint{
+                        .stage = ShaderStage::Vertex,
+                        .name = "vertexShader",
+                    },
+                    ShaderEntryPoint{
+                        .stage = ShaderStage::Fragment,
+                        .name = "fragmentMain",
+                    },
+                },
+                .pushConstants = withPushConstants ? std::make_optional(PushConstantRange{.offset = 0U, .size = 128U})
+                                                   : std::nullopt,
+            },
+        };
+    }
 };
 
 }  // namespace
@@ -56,5 +78,107 @@ TEST_F(ShaderUtilsTest, createVkShaderModule)
 TEST_F(ShaderUtilsTest, createVkShaderModule_onFailure)
 {
     ON_CALL(m_mockFcts, vkCreateShaderModule(_, _, _, _)).WillByDefault(Return(VK_ERROR_OUT_OF_HOST_MEMORY));
-    EXPECT_THROW(createVkShaderModule(m_mockDevice, m_shader), std::runtime_error);
+    EXPECT_THROW([[maybe_unused]] const auto vkModule = createVkShaderModule(m_mockDevice, m_shader),
+                 std::runtime_error);
+}
+
+TEST_F(ShaderUtilsTest, createVkPipelineLayout)
+{
+    const auto shader = createGraphicsShader(true);
+    const auto expectedVkLayout = reinterpret_cast<VkPipelineLayout>(0xb4de2a);
+
+    EXPECT_CALL(m_mockFcts, vkCreatePipelineLayout(m_mockVkDevice, NotNull(), IsNull(), NotNull()))
+        .WillOnce(Invoke([&expectedVkLayout](Unused, auto* vkCreateInfo, Unused, auto* vkLayout) {
+            EXPECT_THAT(vkCreateInfo->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO));
+            EXPECT_THAT(vkCreateInfo->pushConstantRangeCount, Eq(1U));
+
+            auto* vkPushConstantRange = vkCreateInfo->pPushConstantRanges;
+            EXPECT_THAT(vkPushConstantRange, NotNull());
+            EXPECT_THAT(vkPushConstantRange->offset, Eq(0U));
+            EXPECT_THAT(vkPushConstantRange->size, Eq(128U));
+
+            *vkLayout = expectedVkLayout;
+            return VK_SUCCESS;
+        }));
+
+    const auto result = createVkPipelineLayout(m_mockDevice, shader);
+    EXPECT_THAT(result.get(), Eq(expectedVkLayout));
+
+    EXPECT_CALL(m_mockFcts, vkDestroyPipelineLayout(m_mockVkDevice, expectedVkLayout, IsNull()));
+}
+
+TEST_F(ShaderUtilsTest, createVkPipelineLayout_withoutPushConstant)
+{
+    const auto shader = createGraphicsShader(false);
+    const auto expectedVkLayout = reinterpret_cast<VkPipelineLayout>(0xb4de2a);
+
+    EXPECT_CALL(m_mockFcts, vkCreatePipelineLayout(m_mockVkDevice, NotNull(), IsNull(), NotNull()))
+        .WillOnce(Invoke([&expectedVkLayout](Unused, auto* vkCreateInfo, Unused, auto* vkLayout) {
+            EXPECT_THAT(vkCreateInfo->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO));
+            EXPECT_THAT(vkCreateInfo->pushConstantRangeCount, Eq(0U));
+            *vkLayout = expectedVkLayout;
+            return VK_SUCCESS;
+        }));
+
+    const auto vkLayout = createVkPipelineLayout(m_mockDevice, shader);
+    EXPECT_THAT(vkLayout.get(), Eq(expectedVkLayout));
+}
+
+TEST_F(ShaderUtilsTest, createVkPipelineLayout_whenVulkanFails)
+{
+    const auto shader = createGraphicsShader(false);
+
+    EXPECT_CALL(m_mockFcts, vkCreatePipelineLayout(m_mockVkDevice, NotNull(), IsNull(), NotNull()))
+        .WillOnce(Return(VK_ERROR_OUT_OF_HOST_MEMORY));
+
+    EXPECT_THROW([[maybe_unused]] const auto vkLayout = createVkPipelineLayout(m_mockDevice, shader),
+                 std::runtime_error);
+}
+
+TEST_F(ShaderUtilsTest, createVkGraphicsPipeline)
+{
+    const auto config = GraphicsPipelineConfig{
+        .vkColorFormat = VK_FORMAT_R8G8B8A8_SRGB,
+    };
+    const auto shader = createGraphicsShader();
+    const auto expectedVkPipeline = reinterpret_cast<VkPipeline>(0x4ff7de);
+
+    EXPECT_CALL(m_mockFcts, vkCreateGraphicsPipelines(m_mockVkDevice, IsNull(), 1U, NotNull(), IsNull(), NotNull()))
+        .WillOnce(Invoke([&expectedVkPipeline](Unused, Unused, Unused, auto* vkCreateInfo, Unused, auto* vkPipeline) {
+            EXPECT_THAT(vkCreateInfo->sType, Eq(VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO));
+            EXPECT_THAT(vkCreateInfo->stageCount, Eq(2U));
+
+            auto* vertexStage = vkCreateInfo->pStages;
+            EXPECT_THAT(vertexStage->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO));
+            EXPECT_THAT(vertexStage->stage, Eq(VK_SHADER_STAGE_VERTEX_BIT));
+            EXPECT_THAT(vertexStage->pName, StrEq("vertexShader"));
+
+            auto* fragmentStage = vkCreateInfo->pStages + 1;
+            EXPECT_THAT(fragmentStage->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO));
+            EXPECT_THAT(fragmentStage->stage, Eq(VK_SHADER_STAGE_FRAGMENT_BIT));
+            EXPECT_THAT(fragmentStage->pName, StrEq("fragmentMain"));
+
+            *vkPipeline = expectedVkPipeline;
+            return VK_SUCCESS;
+        }));
+
+    const auto vkPipeline = createVkGraphicsPipeline(m_mockDevice, m_mockVkLayout, shader, config);
+    EXPECT_THAT(vkPipeline.get(), Eq(expectedVkPipeline));
+
+    EXPECT_CALL(m_mockFcts, vkDestroyPipeline(m_mockVkDevice, expectedVkPipeline, IsNull()));
+}
+
+TEST_F(ShaderUtilsTest, createVkGraphicsPipeline_whenVulkanFails)
+{
+    const auto config = GraphicsPipelineConfig{
+        .vkColorFormat = VK_FORMAT_R8G8B8A8_SRGB,
+    };
+    const auto shader = createGraphicsShader();
+
+    EXPECT_CALL(m_mockFcts, vkCreateGraphicsPipelines(m_mockVkDevice, IsNull(), 1U, NotNull(), IsNull(), NotNull()))
+        .WillOnce(Return(VK_ERROR_DEVICE_LOST));
+
+    EXPECT_THROW(
+        [[maybe_unused]] const auto vkPipeline = createVkGraphicsPipeline(m_mockDevice, m_mockVkLayout, shader, config),
+        std::runtime_error);
 }

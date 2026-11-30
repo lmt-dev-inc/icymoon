@@ -9,12 +9,13 @@ namespace im3e {
 /// @brief Create a shader module from SPIR-V compiled at build time.
 /// @details The module holds every entry point of the shader.
 /// @throws std::runtime_error if Vulkan fails to create the module.
-auto createVkShaderModule(const IDevice& device, const CompiledShader& shader) -> VkUniquePtr<VkShaderModule>;
+[[nodiscard]] auto createVkShaderModule(const IDevice& device, const CompiledShader& shader)
+    -> VkUniquePtr<VkShaderModule>;
 
-/// @brief Create an empty pipeline layout, without descriptor set layouts or push constant ranges.
-/// @details For shaders without resources.
+/// @brief Create a pipeline layout based on shader reflection provided by a CompiledShader.
 /// @throws std::runtime_error if Vulkan fails to create the layout.
-auto createVkPipelineLayout(const IDevice& device) -> VkUniquePtr<VkPipelineLayout>;
+[[nodiscard]] auto createVkPipelineLayout(const IDevice& device, const CompiledShader& shader)
+    -> VkUniquePtr<VkPipelineLayout>;
 
 /// @brief What a graphics pipeline needs to know that its shader can't provide.
 struct GraphicsPipelineConfig
@@ -28,7 +29,8 @@ struct GraphicsPipelineConfig
 /// @details The pipeline draws triangle lists without vertex input, with a dynamic viewport and scissor, no culling,
 /// a single sample, and writes all the channels of one color attachment without blending.
 /// @throws std::runtime_error if Vulkan fails to create the pipeline.
-auto createVkGraphicsPipeline(const IDevice& device, VkPipelineLayout vkPipelineLayout, const CompiledShader& shader,
-                              const GraphicsPipelineConfig& config) -> VkUniquePtr<VkPipeline>;
+[[nodiscard]] auto createVkGraphicsPipeline(const IDevice& device, VkPipelineLayout vkPipelineLayout,
+                                            const CompiledShader& shader, const GraphicsPipelineConfig& config)
+    -> VkUniquePtr<VkPipeline>;
 
 }  // namespace im3e
