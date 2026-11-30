@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <stdexcept>
 
 using namespace im3e;
@@ -94,8 +95,13 @@ TEST_F(ShaderUtilsTest, createVkPipelineLayout)
 
             auto* vkPushConstantRange = vkCreateInfo->pPushConstantRanges;
             EXPECT_THAT(vkPushConstantRange, NotNull());
-            EXPECT_THAT(vkPushConstantRange->offset, Eq(0U));
-            EXPECT_THAT(vkPushConstantRange->size, Eq(128U));
+            if (vkPushConstantRange != nullptr)
+            {
+                EXPECT_THAT(vkPushConstantRange->stageFlags,
+                            Eq(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT));
+                EXPECT_THAT(vkPushConstantRange->offset, Eq(0U));
+                EXPECT_THAT(vkPushConstantRange->size, Eq(128U));
+            }
 
             *vkLayout = expectedVkLayout;
             return VK_SUCCESS;
@@ -142,21 +148,30 @@ TEST_F(ShaderUtilsTest, createVkGraphicsPipeline)
     };
     const auto shader = createGraphicsShader();
     const auto expectedVkPipeline = reinterpret_cast<VkPipeline>(0x4ff7de);
+    const auto mockVkModule = reinterpret_cast<VkShaderModule>(0x1f3edac);
+
+    EXPECT_CALL(m_mockFcts, vkCreateShaderModule(m_mockVkDevice, NotNull(), IsNull(), NotNull()))
+        .WillOnce(DoAll(SetArgPointee<3>(mockVkModule), Return(VK_SUCCESS)));
 
     EXPECT_CALL(m_mockFcts, vkCreateGraphicsPipelines(m_mockVkDevice, IsNull(), 1U, NotNull(), IsNull(), NotNull()))
-        .WillOnce(Invoke([&expectedVkPipeline](Unused, Unused, Unused, auto* vkCreateInfo, Unused, auto* vkPipeline) {
+        .WillOnce(Invoke([&](Unused, Unused, Unused, auto* vkCreateInfo, Unused, auto* vkPipeline) {
             EXPECT_THAT(vkCreateInfo->sType, Eq(VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO));
             EXPECT_THAT(vkCreateInfo->stageCount, Eq(2U));
+            if (vkCreateInfo->stageCount >= 2U && vkCreateInfo->pStages != nullptr)
+            {
+                auto* vertexStage = vkCreateInfo->pStages;
+                EXPECT_THAT(vertexStage->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO));
+                EXPECT_THAT(vertexStage->stage, Eq(VK_SHADER_STAGE_VERTEX_BIT));
+                EXPECT_THAT(vertexStage->module, Eq(mockVkModule));
+                EXPECT_THAT(vertexStage->pName, StrEq("vertexShader"));
 
-            auto* vertexStage = vkCreateInfo->pStages;
-            EXPECT_THAT(vertexStage->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO));
-            EXPECT_THAT(vertexStage->stage, Eq(VK_SHADER_STAGE_VERTEX_BIT));
-            EXPECT_THAT(vertexStage->pName, StrEq("vertexShader"));
-
-            auto* fragmentStage = vkCreateInfo->pStages + 1;
-            EXPECT_THAT(fragmentStage->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO));
-            EXPECT_THAT(fragmentStage->stage, Eq(VK_SHADER_STAGE_FRAGMENT_BIT));
-            EXPECT_THAT(fragmentStage->pName, StrEq("fragmentMain"));
+                auto* fragmentStage = vkCreateInfo->pStages + 1;
+                EXPECT_THAT(fragmentStage->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO));
+                EXPECT_THAT(fragmentStage->stage, Eq(VK_SHADER_STAGE_FRAGMENT_BIT));
+                EXPECT_THAT(fragmentStage->module, Eq(mockVkModule));
+                EXPECT_THAT(fragmentStage->pName, StrEq("fragmentMain"));
+            }
+            EXPECT_THAT(vkCreateInfo->layout, Eq(m_mockVkLayout));
 
             *vkPipeline = expectedVkPipeline;
             return VK_SUCCESS;

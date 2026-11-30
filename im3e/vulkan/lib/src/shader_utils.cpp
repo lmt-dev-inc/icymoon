@@ -2,9 +2,15 @@
 
 #include <im3e/shader/shader_reflection.h>
 
+#include <fmt/format.h>
+
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <numeric>
+#include <ranges>
+#include <stdexcept>
+#include <vector>
 
 using namespace im3e;
 

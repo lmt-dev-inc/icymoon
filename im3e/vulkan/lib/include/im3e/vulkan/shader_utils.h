@@ -12,8 +12,11 @@ namespace im3e {
 [[nodiscard]] auto createVkShaderModule(const IDevice& device, const CompiledShader& shader)
     -> VkUniquePtr<VkShaderModule>;
 
-/// @brief Create a pipeline layout based on shader reflection provided by a CompiledShader.
-/// @throws std::runtime_error if Vulkan fails to create the layout.
+/// @brief Create a pipeline layout from the reflection of a shader.
+/// @details The layout only has the push constant range of the shader, if any, visible to all its entry points. It has
+/// no descriptor set layouts: shaders that bind resources are not supported yet.
+/// @throws std::runtime_error if the shader has an entry point of an unsupported stage, or if Vulkan fails to create
+/// the layout.
 [[nodiscard]] auto createVkPipelineLayout(const IDevice& device, const CompiledShader& shader)
     -> VkUniquePtr<VkPipelineLayout>;
 
