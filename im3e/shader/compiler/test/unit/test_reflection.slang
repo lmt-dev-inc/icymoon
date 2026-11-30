@@ -11,7 +11,7 @@ struct PushConstants
     // Offset float4x4 + float3 + float = 64 + 12 + 4 = 80 bytes
     float3 color2;
     // Offset float4x4 + float3 + float + float3 = 80 + 3*4 = 92 bytes
-    // But, with the default memory layout in slang, float3 memory offset must be 16 byte aligned so offset becomes
+    // But, with the default memory layout in slang, float4 memory offset must be 16 byte aligned so offset becomes
     // 96 bytes
     float4 tint;
 };

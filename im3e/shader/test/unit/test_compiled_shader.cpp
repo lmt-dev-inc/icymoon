@@ -14,11 +14,9 @@ namespace {
 // Header of a SPIR-V module: magic number, version 1.5, generator, bound and schema
 constexpr std::array<uint32_t, 5U> SpirvHeader{0x07230203U, 0x00010500U, 0U, 1U, 0U};
 
-}  // namespace
-
-TEST(CompiledShaderTest, constructor)
+auto createFakeReflection() -> ShaderReflection
 {
-    const ShaderReflection reflection{
+    return ShaderReflection{
         .entryPoints{
             ShaderEntryPoint{
                 .stage = ShaderStage::Vertex,
@@ -34,6 +32,13 @@ TEST(CompiledShaderTest, constructor)
                 .size = 64U,
             },
     };
+}
+
+}  // namespace
+
+TEST(CompiledShaderTest, constructor)
+{
+    const auto reflection = createFakeReflection();
     const CompiledShader shader(SpirvHeader, reflection);
 
     EXPECT_THAT(shader.getSpirv().data(), Eq(SpirvHeader.data()));
@@ -76,12 +81,12 @@ TEST(CompiledShaderTest, constructor_withInvalidPushConstantSize)
 
 TEST(CompiledShaderTest, constructor_withEmptyCode)
 {
-    EXPECT_THROW(CompiledShader(std::span<const uint32_t>(), ShaderReflection{}), std::invalid_argument);
+    EXPECT_THROW(CompiledShader(std::span<const uint32_t>(), createFakeReflection()), std::invalid_argument);
 }
 
 TEST(CompiledShaderTest, constructor_withTooShortCode)
 {
-    EXPECT_THROW(CompiledShader(std::span(SpirvHeader).first(4U), ShaderReflection{}), std::invalid_argument);
+    EXPECT_THROW(CompiledShader(std::span(SpirvHeader).first(4U), createFakeReflection()), std::invalid_argument);
 }
 
 TEST(CompiledShaderTest, constructor_withWrongMagicNumber)
@@ -89,5 +94,5 @@ TEST(CompiledShaderTest, constructor_withWrongMagicNumber)
     auto code = SpirvHeader;
     code[0] = 0x03022307U;  // Magic number with the wrong byte order
 
-    EXPECT_THROW(CompiledShader(code, ShaderReflection{}), std::invalid_argument);
+    EXPECT_THROW(CompiledShader(code, createFakeReflection()), std::invalid_argument);
 }
