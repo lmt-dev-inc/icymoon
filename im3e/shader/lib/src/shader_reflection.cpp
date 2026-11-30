@@ -3,7 +3,7 @@
 #include <fmt/format.h>
 #include <fmt/ostream.h>
 
-#include <sstream>
+#include <ostream>
 
 using namespace im3e;
 

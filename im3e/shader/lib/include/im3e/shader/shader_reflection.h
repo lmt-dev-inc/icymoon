@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <ostream>
 #include <string>
@@ -15,7 +16,7 @@ enum class ShaderStage
     Compute
 };
 
-/// Part of the push constant memory that an entry point reads.
+/// Push constant memory description.
 struct PushConstantRange
 {
     uint32_t offset{};  ///< Start of the range, in bytes from the start of the push constant memory.

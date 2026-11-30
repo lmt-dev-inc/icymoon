@@ -39,6 +39,7 @@
 #include <regex>
 #include <set>
 #include <span>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -431,6 +432,18 @@ auto convertSpirVToString(Slang::ComPtr<slang::IBlob> spirVCode) -> std::string
     return fmt::format("std::array<uint32_t, {wordCount}>{{{text}\n}}", "wordCount"_a = words.size(), "text"_a = text);
 }
 
+auto convertShaderStageToString(ShaderStage stage) -> std::string
+{
+    switch (stage)
+    {
+        case ShaderStage::Vertex: return "ShaderStage::Vertex";
+        case ShaderStage::Fragment: return "ShaderStage::Fragment";
+        case ShaderStage::Compute: return "ShaderStage::Compute";
+        default: break;
+    }
+    throw std::runtime_error(fmt::format("error: shader stage {} not supported", static_cast<uint32_t>(stage)));
+}
+
 auto convertShaderReflectionToString(const ShaderReflection& reflection, uint32_t indent) -> std::string
 {
     auto withIndent = [&indent]() { return std::string(indent * 4U, ' '); };
@@ -444,7 +457,7 @@ auto convertShaderReflectionToString(const ShaderReflection& reflection, uint32_
     {
         strStream << "\n" << withIndent() << "ShaderEntryPoint{\n";
         indent++;
-        strStream << withIndent() << ".stage = " << entryPoint.stage << ",\n";
+        strStream << withIndent() << ".stage = " << convertShaderStageToString(entryPoint.stage) << ",\n";
         strStream << withIndent() << ".name = \"" << entryPoint.name << "\",\n";
         indent--;
         strStream << withIndent() << "},";

@@ -2,7 +2,6 @@
 
 #include <im3e/utils/core/throw_utils.h>
 
-#include <algorithm>
 #include <stdexcept>
 #include <utility>
 

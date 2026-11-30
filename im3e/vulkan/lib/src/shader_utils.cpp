@@ -1,5 +1,7 @@
 #include <im3e/vulkan/shader_utils.h>
 
+#include <im3e/shader/shader_reflection.h>
+
 #include <array>
 #include <cstdint>
 
