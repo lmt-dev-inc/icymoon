@@ -24,8 +24,9 @@ public:
       : m_context(throwIfArgNull(std::move(context), "Vulkan frame pipeline requires a context"))
       , m_device(m_context->getDevice())
       , m_logger(m_device->createLogger("VulkanFramePipeline"))
-      , m_vkPipelineLayout(createVkPipelineLayout(*m_device))
-      , m_vkPipeline(createVkGraphicsPipeline(*m_device, m_vkPipelineLayout.get(), shaders::getTriangleShader(),
+      , m_shader(shaders::getTriangleShader())
+      , m_vkPipelineLayout(createVkPipelineLayout(*m_device, m_shader))
+      , m_vkPipeline(createVkGraphicsPipeline(*m_device, m_vkPipelineLayout.get(), m_shader,
                                               GraphicsPipelineConfig{
                                                   .vkColorFormat = ColorVkFormat,
                                               }))
@@ -129,6 +130,7 @@ private:
     std::shared_ptr<IDevice> m_device;
     std::unique_ptr<ILogger> m_logger;
 
+    const CompiledShader& m_shader;
     VkUniquePtr<VkPipelineLayout> m_vkPipelineLayout;
     VkUniquePtr<VkPipeline> m_vkPipeline;
     std::unique_ptr<IImage> m_image;

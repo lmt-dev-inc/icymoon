@@ -2,10 +2,52 @@
 
 #include <im3e/shader/shader_reflection.h>
 
+#include <fmt/format.h>
+
+#include <algorithm>
 #include <array>
 #include <cstdint>
+#include <numeric>
+#include <ranges>
+#include <stdexcept>
+#include <vector>
 
 using namespace im3e;
+
+namespace {
+
+auto convertToVkShaderStage(ShaderStage stage) -> VkShaderStageFlagBits
+{
+    switch (stage)
+    {
+        case ShaderStage::Vertex: return VK_SHADER_STAGE_VERTEX_BIT;
+        case ShaderStage::Fragment: return VK_SHADER_STAGE_FRAGMENT_BIT;
+        case ShaderStage::Compute: return VK_SHADER_STAGE_COMPUTE_BIT;
+    }
+    throw std::runtime_error(
+        fmt::format("Cannot convert shader stage to Vulkan flag: {} not supported", static_cast<uint32_t>(stage)));
+}
+
+auto accumulateShaderStages(const std::vector<ShaderEntryPoint>& entryPoints) -> VkShaderStageFlags
+{
+    return std::accumulate(entryPoints.cbegin(), entryPoints.cend(), VkShaderStageFlags{},
+                           [](VkShaderStageFlags vkFlags, const ShaderEntryPoint& entryPoint) {
+                               return vkFlags | convertToVkShaderStage(entryPoint.stage);
+                           });
+}
+
+auto convertToPipelineShaderStageCreateInfo(VkShaderModule vkShaderModule, const ShaderEntryPoint& entryPoint)
+    -> VkPipelineShaderStageCreateInfo
+{
+    return VkPipelineShaderStageCreateInfo{
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+        .stage = convertToVkShaderStage(entryPoint.stage),
+        .module = vkShaderModule,
+        .pName = entryPoint.name.c_str(),
+    };
+}
+
+}  // namespace
 
 auto im3e::createVkShaderModule(const IDevice& device, const CompiledShader& shader) -> VkUniquePtr<VkShaderModule>
 {
@@ -26,14 +68,28 @@ auto im3e::createVkShaderModule(const IDevice& device, const CompiledShader& sha
     return makeVkUniquePtr(vkDevice, vkShaderModule, fcts.vkDestroyShaderModule);
 }
 
-auto im3e::createVkPipelineLayout(const IDevice& device) -> VkUniquePtr<VkPipelineLayout>
+auto im3e::createVkPipelineLayout(const IDevice& device, const CompiledShader& shader) -> VkUniquePtr<VkPipelineLayout>
 {
     auto vkDevice = device.getVkDevice();
     auto& fcts = device.getFcts();
+    const auto& reflection = shader.getReflection();
 
-    const VkPipelineLayoutCreateInfo vkCreateInfo{
+    VkPipelineLayoutCreateInfo vkCreateInfo{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
     };
+
+    VkPushConstantRange vkPushConstantRange{};
+    if (reflection.pushConstants.has_value())
+    {
+        const auto& pushConstants = reflection.pushConstants.value();
+        vkPushConstantRange = VkPushConstantRange{
+            .stageFlags = accumulateShaderStages(reflection.entryPoints),
+            .offset = pushConstants.offset,
+            .size = pushConstants.size,
+        };
+        vkCreateInfo.pushConstantRangeCount = 1U;
+        vkCreateInfo.pPushConstantRanges = &vkPushConstantRange;
+    }
 
     VkPipelineLayout vkLayout{};
     throwIfVkFailed(fcts.vkCreatePipelineLayout(vkDevice, &vkCreateInfo, nullptr, &vkLayout),
@@ -47,6 +103,7 @@ auto im3e::createVkGraphicsPipeline(const IDevice& device, VkPipelineLayout vkPi
 {
     auto vkDevice = device.getVkDevice();
     auto& fcts = device.getFcts();
+    const auto& reflection = shader.getReflection();
 
     auto vkShaderModule = createVkShaderModule(device, shader);
 
@@ -56,20 +113,12 @@ auto im3e::createVkGraphicsPipeline(const IDevice& device, VkPipelineLayout vkPi
         .pColorAttachmentFormats = &config.vkColorFormat,
     };
 
-    const auto vkStageCreateInfos = std::to_array({
-        VkPipelineShaderStageCreateInfo{
-            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-            .stage = VK_SHADER_STAGE_VERTEX_BIT,
-            .module = vkShaderModule.get(),
-            .pName = "vertexMain",
-        },
-        VkPipelineShaderStageCreateInfo{
-            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-            .stage = VK_SHADER_STAGE_FRAGMENT_BIT,
-            .module = vkShaderModule.get(),
-            .pName = "fragmentMain",
-        },
-    });
+    std::vector<VkPipelineShaderStageCreateInfo> vkStageCreateInfos;
+    vkStageCreateInfos.reserve(reflection.entryPoints.size());
+    std::ranges::transform(reflection.entryPoints, std::back_inserter(vkStageCreateInfos),
+                           [&vkShaderModule](const auto& entryPoint) {
+                               return convertToPipelineShaderStageCreateInfo(vkShaderModule.get(), entryPoint);
+                           });
 
     const VkPipelineVertexInputStateCreateInfo vkVertexInputStateCreateInfo{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
