@@ -211,7 +211,7 @@ Behavior:
 
 ### Static properties: `ViewTransform`
 
-Most owners (`ViewTransform`, `PerspectiveProjection`, `MapCameraController`, `AnariPlane`, `AnariHeightField`) declare a fixed set of properties as members. [view_transform.h](../../im3e/scene/lib/include/im3e/scene/view_transform.h) is representative:
+Most owners (`ViewTransform`, `PerspectiveProjection`, `MapCameraController`, `AnariPlane`, `AnariHeightField`) declare a fixed set of properties as members. [view_transform.h](../../im3e/anari/src/view_transform.h) is representative:
 
 ```cpp
 class ViewTransform

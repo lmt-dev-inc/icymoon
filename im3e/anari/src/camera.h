@@ -1,8 +1,9 @@
 #pragma once
 
+#include "perspective_projection.h"
+#include "view_transform.h"
+
 #include <im3e/property/property_interface.h>
-#include <im3e/scene/perspective_projection.h>
-#include <im3e/scene/view_transform.h>
 #include <im3e/utils/ray.h>
 #include <im3e/utils/view_frustum.h>
 

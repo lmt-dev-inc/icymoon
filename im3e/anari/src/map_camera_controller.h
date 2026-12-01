@@ -1,8 +1,9 @@
 #pragma once
 
+#include "camera.h"
+
 #include <im3e/property/property.h>
 #include <im3e/property/property_group.h>
-#include <im3e/scene/camera.h>
 
 #include <glm/glm.hpp>
 

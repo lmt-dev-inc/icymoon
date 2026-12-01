@@ -1,4 +1,4 @@
-#include <im3e/scene/view_transform.h>
+#include "view_transform.h"
 
 #include <im3e/test_utils/glm.h>
 #include <im3e/test_utils/test_utils.h>

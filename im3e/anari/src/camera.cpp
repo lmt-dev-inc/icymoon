@@ -1,4 +1,4 @@
-#include <im3e/scene/camera.h>
+#include "camera.h"
 
 #include <im3e/property/property_group.h>
 

@@ -1,4 +1,4 @@
-#include <im3e/scene/map_camera_controller.h>
+#include "map_camera_controller.h"
 
 #include <im3e/utils/core/throw_utils.h>
 #include <im3e/utils/ray.h>

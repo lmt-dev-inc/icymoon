@@ -23,13 +23,13 @@ This document describes the camera classes: what each one is responsible for, wh
 
 ## Overview
 
-The camera is split between two libraries:
+The camera classes are private to `im3e_anari`, their only user. They were in `im3e_scene`, which will hold a new camera designed for the Vulkan renderer (see [Camera](../work_in_progress/vulkan_renderer_plan.md#camera) in the Vulkan Renderer Plan). This document still describes the current classes.
 
 | Class                                    | Library      | Responsibility                                                                          |
 | ---------------------------------------- | ------------ | --------------------------------------------------------------------------------------- |
-| `PerspectiveProjection`, `ViewTransform` | `im3e_scene` | Hold the projection and view parameters as properties and compute their matrices.       |
-| `ICamera` (`Camera`)                     | `im3e_scene` | Combines a projection and a view, keeps the view frustum up to date, creates view rays. |
-| `MapCameraController`                    | `im3e_scene` | Keeps a map-style orbit state and writes the camera's view from it.                     |
+| `PerspectiveProjection`, `ViewTransform` | `im3e_anari` | Hold the projection and view parameters as properties and compute their matrices.       |
+| `ICamera` (`Camera`)                     | `im3e_anari` | Combines a projection and a view, keeps the view frustum up to date, creates view rays. |
+| `MapCameraController`                    | `im3e_anari` | Keeps a map-style orbit state and writes the camera's view from it.                     |
 | `AnariMapCamera`                         | `im3e_anari` | Maps mouse input to controller operations, and pushes the camera to ANARI.              |
 
 ```mermaid
@@ -83,7 +83,7 @@ classDiagram
 
 ### `PerspectiveProjection` and `ViewTransform`
 
-[perspective_projection.h](../../im3e/scene/lib/include/im3e/scene/perspective_projection.h) and [view_transform.h](../../im3e/scene/lib/include/im3e/scene/view_transform.h) store their parameters as `Property<T>` members, so the GUI can show them without extra code. Their matrices are computed lazily by `getMatrix()`, and cached until a parameter changes.
+[perspective_projection.h](../../im3e/anari/src/perspective_projection.h) and [view_transform.h](../../im3e/anari/src/view_transform.h) store their parameters as `Property<T>` members, so the GUI can show them without extra code. Their matrices are computed lazily by `getMatrix()`, and cached until a parameter changes.
 
 - `PerspectiveProjection` holds the vertical field of view (radians), aspect ratio, near and far distances. The projection follows the conventions of [Coordinate Spaces](coordinate_spaces.md).
 - `ViewTransform` holds the position and an orthonormal basis (`direction`, `up`, `right`). `setDirection(direction, up)` derives `right` and re-orthogonalizes `up`, so callers only need an approximate up vector.
@@ -92,7 +92,7 @@ Each one takes an `onChanged` callback, called whenever one of its parameters ch
 
 ### `ICamera`
 
-[camera.h](../../im3e/scene/lib/include/im3e/scene/camera.h) declares the interface and its factory, `createCamera(onChanged)`. The implementation, `Camera`, owns a `PerspectiveProjection` and a `ViewTransform`, and on each change of either one:
+[camera.h](../../im3e/anari/src/camera.h) declares the interface and its factory, `createCamera(onChanged)`. The implementation, `Camera`, owns a `PerspectiveProjection` and a `ViewTransform`, and on each change of either one:
 
 1. recomputes its `ViewFrustum` (used by renderers to cull tiles),
 2. calls its own `onChanged` callback, so that its owner knows the camera must be synced to the renderer.
@@ -103,7 +103,7 @@ Each one takes an `onChanged` callback, called whenever one of its parameters ch
 
 ### `MapCameraController`
 
-[map_camera_controller.h](../../im3e/scene/lib/include/im3e/scene/map_camera_controller.h) navigates a camera above a map. It holds the orbit state described in [Navigation](#navigation), as properties, and each time one of them changes it recomputes the camera's position and direction. The controller never reads the view back: the orbit state is the single source of truth, and the view transform is derived from it.
+[map_camera_controller.h](../../im3e/anari/src/map_camera_controller.h) navigates a camera above a map. It holds the orbit state described in [Navigation](#navigation), as properties, and each time one of them changes it recomputes the camera's position and direction. The controller never reads the view back: the orbit state is the single source of truth, and the view transform is derived from it.
 
 The controller has no GUI dependency: it exposes operations (`pan`, `rotate`, `zoom`) instead of event handlers. Deciding which input triggers which operation is the job of its owner.
 
@@ -118,7 +118,7 @@ The controller has no GUI dependency: it exposes operations (`pan`, `rotate`, `z
 
 ## Why it is split this way
 
-- **Renderer independence.** Everything except the ANARI calls is in `im3e_scene`, so a future renderer only needs a small adapter like `AnariMapCamera`.
+- **Renderer independence.** Everything except the ANARI calls is in classes that don't depend on ANARI, so a future renderer only needs a small adapter like `AnariMapCamera`.
 - **One source of truth.** The view transform's properties are read-only in the GUI. The orbit state is the only editable description of where the camera is.
 - **Testability.** The navigation logic is unit tested without ANARI or a GUI.
 - **Other controllers.** A different navigation style (e.g. first person) is another controller writing to the same `ICamera`.
@@ -216,8 +216,8 @@ The aspect ratio is read-only because it follows the size of the render panel. T
 A renderer adapter follows the pattern of `AnariMapCamera`: it creates the camera with a callback that marks it dirty, drives it with a controller, and syncs it once per frame.
 
 ```cpp
-#include <im3e/scene/camera.h>
-#include <im3e/scene/map_camera_controller.h>
+#include "camera.h"
+#include "map_camera_controller.h"
 
 class MyRendererCamera
 {
@@ -256,7 +256,7 @@ Matrices follow GLM's conventions (right-handed, depth in [0, 1]). A Vulkan rend
 
 ### In tests
 
-`mock_im3e_scene` provides `MockCamera` ([mock_camera.h](../../im3e/scene/mock/include/im3e/scene/mock_camera.h)), to test code that drives an `ICamera` without real projection and view computations. The unit tests of the camera classes are in [im3e/scene/test/unit/](../../im3e/scene/test/unit/).
+`MockCamera` ([mock_camera.h](../../im3e/anari/test/unit/mock_camera.h)) is a helper of the unit tests of `im3e_anari`, to test code that drives an `ICamera` without real projection and view computations. The unit tests of the camera classes are in [im3e/anari/test/unit/](../../im3e/anari/test/unit/).
 
 ## Known limitations
 

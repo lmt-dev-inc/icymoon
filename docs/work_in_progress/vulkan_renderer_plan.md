@@ -51,7 +51,7 @@ Out of scope: ray tracing, real-time simulation, Python bindings, and large-terr
 | `im3e_shader`              | `im3e/shader/`              | C++ types for compiled shaders and reflection data, shared Slang modules. | 1                    |
 | `im3e_vulkan`              | `im3e/vulkan/`              | Gains shader modules, pipelines, depth images and buffers.                | exists               |
 | `im3e_render_vulkan`       | `im3e/render/vulkan/`       | Frame pipeline, object renderers and their shaders.                       | 2                    |
-| `im3e_scene`               | `im3e/scene/`               | Gains scene content: planes, terrains, light.                             | exists               |
+| `im3e_scene`               | `im3e/scene/`               | Camera, then scene content: planes, terrains, light.                      | 3                    |
 | `im3e_testing_interactive` | `im3e/testing/interactive/` | Runs the integration tests that render in a window.                       | 5                    |
 | `im3e_terrain`             | `im3e/terrain/`             | Tile mesh generation, then tile selection and cache.                      | 6                    |
 

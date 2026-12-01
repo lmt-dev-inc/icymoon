@@ -1,4 +1,4 @@
-#include <im3e/scene/mock_camera.h>
+#include "mock_camera.h"
 
 using namespace im3e;
 

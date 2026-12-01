@@ -12,7 +12,6 @@ This document describes how IcyMoon is structured: the libraries it is made of, 
     - [Interfaces: `im3e_api`](#interfaces-im3e_api)
     - [GPU device: `im3e_vulkan`](#gpu-device-im3e_vulkan)
     - [Geospatial data: `im3e_geo`](#geospatial-data-im3e_geo)
-    - [Scene: `im3e_scene`](#scene-im3e_scene)
     - [Shaders: `im3e_shader`](#shaders-im3e_shader)
     - [Windows and GUI: `im3e_guis`](#windows-and-gui-im3e_guis)
     - [Rendering: `im3e_anari`](#rendering-im3e_anari)
@@ -57,7 +56,7 @@ Every header is included through its path from the repository root, e.g. `#inclu
 
 ## Libraries
 
-Libraries are moving to the layout of [Library folders](../development/code_standards.md#library-folders) in the code standards, where each library is a group of targets (`lib/`, `mock/`, `test/...`) and only exposes its own `include/` folder. `im3e_property`, `im3e_scene`, `im3e_shader`, `im3e_vulkan` and `im3e_render_vulkan` follow it. The older libraries (`im3e_utils`, `im3e_api`, `im3e_geo`, `im3e_guis`, `im3e_anari`, `im3e_test_utils`) still use the previous layout:
+Libraries are moving to the layout of [Library folders](../development/code_standards.md#library-folders) in the code standards, where each library is a group of targets (`lib/`, `mock/`, `test/...`) and only exposes its own `include/` folder. `im3e_property`, `im3e_shader`, `im3e_vulkan` and `im3e_render_vulkan` follow it. The older libraries (`im3e_utils`, `im3e_api`, `im3e_geo`, `im3e_guis`, `im3e_anari`, `im3e_test_utils`) still use the previous layout:
 
 ```
 im3e/<module>/
@@ -81,7 +80,6 @@ flowchart BT
     api[im3e_api]
     vulkan[im3e_vulkan]
     geo[im3e_geo]
-    scene[im3e_scene]
     shader[im3e_shader]
     resources[im3e_resources]
     guis[im3e_guis]
@@ -95,7 +93,6 @@ flowchart BT
     vulkan --> shader
     api --> vulkan
     geo --> utils
-    scene --> props
     shader -.-> core
     guis --> api
     guis --> props
@@ -105,7 +102,6 @@ flowchart BT
     anari --> vulkan
     anari --> geo
     anari --> props
-    anari --> scene
     rvulkan --> utils
     rvulkan --> vulkan
 
@@ -119,7 +115,6 @@ There are no cycles. Modules talk to each other through interfaces: the Vulkan c
 
 - `im3e_guis` calls `createDevice` of `im3e_vulkan`, because `GlfwWindowApplication` creates the Vulkan device itself.
 - `im3e_anari` links `im3e_geo` publicly, for the height map quad tree used to pick visible tiles.
-- `im3e_anari` links `im3e_scene` publicly, for the renderer-independent camera.
 
 ### Summary
 
@@ -131,7 +126,6 @@ There are no cycles. Modules talk to each other through interfaces: the Vulkan c
 | `im3e_api`           | interface | Abstract interfaces shared between modules: GUI and windows.                                 | glm                          |
 | `im3e_vulkan`        | static    | Vulkan interfaces (device, images, commands, frame pipeline) and their implementation.       | Vulkan headers, VMA, CImg    |
 | `im3e_geo`           | static    | Height maps from GeoTIFF files, tile pyramid, quad tree for visibility.                      | GDAL                         |
-| `im3e_scene`         | static    | Renderer-independent camera: projection, view transform, map camera controller.              | glm                          |
 | `im3e_shader`        | static    | Shaders compiled at build time, as plain data independent of Vulkan and Slang.               |                              |
 | `im3e_guis`          | static    | GLFW windows, swapchain presentation, ImGui workspace and panels.                            | GLFW, ImGui                  |
 | `im3e_anari`         | static    | ANARI engine, world, camera, renderer and frame pipeline.                                    | ANARI SDK                    |
@@ -194,17 +188,6 @@ There are no cycles. Modules talk to each other through interfaces: the Vulkan c
 - `getGdalInstance` returns a shared GDAL initialization (a mutex-guarded `weak_ptr` singleton), so that `GDALAllRegister()` runs once while height maps are alive.
 - `generateHeightMapQuadTree` builds a quad tree of world-space bounding boxes over the tile pyramid. `HeightMapQuadTreeNode::findVisible(frustum, lod)` returns the tiles of a level of detail that intersect a view frustum.
 
-### Scene: `im3e_scene`
-
-[im3e/scene/](../../im3e/scene/) holds the parts of the scene that do not depend on a renderer.
-For now it contains the camera:
-
-- `PerspectiveProjection` and `ViewTransform` hold the projection and view parameters as properties, and compute their matrices.
-- `ICamera` (created by `createCamera`) combines them, keeps a `ViewFrustum` up to date and creates view rays from NDC positions.
-- `MapCameraController` keeps a map-style orbit state (target point, distance, heading, tilt) and writes the camera's view from it. It offers navigation operations (`pan`, `rotate`, `zoom`) and does not depend on the GUI.
-
-`mock_im3e_scene` provides `MockCamera`. See [Camera](camera.md) for the responsibilities, the change flow and how to use these classes.
-
 ### Shaders: `im3e_shader`
 
 [im3e/shader/](../../im3e/shader/) holds what shaders share, independently of Vulkan and Slang, so that simulation or another backend can use it too:
@@ -246,7 +229,11 @@ Internal classes:
 
 - `AnariDevice` owns the `ANARIDevice` (wrapped in the ANARI debug device when debug is enabled), queries its extensions, and creates ANARI objects (arrays, geometries, materials, surfaces, groups, instances) as `UniquePtrWithDeleter`s.
 - `AnariRenderer` owns the renderer. Its properties are generated from the parameters the ANARI implementation reports for the renderer subtype, so they differ between VisRTX and Helide.
-- `AnariMapCamera` adapts the camera of `im3e_scene` to ANARI. It owns an `ICamera`, a `MapCameraController` and the `ANARICamera`. As an `IGuiEventListener`, it turns mouse drags and wheel steps into controller operations, and `commitChanges()` pushes the camera parameters to ANARI when they changed (see [Camera](camera.md)).
+- The camera classes don't depend on ANARI. They were in `im3e_scene`, which will hold the new camera of the [Vulkan Renderer Plan](../work_in_progress/vulkan_renderer_plan.md#camera). Their unit tests and `MockCamera` are in [im3e/anari/test/unit/](../../im3e/anari/test/unit/). See [Camera](camera.md) for the responsibilities, the change flow and how to use these classes.
+  - `PerspectiveProjection` and `ViewTransform` hold the projection and view parameters as properties, and compute their matrices.
+  - `ICamera` (created by `createCamera`) combines them, keeps a `ViewFrustum` up to date and creates view rays from NDC positions.
+  - `MapCameraController` keeps a map-style orbit state (target point, distance, heading, tilt) and writes the camera's view from it. It offers navigation operations (`pan`, `rotate`, `zoom`) and does not depend on the GUI.
+- `AnariMapCamera` adapts the camera to ANARI. It owns an `ICamera`, a `MapCameraController` and the `ANARICamera`. As an `IGuiEventListener`, it turns mouse drags and wheel steps into controller operations, and `commitChanges()` pushes the camera parameters to ANARI when they changed (see [Camera](camera.md)).
 - `AnariWorld` owns the world, a directional light, and its objects. `AnariInstanceSet` collects the ANARI instances currently in the world, guarded by a mutex, and updates the world's `instance` array only when it changed.
 - `AnariHeightField` streams an `IHeightMap` into the world. It owns a fixed pool of 100 `AnariHeightFieldTile`s. On each update, it asks the quad tree for the tiles visible at the selected level of detail, keeps tiles that are still visible, reuses pooled tiles that already hold the right data, and loads the others from the height map. Each tile is a triangle mesh in its own ANARI group and instance.
 - `AnariPlane` is a simple scalable plane, e.g. for a ground.

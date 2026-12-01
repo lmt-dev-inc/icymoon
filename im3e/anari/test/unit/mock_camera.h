@@ -1,6 +1,7 @@
 #pragma once
 
-#include <im3e/scene/camera.h>
+#include "camera.h"
+
 #include <im3e/test_utils/test_utils.h>
 
 #include <glm/glm.hpp>
