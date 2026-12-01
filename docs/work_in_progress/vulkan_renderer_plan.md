@@ -11,6 +11,7 @@ The renderer grows through visible steps: a triangle, then a camera, a plane, a 
     - [Shaders](#shaders)
     - [Reflection](#reflection)
     - [Renderer](#renderer)
+    - [Camera](#camera)
     - [ANARI](#anari)
   - [Changes to the Architecture Review](#changes-to-the-architecture-review)
   - [Milestones](#milestones)
@@ -94,11 +95,24 @@ The tool uses the Slang reflection API rather than `slangc -reflection-json`. Th
 - **Uploads are recorded in the frame's command buffer.** The device has a [single queue](../architecture/vulkan.md#known-limitations), so a separate transfer path would not gain anything yet.
 - **Y is flipped with a negative viewport height**, as described in [Coordinate Spaces](../architecture/coordinate_spaces.md).
 
+### Camera
+
+The camera is created by the application and given to the frame pipeline, so that it can be configured, driven from outside (controllers, animation, GUI), and shared between views, e.g. two render panels comparing two visualizations of one scene. Only what describes the camera itself is shared. What depends on a viewport is computed by each view.
+
+- **The camera holds its pose and its lens:** position and orientation, vertical field of view, near and far distances, published as properties. It has no aspect ratio, so that views of different sizes can share it. The field of view is vertical: a wider view shows more to the sides.
+- **Per-view values are computed, not stored.** The projection matrix, the view frustum and the rays through NDC positions are free functions of the camera and an aspect ratio, in `im3e_scene`. Each user computes them from its own viewport: the frame pipeline to render and cull, the input handling of a render panel to navigate. Rays are created in `im3e_utils` from an inverse view-projection matrix, which works for any projection, including a future orthographic one. The lens parameters are grouped, so that other projections have a place to go.
+- **The orientation is a quaternion.** Direction, up and right are derived from it, so they stay orthonormal, and the camera can be animated like other objects of the scene. They remain visible as read-only properties. How the pose is stored as properties, as quaternion properties or a property-backed `Transform`, is decided when the camera is written. `Transform::toMatrix()` computes `T * S * R` rather than the usual `T * R * S`, which is to be checked before the camera uses it. A camera has no scale.
+- **No change callback.** The current camera takes a single `onChanged` callback, set by its creator, which can't serve several readers. The new camera has none: the frame pipeline reads it and computes its matrices every frame. Change notification is added when a reader needs it, through the property system.
+- **The map camera controller takes rays.** `pan` receives the rays of the view the mouse is in, computed by the input handler that knows the size of that view, so the controller doesn't depend on a viewport. Mouse bindings move to the GUI layer, out of the renderer.
+- **Per-view work, shared caches.** Work that depends on a frustum, such as tile selection, is done per view, as a wider view needs more tiles. Caches shared between views, such as loaded tiles, serve the requests of all views.
+- **The current camera moves to ANARI.** `ICamera`, `PerspectiveProjection`, `ViewTransform`, `MapCameraController` and `MockCamera` are only used by `im3e_anari`. They become private to it, and are deleted with it in milestone 9. The new camera classes take their names in `im3e_scene`, without a suffix to remove later.
+
 ### ANARI
 
 - **Frozen.** `im3e/anari/` stays where it is and is not moved to `im3e/render/anari/`, or ported to the new scene.
 - **Deleted at parity** (milestone 9).
 - Logic the new renderer needs is rewritten in the new libraries, leaving ANARI untouched. The temporary duplication disappears with the deletion.
+- Code that only ANARI uses moves into `im3e_anari` when the new libraries need its names, such as the current camera classes (see [Camera](#camera)).
 - ANARI still has to compile when shared interfaces change, such as `IFramePipeline`. Changes to those are best kept for after milestone 9 where possible.
 
 ## Changes to the Architecture Review
@@ -187,15 +201,22 @@ Work:
 
 1. Add entry points and push constants to the reflection output of the tool, and generate the C++ push constant struct.
 2. Create pipeline layouts and shader stages from reflection data in `im3e_vulkan`.
-3. Pass an `ICamera` to the frame pipeline, push its matrix, flip Y, and set its aspect ratio from the viewport as `AnariFramePipeline` does.
-4. Add `MapCameraController` to the viewer, as described in [Camera](../architecture/camera.md).
+3. Move `ICamera`, `PerspectiveProjection`, `ViewTransform`, `MapCameraController` and `MockCamera` into `im3e_anari`, as private classes. Their unit tests go with them, in a unit test executable of `im3e_anari`. Nothing changes in behaviour.
+4. Add ray creation from an inverse view-projection matrix and an NDC position to `im3e_utils`.
+5. Add the new `ICamera` to `im3e_scene`, as described in [Camera](#camera): pose and lens properties, and free functions for the projection matrix, the view frustum and view rays from an aspect ratio.
+6. Add the new `MapCameraController` to `im3e_scene`, with `pan` taking rays, and writing the orientation of the camera.
+7. Pass an `ICamera` to the frame pipeline, and push its matrix, computed with the aspect ratio of the viewport, with Y flipped.
+8. Add the controller to the viewer, with a GUI event listener that maps mouse input to controller operations and computes rays from the size of its render panel. Show the camera and controller properties in a properties panel.
+9. Update [Camera](../architecture/camera.md) to describe the new camera, and mark the current one as used by ANARI only, until milestone 9.
 
 **Done when:**
 
 - The triangle can be orbited, panned and zoomed in the viewer.
 - Unit tests check the reflection output of a known shader.
+- Unit tests compute the frustums and rays of one camera for two aspect ratios.
 - An integration test checks the image from two camera positions.
 - `im3e_render_vulkan` has no hand-written pipeline layout or push constant struct.
+- The camera of `im3e_scene` has no aspect ratio.
 
 ### 4. Planes in a scene
 
@@ -295,7 +316,7 @@ Work:
 
 **Done when:**
 
-- The new viewer and the ANARI viewer show the same terrain, in a visual comparison from the same camera positions.
+- The new viewer and the ANARI viewer show the same terrain, in a visual comparison from similar camera positions. The comparison is approximate: the two viewers have separate cameras, and the ANARI viewer isn't tested well enough to be a strict reference.
 - Unit tests with `MockHeightMap` cover selection, reuse, eviction and empty tiles.
 - Navigating and changing the level of detail produce no validation errors.
 
@@ -306,10 +327,10 @@ Work:
 Work:
 
 1. Save screenshots of the ANARI viewer as a reference, in the GitHub issue rather than in the repository.
-2. Delete `im3e/anari/` and `applications/anari/`.
+2. Delete `im3e/anari/` and `applications/anari/`, which also deletes the previous camera classes moved there in milestone 3.
 3. Remove `recipes/anari`, the requirement in `conanfile.py`, `find_package(anari REQUIRED)`, and the ANARI parts of `cmake/im3e_runtime_dlls.cmake`.
 4. Move the quad tree from `im3e_geo` to `im3e_terrain`.
-5. Update the [architecture documents](../architecture/index.md), including the ANARI adapter section of [Camera](../architecture/camera.md).
+5. Update the [architecture documents](../architecture/index.md), including [Camera](../architecture/camera.md), which no longer describes the previous camera.
 
 **Done when:**
 
