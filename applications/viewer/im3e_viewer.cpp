@@ -1,5 +1,6 @@
 #include <im3e/guis/guis.h>
 #include <im3e/render/vulkan/vulkan_render_engine.h>
+#include <im3e/scene/camera.h>
 #include <im3e/utils/loggers.h>
 
 #include <fmt/format.h>
@@ -102,14 +103,17 @@ auto main(int argc, char* argv[]) -> int
                                                             .name = "Viewer",
                                                             .isDebugEnabled = arguments.debugEnabled,
                                                         });
-
         auto device = app->getDevice();
+
+        auto camera = createCamera();
+
         auto renderEngine = createVulkanRenderEngine(device);
         auto renderPipeline = renderEngine->createFramePipeline();
 
         // Main Window
         {
             auto guiWorkspace = createImguiWorkspace("Workspace");
+            guiWorkspace->addPanel(IGuiWorkspace::Location::Left, createImguiPropertyPanel(camera->getProperties()));
             guiWorkspace->addPanel(IGuiWorkspace::Location::Center,
                                    createImguiRenderPanel("Renderer", std::move(renderPipeline)));
             guiWorkspace->addPanel(IGuiWorkspace::Location::Bottom,
