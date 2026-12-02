@@ -112,6 +112,9 @@ public:
     MOCK_METHOD(void, vkCmdClearColorImage,
                 (VkCommandBuffer commandBuffer, VkImage image, VkImageLayout imageLayout,
                  const VkClearColorValue* pColor, uint32_t rangeCount, const VkImageSubresourceRange* pRanges));
+    MOCK_METHOD(void, vkCmdPushConstants,
+                (VkCommandBuffer commandBuffer, VkPipelineLayout layout, VkShaderStageFlags stageFlags, uint32_t offset,
+                 uint32_t size, const void* pValues));
     MOCK_METHOD(void, vkCmdDraw,
                 (VkCommandBuffer commandBuffer, uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex,
                  uint32_t firstInstance));

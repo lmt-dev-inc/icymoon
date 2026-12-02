@@ -60,6 +60,7 @@ struct VulkanDeviceFcts
     PFN_vkCmdBindPipeline vkCmdBindPipeline{};
     PFN_vkCmdPipelineBarrier2 vkCmdPipelineBarrier2{};
     PFN_vkCmdClearColorImage vkCmdClearColorImage{};
+    PFN_vkCmdPushConstants vkCmdPushConstants{};
     PFN_vkCmdDraw vkCmdDraw{};
     PFN_vkCmdBlitImage vkCmdBlitImage{};
     PFN_vkCmdCopyImage vkCmdCopyImage{};

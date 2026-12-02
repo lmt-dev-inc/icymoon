@@ -189,6 +189,7 @@ auto VulkanLoader::loadDeviceFcts(VkDevice vkDevice) const -> VulkanDeviceFcts
         LOAD_DEVICE_FCT(vkCmdBindPipeline),
         LOAD_DEVICE_FCT(vkCmdPipelineBarrier2),
         LOAD_DEVICE_FCT(vkCmdClearColorImage),
+        LOAD_DEVICE_FCT(vkCmdPushConstants),
         LOAD_DEVICE_FCT(vkCmdDraw),
         LOAD_DEVICE_FCT(vkCmdBlitImage),
         LOAD_DEVICE_FCT(vkCmdCopyImage),

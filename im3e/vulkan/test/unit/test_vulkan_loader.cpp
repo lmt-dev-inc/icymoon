@@ -198,6 +198,7 @@ TEST_F(VulkanLoaderTest, loadDeviceFcts)
     expectDeviceFctLoaded(vkDevice, "vkCmdBindPipeline");
     expectDeviceFctLoaded(vkDevice, "vkCmdPipelineBarrier2");
     expectDeviceFctLoaded(vkDevice, "vkCmdClearColorImage");
+    expectDeviceFctLoaded(vkDevice, "vkCmdPushConstants");
     expectDeviceFctLoaded(vkDevice, "vkCmdDraw");
     expectDeviceFctLoaded(vkDevice, "vkCmdBlitImage");
     expectDeviceFctLoaded(vkDevice, "vkCmdCopyImage");
@@ -260,6 +261,7 @@ TEST_F(VulkanLoaderTest, loadDeviceFcts)
     EXPECT_THAT(deviceFcts.vkCmdBindPipeline, NotNull());
     EXPECT_THAT(deviceFcts.vkCmdPipelineBarrier2, NotNull());
     EXPECT_THAT(deviceFcts.vkCmdClearColorImage, NotNull());
+    EXPECT_THAT(deviceFcts.vkCmdPushConstants, NotNull());
     EXPECT_THAT(deviceFcts.vkCmdDraw, NotNull());
     EXPECT_THAT(deviceFcts.vkCmdBlitImage, NotNull());
     EXPECT_THAT(deviceFcts.vkCmdCopyImage, NotNull());
