@@ -14,6 +14,7 @@ im3e_add_library(
 
 target_link_libraries(im3e_render_vulkan
   PUBLIC
+    im3e_scene
     im3e_utils
     im3e_vulkan
 )

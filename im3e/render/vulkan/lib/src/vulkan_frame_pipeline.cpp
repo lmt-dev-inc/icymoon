@@ -20,10 +20,11 @@ constexpr auto ColorVkFormat = VK_FORMAT_R8G8B8A8_UNORM;
 class VulkanFramePipeline : public IFramePipeline
 {
 public:
-    explicit VulkanFramePipeline(std::shared_ptr<IVulkanRenderContext> context)
+    explicit VulkanFramePipeline(std::shared_ptr<IVulkanRenderContext> context, std::shared_ptr<ICamera> camera)
       : m_context(throwIfArgNull(std::move(context), "Vulkan frame pipeline requires a context"))
       , m_device(m_context->getDevice())
       , m_logger(m_device->createLogger("VulkanFramePipeline"))
+      , m_camera(throwIfArgNull(std::move(camera), "Vulkan frame pipeline requires a camera"))
       , m_shader(shaders::getTriangleShader())
       , m_vkPipelineLayout(createVkPipelineLayout(*m_device, m_shader))
       , m_vkPipeline(createVkGraphicsPipeline(*m_device, m_vkPipelineLayout.get(), m_shader,
@@ -129,6 +130,7 @@ private:
     std::shared_ptr<IVulkanRenderContext> m_context;
     std::shared_ptr<IDevice> m_device;
     std::unique_ptr<ILogger> m_logger;
+    std::shared_ptr<ICamera> m_camera;
 
     const CompiledShader& m_shader;
     VkUniquePtr<VkPipelineLayout> m_vkPipelineLayout;
@@ -139,7 +141,8 @@ private:
 
 }  // namespace
 
-auto im3e::createVulkanFramePipeline(std::shared_ptr<IVulkanRenderContext> context) -> std::unique_ptr<IFramePipeline>
+auto im3e::createVulkanFramePipeline(std::shared_ptr<IVulkanRenderContext> context, std::shared_ptr<ICamera> camera)
+    -> std::unique_ptr<IFramePipeline>
 {
-    return std::make_unique<VulkanFramePipeline>(std::move(context));
+    return std::make_unique<VulkanFramePipeline>(std::move(context), std::move(camera));
 }

@@ -1,5 +1,6 @@
 #include <im3e/render/vulkan/vulkan_render_engine.h>
 
+#include <im3e/scene/camera.h>
 #include <im3e/test_utils/pipeline_integration_test.h>
 
 #include <array>
@@ -14,12 +15,14 @@ struct VulkanFramePipelineIntegrationTest : public PipelineIntegrationTest
 {
     VulkanFramePipelineIntegrationTest()
       : m_engine(createVulkanRenderEngine(getDevice()))
+      , m_camera(createCamera())
     {
     }
 
-    auto createPipeline() -> std::unique_ptr<IFramePipeline> { return m_engine->createFramePipeline(); }
+    auto createPipeline() -> std::unique_ptr<IFramePipeline> { return m_engine->createFramePipeline(m_camera); }
 
     std::unique_ptr<IVulkanRenderEngine> m_engine;
+    std::shared_ptr<ICamera> m_camera;
 };
 
 }  // namespace

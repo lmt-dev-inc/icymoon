@@ -21,9 +21,9 @@ public:
     {
     }
 
-    auto createFramePipeline() -> std::unique_ptr<IFramePipeline> override
+    auto createFramePipeline(std::shared_ptr<ICamera> camera) -> std::unique_ptr<IFramePipeline> override
     {
-        return createVulkanFramePipeline(m_context);
+        return createVulkanFramePipeline(m_context, std::move(camera));
     }
 
 private:

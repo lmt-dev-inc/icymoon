@@ -19,6 +19,7 @@ public:
     virtual auto getNear() const -> float = 0;
     virtual auto getFar() const -> float = 0;
     virtual auto getProperties() -> std::weak_ptr<IPropertyGroupAccessor> = 0;
+    virtual auto getProperties() const -> std::weak_ptr<const IPropertyGroupAccessor> = 0;
 };
 
 auto createCamera() -> std::shared_ptr<ICamera>;

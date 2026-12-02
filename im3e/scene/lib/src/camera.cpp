@@ -23,6 +23,10 @@ public:
     auto getNear() const -> float override { return m_near.getValue(); }
     auto getFar() const -> float override { return m_far.getValue(); }
     auto getProperties() -> std::weak_ptr<IPropertyGroupAccessor> override { return m_properties.getAccessor(); }
+    auto getProperties() const -> std::weak_ptr<const IPropertyGroupAccessor> override
+    {
+        return m_properties.getAccessor();
+    }
 
 private:
     Property<float> m_fovY{{

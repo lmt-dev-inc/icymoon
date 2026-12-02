@@ -108,7 +108,7 @@ auto main(int argc, char* argv[]) -> int
         auto camera = createCamera();
 
         auto renderEngine = createVulkanRenderEngine(device);
-        auto renderPipeline = renderEngine->createFramePipeline();
+        auto renderPipeline = renderEngine->createFramePipeline(camera);
 
         // Main Window
         {
