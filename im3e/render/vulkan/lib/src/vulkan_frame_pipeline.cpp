@@ -8,6 +8,9 @@
 #include <im3e/vulkan/shader_utils.h>
 #include <im3e/vulkan/utils.h>
 
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+
 #include <cstdint>
 #include <utility>
 
@@ -16,6 +19,11 @@ using namespace im3e;
 namespace {
 
 constexpr auto ColorVkFormat = VK_FORMAT_R8G8B8A8_UNORM;
+
+auto calculatePerspectiveMatrix(const ICamera& camera, float aspectRatio) -> glm::mat4
+{
+    return glm::perspective(camera.getFovY(), aspectRatio, camera.getNear(), camera.getFar());
+}
 
 class VulkanFramePipeline : public IFramePipeline
 {
@@ -48,6 +56,7 @@ public:
 
         const auto vkCommandBuffer = commandBuffer.getVkCommandBuffer();
         auto& fcts = m_device->getFcts();
+        const auto& reflection = m_shader.getReflection();
         {
             const VkRenderingAttachmentInfo vkColorAttachmentInfo{
                 .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
@@ -78,6 +87,19 @@ public:
             const VkRect2D vkScissor{.extent = vkViewportSize};
             fcts.vkCmdSetScissor(vkCommandBuffer, 0U, 1U, &vkScissor);
 
+            throwIfFalse<std::logic_error>(reflection.pushConstants.has_value(),
+                                           "Unexpected error: shader expected to have push constant");
+            {
+                const auto aspectRatio = static_cast<float>(vkViewportSize.width) /
+                                         static_cast<float>(vkViewportSize.height);
+                const auto perspectiveMatrix = calculatePerspectiveMatrix(*m_camera, aspectRatio);
+
+                const auto& pushConstantsReflection = reflection.pushConstants.value();
+                const auto vkShaderStages = convertToVkShaderStageFlags(pushConstantsReflection.shaderStages);
+                fcts.vkCmdPushConstants(vkCommandBuffer, m_vkPipelineLayout.get(), vkShaderStages,
+                                        pushConstantsReflection.offset, pushConstantsReflection.size,
+                                        &perspectiveMatrix);
+            }
             fcts.vkCmdDraw(vkCommandBuffer, 3U, 1U, 0U, 0U);
 
             fcts.vkCmdEndRendering(vkCommandBuffer);

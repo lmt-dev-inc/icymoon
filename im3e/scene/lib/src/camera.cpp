@@ -2,6 +2,7 @@
 
 #include <im3e/property/property.h>
 #include <im3e/property/property_group.h>
+#include <im3e/utils/math_utils.h>
 
 #include <limits>
 #include <numbers>
@@ -32,9 +33,9 @@ private:
     Property<float> m_fovY{{
         .name = "FOV Y",
         .description = "Vertical field of view",
-        .defaultValue = std::numbers::pi_v<float> / 3.0F,
-        .minValue = std::numbers::pi_v<float> / 180.0F,
-        .maxValue = std::numbers::pi_v<float> * 179.0F / 180.0F,
+        .defaultValue = 60.0_fdeg,
+        .minValue = 1.0_fdeg,
+        .maxValue = 179.0_fdeg,
     }};
     Property<float> m_near{{
         .name = "Near",

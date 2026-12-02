@@ -28,14 +28,6 @@ auto convertToVkShaderStage(ShaderStage stage) -> VkShaderStageFlagBits
         fmt::format("Cannot convert shader stage to Vulkan flag: {} not supported", static_cast<uint32_t>(stage)));
 }
 
-auto accumulateShaderStages(const std::vector<ShaderEntryPoint>& entryPoints) -> VkShaderStageFlags
-{
-    return std::accumulate(entryPoints.cbegin(), entryPoints.cend(), VkShaderStageFlags{},
-                           [](VkShaderStageFlags vkFlags, const ShaderEntryPoint& entryPoint) {
-                               return vkFlags | convertToVkShaderStage(entryPoint.stage);
-                           });
-}
-
 auto convertToPipelineShaderStageCreateInfo(VkShaderModule vkShaderModule, const ShaderEntryPoint& entryPoint)
     -> VkPipelineShaderStageCreateInfo
 {
@@ -48,6 +40,27 @@ auto convertToPipelineShaderStageCreateInfo(VkShaderModule vkShaderModule, const
 }
 
 }  // namespace
+
+auto im3e::convertToVkShaderStageFlags(const Flags<ShaderStage>& flags) -> VkShaderStageFlags
+{
+    VkShaderStageFlags vkFlags{};
+
+    constexpr auto ShaderStagePairs = std::to_array({
+        std::make_pair(ShaderStage::Vertex, VK_SHADER_STAGE_VERTEX_BIT),
+        std::make_pair(ShaderStage::Fragment, VK_SHADER_STAGE_FRAGMENT_BIT),
+        std::make_pair(ShaderStage::Compute, VK_SHADER_STAGE_COMPUTE_BIT),
+    });
+
+    for (auto shaderStagePair : ShaderStagePairs)
+    {
+        if (flags.has(shaderStagePair.first))
+        {
+            vkFlags |= shaderStagePair.second;
+        }
+    }
+
+    return vkFlags;
+}
 
 auto im3e::createVkShaderModule(const IDevice& device, const CompiledShader& shader) -> VkUniquePtr<VkShaderModule>
 {
@@ -83,7 +96,7 @@ auto im3e::createVkPipelineLayout(const IDevice& device, const CompiledShader& s
     {
         const auto& pushConstants = reflection.pushConstants.value();
         vkPushConstantRange = VkPushConstantRange{
-            .stageFlags = accumulateShaderStages(reflection.entryPoints),
+            .stageFlags = convertToVkShaderStageFlags(pushConstants.shaderStages),
             .offset = pushConstants.offset,
             .size = pushConstants.size,
         };

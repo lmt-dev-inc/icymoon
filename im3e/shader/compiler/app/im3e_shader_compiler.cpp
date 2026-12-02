@@ -195,6 +195,7 @@ auto createSlangSession(Slang::ComPtr<slang::IGlobalSession> globalSession, cons
     slang::SessionDesc sessionDesc{
         .targets = &target,
         .targetCount = 1,
+        .defaultMatrixLayoutMode = SLANG_MATRIX_LAYOUT_COLUMN_MAJOR,
         .searchPaths = searchPathPointers.data(),
         .searchPathCount = static_cast<SlangInt>(searchPathPointers.size()),
     };
@@ -322,14 +323,18 @@ auto toShaderStage(SlangStage stage) -> ShaderStage
 
 auto generateReflection(slang::ProgramLayout* programLayout)
 {
+    Flags<ShaderStage> shaderStages;
     std::vector<ShaderEntryPoint> entryPoints;
     entryPoints.reserve(programLayout->getEntryPointCount());
     for (SlangUInt i = 0U; i < programLayout->getEntryPointCount(); i++)
     {
         auto* entryPoint = programLayout->getEntryPointByIndex(i);
 
+        const auto shaderStage = toShaderStage(entryPoint->getStage());
+        shaderStages |= shaderStage;
+
         entryPoints.emplace_back(ShaderEntryPoint{
-            .stage = toShaderStage(entryPoint->getStage()),
+            .stage = shaderStage,
             .name = entryPoint->getName(),
         });
     }
@@ -350,6 +355,7 @@ auto generateReflection(slang::ProgramLayout* programLayout)
             pushConstants = PushConstantRange{
                 .offset = 0U,
                 .size = static_cast<uint32_t>(typeLayout->getSize()),
+                .shaderStages = shaderStages,
             };
         }
     }
@@ -475,6 +481,8 @@ auto convertShaderReflectionToString(const ShaderReflection& reflection, uint32_
         indent++;
         strStream << withIndent() << ".offset = " << pushConstants.offset << "U,\n";
         strStream << withIndent() << ".size = " << pushConstants.size << "U,\n";
+        strStream << withIndent() << ".shaderStages = Flags<ShaderStage>::fromBits("
+                  << pushConstants.shaderStages.toBits() << "),\n";
         indent--;
         strStream << withIndent() << "},\n";
     }

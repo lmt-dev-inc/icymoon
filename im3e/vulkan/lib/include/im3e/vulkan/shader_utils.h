@@ -6,6 +6,11 @@
 
 namespace im3e {
 
+/// @brief Convert ShaderStage flags to VkShaderStageFlags.
+/// @param flags Input flags of type ShaderStage.
+/// @return VkShaderStageFlags
+[[nodiscard]] auto convertToVkShaderStageFlags(const Flags<ShaderStage>& flags) -> VkShaderStageFlags;
+
 /// @brief Create a shader module from SPIR-V compiled at build time.
 /// @details The module holds every entry point of the shader.
 /// @throws std::runtime_error if Vulkan fails to create the module.
