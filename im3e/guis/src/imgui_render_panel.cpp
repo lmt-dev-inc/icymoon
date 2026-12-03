@@ -51,19 +51,19 @@ auto createRenderOutputSampler(const IDevice& rDevice)
 
 auto convertPosFromPixelsToNdc(const ImVec2& rPixels, const ImVec2& rViewportPos, const ImVec2& rViewportSize)
 {
-    // We flip the y axis offset because ImGui uses a Y axis down while our NDC coordinates use a Y axis down.
+    // ImGui pixels and NDC both have y pointing down: the conversion is a scale and an offset.
     return glm::vec2{
         -1.0f + (rPixels.x - rViewportPos.x) * 2.0F / static_cast<float>(rViewportSize.x),
-        1.0f - (rPixels.y - rViewportPos.y) * 2.0F / static_cast<float>(rViewportSize.y),
+        -1.0f + (rPixels.y - rViewportPos.y) * 2.0F / static_cast<float>(rViewportSize.y),
     };
 }
 
 auto convertVecFromPixelsToNdc(const ImVec2& rPixels, const ImVec2& rViewportSize)
 {
-    // We flip the y axis offset because ImGui uses a Y axis down while our NDC coordinates use a Y axis down.
+    // ImGui pixels and NDC both have y pointing down: the conversion is a scale.
     return glm::vec2{
         rPixels.x * 2.0F / static_cast<float>(rViewportSize.x),
-        -rPixels.y * 2.0F / static_cast<float>(rViewportSize.y),
+        rPixels.y * 2.0F / static_cast<float>(rViewportSize.y),
     };
 }
 

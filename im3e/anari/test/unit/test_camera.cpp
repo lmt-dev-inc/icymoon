@@ -44,11 +44,11 @@ TEST_F(CameraTest, createViewRayFromNdc_defaultCamera)
 
     ray = pCamera->createViewRayFromNdc(glm::vec2{1.0F, 1.0F});
     EXPECT_THAT(ray.origin, FloatEq(pCamera->getView().getPosition()));
-    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{0.4472136F, 0.4472136F, -0.7745967F}));
+    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{0.4472136F, -0.4472136F, -0.7745967F}));
 
     ray = pCamera->createViewRayFromNdc(glm::vec2{-1.0F, -1.0F});
     EXPECT_THAT(ray.origin, FloatEq(pCamera->getView().getPosition()));
-    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{-0.4472136F, -0.4472136F, -0.7745967F}));
+    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{-0.4472136F, 0.4472136F, -0.7745967F}));
 }
 
 TEST_F(CameraTest, createViewRayFromNdc_differentPosition)
@@ -67,11 +67,11 @@ TEST_F(CameraTest, createViewRayFromNdc_differentPosition)
 
     ray = pCamera->createViewRayFromNdc(glm::vec2{1.0F, 1.0F});
     EXPECT_THAT(ray.origin, FloatEq(pCamera->getView().getPosition()));
-    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{0.4472136F, 0.4472136F, -0.7745967F}));
+    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{0.4472136F, -0.4472136F, -0.7745967F}));
 
     ray = pCamera->createViewRayFromNdc(glm::vec2{-1.0F, -1.0F});
     EXPECT_THAT(ray.origin, FloatEq(pCamera->getView().getPosition()));
-    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{-0.4472136F, -0.4472136F, -0.7745967F}));
+    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{-0.4472136F, 0.4472136F, -0.7745967F}));
 }
 
 TEST_F(CameraTest, createViewRayFromNdc_differentDirection)
@@ -95,11 +95,11 @@ TEST_F(CameraTest, createViewRayFromNdc_differentDirection)
 
     ray = pCamera->createViewRayFromNdc(glm::vec2{1.0F, 1.0F});
     EXPECT_THAT(ray.origin, FloatEq(rView.getPosition()));
-    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{0.4472136F, 0.7745967F, 0.4472136F}));
+    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{0.4472136F, 0.7745967F, -0.4472136F}));
 
     ray = pCamera->createViewRayFromNdc(glm::vec2{-1.0F, -1.0F});
     EXPECT_THAT(ray.origin, FloatEq(rView.getPosition()));
-    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{-0.4472136F, 0.7745967F, -0.4472136F}));
+    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{-0.4472136F, 0.7745967F, 0.4472136F}));
 }
 
 TEST_F(CameraTest, getProjection)

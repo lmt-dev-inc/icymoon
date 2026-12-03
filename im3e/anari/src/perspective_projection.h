@@ -31,6 +31,9 @@ public:
     {
         return m_group.getAccessor();
     }
+    /// @brief Returns GLM's perspective matrix, in OpenGL's clip space where y points up. This isn't the project's
+    /// convention, where NDC y points down (see docs/standards/math_conventions.md). ANARI receives the parameters, not
+    /// this matrix: don't use it to render. Deleted with im3e_anari.
     [[nodiscard]] auto getMatrix() const -> const glm::mat4&;
 
 private:

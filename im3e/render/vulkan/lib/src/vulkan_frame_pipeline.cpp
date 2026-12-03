@@ -22,7 +22,11 @@ constexpr auto ColorVkFormat = VK_FORMAT_R8G8B8A8_UNORM;
 
 auto calculatePerspectiveMatrix(const ICamera& camera, float aspectRatio) -> glm::mat4
 {
-    return glm::perspective(camera.getFovY(), aspectRatio, camera.getNear(), camera.getFar());
+    // GLM builds OpenGL's clip space, where y points up. Flipping y gives Vulkan's, which is the project's convention
+    // (see "Projection matrices" in docs/standards/math_conventions.md).
+    auto matrix = glm::perspective(camera.getFovY(), aspectRatio, camera.getNear(), camera.getFar());
+    matrix[1][1] *= -1.0F;
+    return matrix;
 }
 
 class VulkanFramePipeline : public IFramePipeline

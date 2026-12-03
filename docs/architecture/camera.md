@@ -252,7 +252,7 @@ private:
 
 Declare the camera before the controller: the controller takes it in its constructor and writes its view right away.
 
-Matrices follow GLM's conventions (right-handed, depth in [0, 1]). A Vulkan renderer must flip y, see [Math Conventions](../standards/math_conventions.md).
+`PerspectiveProjection::getMatrix()` returns GLM's matrix unchanged, in OpenGL's clip space with y up, which isn't the project's convention: a Vulkan renderer must flip y in it (see [ANARI (legacy)](../standards/math_conventions.md#anari-legacy) in the math conventions).
 
 ### In tests
 

@@ -71,6 +71,8 @@ class IGuiEventListener
 public:
     virtual ~IGuiEventListener() = default;
 
+    /// @brief Mouse movement over a render panel. Positions and offset are in the NDC of the panel, with y pointing
+    /// down (see docs/standards/math_conventions.md).
     struct MouseMoveEvent
     {
         glm::vec2 ndcPrevPosition;

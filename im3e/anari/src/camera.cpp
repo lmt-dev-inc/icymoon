@@ -58,7 +58,8 @@ auto Camera::createViewRayFromNdc(const glm::vec2& rNdcPos) const -> Ray
 {
     const auto tanHalfFovY = std::tan(m_projection.getFovY() * 0.5F);
     const auto tanHalfFovX = tanHalfFovY * m_projection.getAspectRatio();
-    const auto viewDir = glm::vec3{rNdcPos.x * tanHalfFovX, rNdcPos.y * tanHalfFovY, -1.0F};
+    // NDC y points down, while the up vector of the view points up
+    const auto viewDir = glm::vec3{rNdcPos.x * tanHalfFovX, -rNdcPos.y * tanHalfFovY, -1.0F};
 
     return Ray{
         .origin = m_view.getPosition(),

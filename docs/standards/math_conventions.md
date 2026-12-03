@@ -1,32 +1,46 @@
 # Math Conventions
 
-Conventions that C++ code and shaders must share: coordinate spaces, their axes, and how matrices are stored and multiplied. A value crossing from one to the other, such as a matrix pushed to a shader, is only correct when both sides follow them.
+Conventions that C++ code and shaders must share: coordinate spaces, their axes, and how matrices are built, stored and multiplied. A value crossing from one to the other, such as a matrix pushed to a shader, is only correct when both sides follow them.
 
 - [Math Conventions](#math-conventions)
   - [Clip space and normalized device coordinates](#clip-space-and-normalized-device-coordinates)
     - [Use in GUI events](#use-in-gui-events)
+  - [Projection matrices](#projection-matrices)
   - [Matrices](#matrices)
+  - [ANARI (legacy)](#anari-legacy)
 
 ## Clip space and normalized device coordinates
 
-**Clip coordinates** are the 4D homogeneous coordinates `(x, y, z, w)` produced by the projection matrix (`PerspectiveProjection` in `im3e/anari/src/perspective_projection.h`) applied to view-space positions. Dividing by `w` (the perspective divide) gives **normalized device coordinates (NDC)**, where the visible volume is a fixed box whatever the camera, viewport size or resolution.
+**Clip coordinates** are the 4D homogeneous coordinates `(x, y, z, w)` produced by the projection matrix applied to view-space positions. Dividing by `w` (the perspective divide) gives **normalized device coordinates (NDC)**, where the visible volume is a fixed box whatever the camera, viewport size or resolution.
 
-IcyMoon follows GLM's right-handed convention, with depth in [0, 1] (`GLM_FORCE_DEPTH_ZERO_TO_ONE` in the root `CMakeLists.txt`):
+View space is right-handed: x points right, y up, and the camera looks down -z, as in GLM. NDC follow Vulkan, with **y pointing down** and depth in [0, 1]:
 
-| Axis | Range in NDC | Direction                                               |
-| ---- | ------------ | ------------------------------------------------------- |
-| x    | [-1, 1]      | -1 is the left edge of the viewport, +1 the right edge  |
-| y    | [-1, 1]      | **positive up**: -1 is the bottom edge, +1 the top edge |
-| z    | [0, 1]       | 0 is the near plane, 1 the far plane                    |
+| Axis | Range in NDC | Direction                                                 |
+| ---- | ------------ | --------------------------------------------------------- |
+| x    | [-1, 1]      | -1 is the left edge of the viewport, +1 the right edge    |
+| y    | [-1, 1]      | **positive down**: -1 is the top edge, +1 the bottom edge |
+| z    | [0, 1]       | 0 is the near plane, 1 the far plane                      |
 
-Graphics APIs and libraries use different conventions, so be careful when you cross a boundary:
+Projection matrices therefore map y pointing up in view space to y pointing down in NDC: a point at the top of the field of view lands at y = -1 (see [Projection matrices](#projection-matrices)). From clip space on, everything agrees on y pointing down:
 
-- **Vulkan**: NDC y points **down**. Vulkan pipelines that render with these matrices must flip y, for example with a negative viewport height.
-- **ImGui and window pixels**: the origin is at the top-left corner and y points **down**, in pixels. Converting to NDC needs a scale, an offset and a y flip (see below).
+- **Vulkan**: NDC, framebuffers and `SV_Position` in shaders. Pipelines need no flip: viewports have a positive height.
+- **Images**: row 0 is the top row, in Vulkan images as in ImGui textures.
+- **ImGui and window pixels**: the origin is at the top-left corner, in pixels. Converting to NDC is a scale and an offset (see below).
 
 ### Use in GUI events
 
-`IGuiEventListener` (`im3e/api/gui.h`) receives mouse movements in NDC units rather than in pixels. Listeners therefore do not depend on the GUI library, the panel size or the display scaling. They can also map positions straight into the scene by casting a view ray through them (`ICamera::createViewRayFromNdc`), which is how `MapCameraController::pan` keeps the ground point under the cursor (see [Camera](../architecture/camera.md#navigation)).
+`IGuiEventListener` (`im3e/api/gui.h`) receives mouse movements in NDC units rather than in pixels, with y pointing down. Listeners therefore do not depend on the GUI library, the panel size or the display scaling. They can also map positions straight into the scene by casting a view ray through them (`ICamera::createViewRayFromNdc`), which is how `MapCameraController::pan` keeps the ground point under the cursor (see [Camera](../architecture/camera.md#navigation)).
+
+## Projection matrices
+
+Projection matrices produce the clip space described above, with y pointing down. They are only built by our own functions, which return them ready to use: callers never flip y.
+
+Internally, these functions use GLM, whose projection functions (`glm::perspective`, `glm::ortho`, `glm::frustum`, `glm::infinitePerspective`...) produce OpenGL's clip space, where y points **up**. GLM's depth range is already [0, 1], as the root `CMakeLists.txt` defines `GLM_FORCE_DEPTH_ZERO_TO_ONE`, but GLM has no option for the direction of y. So each of our functions flips y in GLM's result: `matrix[1][1] *= -1.0F`.
+
+- **Don't call GLM's projection functions directly** outside our projection functions: their result doesn't follow our convention.
+- **Don't use `glm::project` and `glm::unProject`**: they expect OpenGL window coordinates, whose origin is at the bottom-left corner.
+- **Don't copy y flips from OpenGL code.** Code written for OpenGL often flips y to compensate for its bottom-left origin, e.g. `uv.y = 1.0 - uv.y`. Here, NDC map to texture coordinates with `uv = ndc * 0.5 + 0.5`, without a flip.
+- **Winding is as in OpenGL.** Triangles listed counter-clockwise as seen from the camera, in y-up view space, are counter-clockwise on screen: they are front faces with `VK_FRONT_FACE_COUNTER_CLOCKWISE`.
 
 ## Matrices
 
@@ -44,3 +58,12 @@ Matrices are GLM matrices in C++, and `floatNxM` matrices in Slang. Both sides u
 The last row is the one difference left: GLM indexes columns first, Slang (like HLSL) rows first. Code that indexes matrices, rather than multiplying them, must account for it.
 
 Angles are in radians, on both sides.
+
+## ANARI (legacy)
+
+`im3e_anari` predates these conventions in two places, until it is deleted (milestone 9 of the [Vulkan Renderer Plan](../work_in_progress/vulkan_renderer_plan.md)):
+
+- `PerspectiveProjection::getMatrix()` returns GLM's matrix unchanged, in OpenGL's clip space with y up. ANARI doesn't use it: it receives the camera's parameters (field of view, aspect ratio, position, direction...) and builds its own projection. Don't use this matrix to render.
+- ANARI images are stored bottom row first. `AnariFramePipeline` flips their rows when copying them to a Vulkan image.
+
+Its camera follows the NDC of GUI events above: `createViewRayFromNdc` takes NDC with y pointing down.

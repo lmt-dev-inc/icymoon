@@ -93,7 +93,7 @@ The tool uses the Slang reflection API rather than `slangc -reflection-json`. Th
 - **Push constants carry per-draw data.** Vulkan only guarantees 128 bytes, so data shared by a frame moves to a parameter block when lighting needs it.
 - **Each object type has a small private renderer** (plane, terrain) inside `im3e_render_vulkan`, with its own shader and pipeline. New object types add one.
 - **Uploads are recorded in the frame's command buffer.** The device has a [single queue](../architecture/vulkan.md#known-limitations), so a separate transfer path would not gain anything yet.
-- **Y is flipped with a negative viewport height**, as described in [Math Conventions](../standards/math_conventions.md).
+- **Y is flipped in the projection matrix**, so that NDC point down as in Vulkan, as described in [Projection matrices](../standards/math_conventions.md#projection-matrices). Viewports keep a positive height.
 
 ### Camera
 
