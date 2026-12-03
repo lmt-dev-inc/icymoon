@@ -4,8 +4,10 @@
 #include <im3e/property/property_group.h>
 #include <im3e/utils/math_utils.h>
 
+#include <glm/gtc/quaternion.hpp>
+#include <glm/gtx/transform.hpp>
+
 #include <limits>
-#include <numbers>
 
 using namespace im3e;
 
@@ -19,10 +21,31 @@ public:
     void setFovY(float fovY) override { m_fovY.setValue(fovY); }
     void setNear(float nearDistance) override { m_near.setValue(nearDistance); }
     void setFar(float farDistance) override { m_far.setValue(farDistance); }
+    void setPosition(const glm::vec3& position) override { m_position.setValue(position); }
+    void setDirection(const glm::vec3& direction, const glm::vec3& up) override
+    {
+        const auto orientation = glm::quatLookAtRH(glm::normalize(direction), glm::normalize(up));
+
+        // A degenerate input (e.g. parallel or zero vectors) gives a non-unit quaternion, or NaN:
+        constexpr float Tolerance = 1.0e-4F;
+        throwIfFalse<std::invalid_argument>(
+            std::abs(glm::dot(orientation, orientation) - 1.0F) < Tolerance,
+            "Camera direction and up vector must be non-zero and not parallel, and the direction must be normalized");
+
+        m_orientation.setValue(std::move(orientation));
+    }
 
     auto getFovY() const -> float override { return m_fovY.getValue(); }
     auto getNear() const -> float override { return m_near.getValue(); }
     auto getFar() const -> float override { return m_far.getValue(); }
+    auto getPosition() const -> glm::vec3 override { return m_position.getValue(); }
+    auto getViewMatrix() const -> glm::mat4 override
+    {
+        // The view matrix is the inverse of the camera transformation: T * R inversed to inverse(R) * inverse(T):
+        // - inverse(R): the inverse of a unit quaternion is its conjugate
+        // - inverse(T): translation by -position
+        return glm::mat4_cast(glm::conjugate(m_orientation.getValue())) * glm::translate(-m_position.getValue());
+    }
     auto getProperties() -> std::weak_ptr<IPropertyGroupAccessor> override { return m_properties.getAccessor(); }
     auto getProperties() const -> std::weak_ptr<const IPropertyGroupAccessor> override
     {
@@ -49,15 +72,27 @@ private:
         .defaultValue = 10'000.0F,
         .minValue = std::numeric_limits<float>::epsilon(),
     }};
+    Property<glm::vec3> m_position{{
+        .name = "Position",
+        .description = "Camera position",
+        .defaultValue = glm::vec3{0.0F, 0.0F, 0.0F},
+    }};
+    Property<glm::quat> m_orientation{{
+        .name = "Orientation",
+        .description = "Camera orientation",
+        .defaultValue = glm::quat{1.0F, 0.0F, 0.0F, 0.0F},
+    }};
     PropertyGroup m_properties{
         {
-            .name = "Camera Properties",
-            .description = "Group of properties of a camera",
+            .name = "Camera",
+            .description = "Camera Properties",
         },
         {
             m_fovY.getAccessor(),
             m_near.getAccessor(),
             m_far.getAccessor(),
+            m_position.getAccessor(),
+            m_orientation.getAccessor(),
         },
     };
 };
