@@ -53,7 +53,7 @@ target_link_libraries(im3e_anari
 
 im3e_copy_anari_devices(im3e_anari)
 
-# Exception to the library folder rules (docs/development/code_standards.md): im3e/anari/ is a target folder in the
+# Exception to the library folder rules (docs/standards/code_standards.md): im3e/anari/ is a target folder in the
 # previous layout, and also holds the tests of the camera classes moved here from im3e_scene. ANARI is frozen and will
 # be deleted (docs/work_in_progress/vulkan_renderer_plan.md), so it isn't restructured.
 add_subdirectory(test)

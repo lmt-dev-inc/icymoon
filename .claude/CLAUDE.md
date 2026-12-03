@@ -10,12 +10,13 @@ Use the `build-and-test` skill ([.claude/skills/build-and-test/SKILL.md](skills/
 
 Code must follow the code standards. Reviews check changes against them:
 
-@../docs/development/code_standards.md
+@../docs/standards/code_standards.md
 
 ## Reference
 
 Read these before changing the matching areas:
 
 - Architecture overview and design patterns: [docs/architecture/index.md](../docs/architecture/index.md)
-- Camera, coordinate spaces, Vulkan: [docs/architecture/](../docs/architecture/)
+- Camera, Vulkan: [docs/architecture/](../docs/architecture/)
+- Coordinate spaces, matrices in C++ and shaders: [docs/standards/math_conventions.md](../docs/standards/math_conventions.md)
 - CI workflows: [docs/development/github_actions.md](../docs/development/github_actions.md)

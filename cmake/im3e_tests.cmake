@@ -113,7 +113,7 @@ endfunction()
 #     SOURCES <sources>...
 #   )
 #
-# With MOCKED, for libraries that follow the layout of docs/development/code_standards.md ("Library folders"):
+# With MOCKED, for libraries that follow the layout of docs/standards/code_standards.md ("Library folders"):
 # - the names must match the folder: im3e/vulkan/mock/ defines mock_im3e_vulkan, which mocks im3e_vulkan;
 # - the mock exposes its include/ folder to the targets that link it, and keeps src/ private;
 # - the mock links GoogleMock and the mocked library. An internal library is linked with $<COMPILE_ONLY:...>, for its

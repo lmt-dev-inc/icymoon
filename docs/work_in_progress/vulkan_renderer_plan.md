@@ -55,7 +55,7 @@ Out of scope: ray tracing, real-time simulation, Python bindings, and large-terr
 | `im3e_testing_interactive` | `im3e/testing/interactive/` | Runs the integration tests that render in a window.                       | 5                    |
 | `im3e_terrain`             | `im3e/terrain/`             | Tile mesh generation, then tile selection and cache.                      | 6                    |
 
-All follow the [library folder rules](../development/code_standards.md#library-folders). `render/` is a group folder, as described in [Families of libraries](../development/code_standards.md#families-of-libraries), so headers are included as `<im3e/render/vulkan/...>`. `testing/` is a group folder too, created by [splitting `im3e_test_utils`](#splitting-im3e_test_utils) before milestone 5.
+All follow the [library folder rules](../standards/code_standards.md#library-folders). `render/` is a group folder, as described in [Families of libraries](../standards/code_standards.md#families-of-libraries), so headers are included as `<im3e/render/vulkan/...>`. `testing/` is a group folder too, created by [splitting `im3e_test_utils`](#splitting-im3e_test_utils) before milestone 5.
 
 `im3e_vulkan` links `im3e_shader` to create pipelines from its reflection data. `im3e_shader` itself depends on neither Vulkan nor Slang, as it only holds plain data, so simulation or another backend can use it too.
 
@@ -93,7 +93,7 @@ The tool uses the Slang reflection API rather than `slangc -reflection-json`. Th
 - **Push constants carry per-draw data.** Vulkan only guarantees 128 bytes, so data shared by a frame moves to a parameter block when lighting needs it.
 - **Each object type has a small private renderer** (plane, terrain) inside `im3e_render_vulkan`, with its own shader and pipeline. New object types add one.
 - **Uploads are recorded in the frame's command buffer.** The device has a [single queue](../architecture/vulkan.md#known-limitations), so a separate transfer path would not gain anything yet.
-- **Y is flipped with a negative viewport height**, as described in [Coordinate Spaces](../architecture/coordinate_spaces.md).
+- **Y is flipped with a negative viewport height**, as described in [Math Conventions](../standards/math_conventions.md).
 
 ### Camera
 
@@ -155,7 +155,7 @@ Work:
 
 1. Make the Slang library available through Conan: `recipes/slang` packages the official release binaries for Windows and Linux.
 2. Create `im3e_shader`, with the C++ type that gives access to a compiled shader.
-3. Create `im3e_shader_compiler` in `im3e/shader/compiler/app/` (see [Executables](../development/code_standards.md#executables)), which compiles one file with the Slang API, with all its entry points in one SPIR-V module.
+3. Create `im3e_shader_compiler` in `im3e/shader/compiler/app/` (see [Executables](../standards/code_standards.md#executables)), which compiles one file with the Slang API, with all its entry points in one SPIR-V module.
    - It writes a `.h` and a `.cpp` that give access to the SPIR-V through the type of `im3e_shader`, and a dependency file listing the imported modules. Outputs are only rewritten when their content changes.
    - It prints the diagnostics of Slang as they are, with the file, line and column of each error, and returns non-zero on error.
    - `test_im3e_shader_compiler` tests it, with an `add_custom_command` written by hand for now. The command runs the tool with the `bin/` folder of Slang on the `PATH`, as Slang loads `slang-glslang` and its modules from its own folder.
@@ -166,7 +166,7 @@ Work:
 4. Add `cmake/im3e_shaders.cmake`, and give `im3e_add_library` and the test target functions a `SHADERS` argument for the `.slang` files with entry points. It replaces the command written by hand. Debug builds keep shader debug information.
    - A CTest test builds a small CMake project with two shaders, one importing a module, changes the module, and checks that only the importing shader is compiled again. The project has no C++ language, so the function must also be able to add the build step without a C++ target. Its folders have a space in their names, so that the build tool reads escaped paths from the dependency files.
 5. Add a shared module to `im3e_shader`, and pass the include directories of the target to the tool as import paths, which hold the shared module folders of linked libraries.
-6. Describe where shaders go in the [code standards](../development/code_standards.md).
+6. Describe where shaders go in the [code standards](../standards/code_standards.md).
 
 **Done when:**
 
@@ -388,7 +388,7 @@ Design points:
 - **`im3e_guis` is dropped.** `im3e_test_utils` links it publicly, but none of its files includes a header of it.
 - **The GoogleTest `main` comes from the test functions.** `im3e_test_utils` links `GTest::gtest_main` publicly, so every test executable gets its `main`, and `im3e_testing_interactive` couldn't provide another one. `im3e_add_unit_tests_executable` and `im3e_add_integration_tests_executable` link `gtest_main` instead, and milestone 5 makes the second one link the interactive `main` when asked.
 - **`IntegrationTest` needs the loggers of `im3e_utils`**, so the unit tests of `im3e_utils_core` link `im3e_utils` through `im3e_testing_core`. That is much less than today. It can move to a library of its own once `im3e_utils` follows the library folder rules.
-- **The issue touches every test.** About 80 files include `<im3e/test_utils/...>` or link `im3e_test_utils`, and the [code standards](../development/code_standards.md#tests) and architecture documents name them.
+- **The issue touches every test.** About 80 files include `<im3e/test_utils/...>` or link `im3e_test_utils`, and the [code standards](../standards/code_standards.md#tests) and architecture documents name them.
 
 ## Later
 

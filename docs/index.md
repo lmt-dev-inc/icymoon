@@ -6,14 +6,19 @@ How the project is designed and why.
 
 - [Overview](architecture/index.md): libraries and applications of the project, how they depend on each other, shared design patterns and the run-time flow of a frame.
 - [Camera](architecture/camera.md): camera, map camera controller and ANARI adapter, how changes flow between them, navigation and how to use the camera with a renderer.
-- [Coordinate Spaces](architecture/coordinate_spaces.md): coordinate spaces used in the project, their axis conventions, and how values are converted between them.
 - [Vulkan](architecture/vulkan.md): the Vulkan library, its interfaces, device creation, memory, synchronization, tests and known limitations.
+
+## Standards
+
+Rules that code must follow, checked in code review.
+
+- [Code Standards](standards/code_standards.md): rules for C++ code, Slang shaders and CMake scripts, and options to enforce them automatically.
+- [Math Conventions](standards/math_conventions.md): coordinate spaces and their axes, and how matrices are stored and multiplied in C++ and in shaders.
 
 ## Development
 
 How to work on the project.
 
-- [Code Standards](development/code_standards.md): rules for C++ code in the codebase, and options to enforce them automatically.
 - [GitHub Actions](development/github_actions.md): how the workflows are organized, and how to add configurations, triggers and checks.
 
 ## Work in progress

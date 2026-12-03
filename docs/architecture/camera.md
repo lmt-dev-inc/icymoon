@@ -85,7 +85,7 @@ classDiagram
 
 [perspective_projection.h](../../im3e/anari/src/perspective_projection.h) and [view_transform.h](../../im3e/anari/src/view_transform.h) store their parameters as `Property<T>` members, so the GUI can show them without extra code. Their matrices are computed lazily by `getMatrix()`, and cached until a parameter changes.
 
-- `PerspectiveProjection` holds the vertical field of view (radians), aspect ratio, near and far distances. The projection follows the conventions of [Coordinate Spaces](coordinate_spaces.md).
+- `PerspectiveProjection` holds the vertical field of view (radians), aspect ratio, near and far distances. The projection follows the conventions of [Math Conventions](../standards/math_conventions.md).
 - `ViewTransform` holds the position and an orthonormal basis (`direction`, `up`, `right`). `setDirection(direction, up)` derives `right` and re-orthogonalizes `up`, so callers only need an approximate up vector.
 
 Each one takes an `onChanged` callback, called whenever one of its parameters changes. Both are owned by a camera and cannot be copied or moved: their `Property<T>` and `PropertyGroup` members are not copyable nor movable, and their change callbacks capture `this`.
@@ -186,7 +186,7 @@ Values outside a property's range are clamped by the property.
 
 ### Mouse bindings in the viewer
 
-`AnariMapCamera` maps mouse input to these operations. Mouse positions arrive in NDC (see [Use in GUI events](coordinate_spaces.md#use-in-gui-events)).
+`AnariMapCamera` maps mouse input to these operations. Mouse positions arrive in NDC (see [Use in GUI events](../standards/math_conventions.md#use-in-gui-events)).
 
 | Input                     | Operation                                                                                                        |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -252,7 +252,7 @@ private:
 
 Declare the camera before the controller: the controller takes it in its constructor and writes its view right away.
 
-Matrices follow GLM's conventions (right-handed, depth in [0, 1]). A Vulkan renderer must flip y, see [Coordinate Spaces](coordinate_spaces.md).
+Matrices follow GLM's conventions (right-handed, depth in [0, 1]). A Vulkan renderer must flip y, see [Math Conventions](../standards/math_conventions.md).
 
 ### In tests
 

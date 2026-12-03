@@ -1,4 +1,4 @@
-# Functions to create the library targets of im3e/ (see "Library folders" in docs/development/code_standards.md).
+# Functions to create the library targets of im3e/ (see "Library folders" in docs/standards/code_standards.md).
 
 include("${CMAKE_CURRENT_LIST_DIR}/src/im3e_library_names.cmake")
 

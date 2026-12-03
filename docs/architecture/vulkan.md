@@ -18,7 +18,7 @@ This document gives an overview of `im3e_vulkan`, the library that holds the Vul
 
 [im3e/vulkan/](../../im3e/vulkan/) is the GPU layer of the project. It is the only library that creates Vulkan objects behind interfaces; the GUI, the renderers (ANARI and the native Vulkan renderer, see [Vulkan renderer](index.md#vulkan-renderer-im3e_render_vulkan)) and the integration test fixtures use these interfaces. The lower-level libraries (utilities, properties, scene, geo) don't depend on Vulkan.
 
-It follows the layout of [Library folders](../development/code_standards.md#library-folders):
+It follows the layout of [Library folders](../standards/code_standards.md#library-folders):
 
 ```
 im3e/vulkan/                group
