@@ -3,17 +3,29 @@
 Conventions that C++ code and shaders must share: coordinate spaces, their axes, and how matrices are built, stored and multiplied. A value crossing from one to the other, such as a matrix pushed to a shader, is only correct when both sides follow them.
 
 - [Math Conventions](#math-conventions)
+  - [World and object axes](#world-and-object-axes)
   - [Clip space and normalized device coordinates](#clip-space-and-normalized-device-coordinates)
     - [Use in GUI events](#use-in-gui-events)
   - [Projection matrices](#projection-matrices)
   - [Matrices](#matrices)
   - [ANARI (legacy)](#anari-legacy)
 
+## World and object axes
+
+IcyMoon follows the conventions of [glTF](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#coordinate-system-and-units), which agree with GLM's:
+
+- **The world is right-handed, with +Y up.** Data that uses another convention, such as Z-up terrain or USD stages, is converted when it is loaded.
+- **An orientation is a rotation** from the local axes of an object to the axes of its parent, or of the world. It has no direction of its own: which local axis an object faces along depends on the kind of object.
+- **Cameras and lights look along their local -Z axis**, with local +Y up and local +X to the right, as glTF's [cameras](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#cameras) and [lights](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_lights_punctual/README.md#adding-light-instances-to-nodes). A camera's local space is the view space described below. Its forward direction in the world is `orientation * glm::vec3{0.0F, 0.0F, -1.0F}`, and `glm::quatLookAtRH(direction, up)` builds its orientation.
+- **Other objects face their local +Z axis**, with local +Y up, as the front of a glTF asset does. Their right is then local -X. This only matters for objects that have a front.
+
+The two conventions differ on purpose. A camera looking down -Z maps what is in front of it to negative z in view space, as projection matrices expect. An object facing +Z shows its front to a camera that has no rotation and stands on the +Z side of the object, looking back at it.
+
 ## Clip space and normalized device coordinates
 
 **Clip coordinates** are the 4D homogeneous coordinates `(x, y, z, w)` produced by the projection matrix applied to view-space positions. Dividing by `w` (the perspective divide) gives **normalized device coordinates (NDC)**, where the visible volume is a fixed box whatever the camera, viewport size or resolution.
 
-View space is right-handed: x points right, y up, and the camera looks down -z, as in GLM. NDC follow Vulkan, with **y pointing down** and depth in [0, 1]:
+View space is the local space of the camera (see [World and object axes](#world-and-object-axes)): x points right, y up, and the camera looks down -z, as in GLM. NDC follow Vulkan, with **y pointing down** and depth in [0, 1]:
 
 | Axis | Range in NDC | Direction                                                 |
 | ---- | ------------ | --------------------------------------------------------- |
