@@ -2,7 +2,7 @@
 
 This document plans the native Vulkan renderer that will replace ANARI, with shaders written in Slang. It builds on the [Architecture Review](architecture_review.md) and changes it on a few points (see [Changes to the Architecture Review](#changes-to-the-architecture-review)).
 
-The renderer grows through visible steps: a triangle, then a camera, a plane, a terrain tile, lighting, and a streamed terrain. Infrastructure is added by the first milestone that needs it, and shaped by that use. Each milestone is meant to become one GitHub issue. Its work items are roughly one commit each, and every milestone leaves the project building with its tests passing. Names of new types and folders are proposals.
+The renderer grows through visible steps: a triangle, then a camera, planes, mouse navigation, a terrain tile, lighting, and a streamed terrain. Infrastructure is added by the first milestone that needs it, and shaped by that use. Each milestone is meant to become one GitHub issue. Its work items are roughly one commit each, and every milestone leaves the project building with its tests passing. Names of new types and folders are proposals.
 
 - [Vulkan Renderer Plan](#vulkan-renderer-plan)
   - [Goal](#goal)
@@ -19,13 +19,14 @@ The renderer grows through visible steps: a triangle, then a camera, a plane, a 
     - [2. Triangle](#2-triangle)
     - [3. Camera and reflection](#3-camera-and-reflection)
     - [4. Planes in a scene](#4-planes-in-a-scene)
-    - [5. Interactive integration tests](#5-interactive-integration-tests)
-    - [6. One terrain tile](#6-one-terrain-tile)
-    - [7. Lighting and basic PBR](#7-lighting-and-basic-pbr)
-    - [8. Streamed terrain](#8-streamed-terrain)
-    - [9. Remove ANARI](#9-remove-anari)
-    - [10. Background tile loading](#10-background-tile-loading)
-    - [11. Screen-space level of detail](#11-screen-space-level-of-detail)
+    - [5. Camera navigation](#5-camera-navigation)
+    - [6. Interactive integration tests](#6-interactive-integration-tests)
+    - [7. One terrain tile](#7-one-terrain-tile)
+    - [8. Lighting and basic PBR](#8-lighting-and-basic-pbr)
+    - [9. Streamed terrain](#9-streamed-terrain)
+    - [10. Remove ANARI](#10-remove-anari)
+    - [11. Background tile loading](#11-background-tile-loading)
+    - [12. Screen-space level of detail](#12-screen-space-level-of-detail)
   - [Testing](#testing)
     - [Splitting `im3e_test_utils`](#splitting-im3e_test_utils)
   - [Later](#later)
@@ -52,10 +53,10 @@ Out of scope: ray tracing, real-time simulation, Python bindings, and large-terr
 | `im3e_vulkan`              | `im3e/vulkan/`              | Gains shader modules, pipelines, depth images and buffers.                | exists               |
 | `im3e_render_vulkan`       | `im3e/render/vulkan/`       | Frame pipeline, object renderers and their shaders.                       | 2                    |
 | `im3e_scene`               | `im3e/scene/`               | Camera, then scene content: planes, terrains, light.                      | 3                    |
-| `im3e_testing_interactive` | `im3e/testing/interactive/` | Runs the integration tests that render in a window.                       | 5                    |
-| `im3e_terrain`             | `im3e/terrain/`             | Tile mesh generation, then tile selection and cache.                      | 6                    |
+| `im3e_testing_interactive` | `im3e/testing/interactive/` | Runs the integration tests that render in a window.                       | 6                    |
+| `im3e_terrain`             | `im3e/terrain/`             | Tile mesh generation, then tile selection and cache.                      | 7                    |
 
-All follow the [library folder rules](../standards/code_standards.md#library-folders). `render/` is a group folder, as described in [Families of libraries](../standards/code_standards.md#families-of-libraries), so headers are included as `<im3e/render/vulkan/...>`. `testing/` is a group folder too, created by [splitting `im3e_test_utils`](#splitting-im3e_test_utils) before milestone 5.
+All follow the [library folder rules](../standards/code_standards.md#library-folders). `render/` is a group folder, as described in [Families of libraries](../standards/code_standards.md#families-of-libraries), so headers are included as `<im3e/render/vulkan/...>`. `testing/` is a group folder too, created by [splitting `im3e_test_utils`](#splitting-im3e_test_utils) before milestone 6.
 
 `im3e_vulkan` links `im3e_shader` to create pipelines from its reflection data. `im3e_shader` itself depends on neither Vulkan nor Slang, as it only holds plain data, so simulation or another backend can use it too.
 
@@ -79,9 +80,9 @@ Reflection data is produced at build time and embedded with the SPIR-V, as plain
 | -------------------------------------- | ------------------------------------------------------ | --------- |
 | Shader stages and entry point names    | Entry points of the compiled shader                    | 3         |
 | Pipeline layout, push constant ranges  | Parameters of the shader                               | 3         |
-| C++ struct matching the push constants | Generated struct, with `static_assert`s on its offsets | 3         |
-| Vertex input attributes                | Vertex inputs of the entry point                       | 6         |
-| Descriptor set layouts                 | `ParameterBlock<T>` parameters of the shader           | 7         |
+| C++ struct matching the push constants | Generated struct, with `static_assert`s on its offsets | 4         |
+| Vertex input attributes                | Vertex inputs of the entry point                       | 7         |
+| Descriptor set layouts                 | `ParameterBlock<T>` parameters of the shader           | 8         |
 
 The tool uses the Slang reflection API rather than `slangc -reflection-json`. The JSON would need a parser for a format we found no specification for, and the Slang user guide directs reflection users to the API.
 
@@ -100,20 +101,20 @@ The tool uses the Slang reflection API rather than `slangc -reflection-json`. Th
 The camera is created by the application and given to the frame pipeline, so that it can be configured, driven from outside (controllers, animation, GUI), and shared between views, e.g. two render panels comparing two visualizations of one scene. Only what describes the camera itself is shared. What depends on a viewport is computed by each view.
 
 - **The camera holds its pose and its lens:** position and orientation, vertical field of view, near and far distances, published as properties. It has no aspect ratio, so that views of different sizes can share it. The field of view is vertical: a wider view shows more to the sides.
-- **Per-view values are computed, not stored.** The projection matrix, the view frustum and the rays through NDC positions are free functions of the camera and an aspect ratio, in `im3e_scene`. Each user computes them from its own viewport: the frame pipeline to render and cull, the input handling of a render panel to navigate. Rays are created in `im3e_utils` from an inverse view-projection matrix, which works for any projection, including a future orthographic one. The lens parameters are grouped, so that other projections have a place to go.
-- **The orientation is a quaternion.** Direction, up and right are derived from it, so they stay orthonormal, and the camera can be animated like other objects of the scene. They remain visible as read-only properties. How the pose is stored as properties, as quaternion properties or a property-backed `Transform`, is decided when the camera is written. `Transform::toMatrix()` computes `T * S * R` rather than the usual `T * R * S`, which is to be checked before the camera uses it. A camera has no scale.
+- **Per-view values are computed, not stored.** The projection matrix, the view frustum and the rays through NDC positions are free functions of the camera and an aspect ratio, in `im3e_scene`. Each user computes them from its own viewport: the frame pipeline to render and cull, the input handling of a render panel to navigate. Rays are created in `im3e_utils` from an inverse view-projection matrix, which works for any projection, including a future orthographic one. The lens parameters are grouped, so that other projections have a place to go. They are added with their first users: the projection matrix and rays with navigation in milestone 5, the frustum with tile selection in milestone 9. Until then, the frame pipeline computes the projection matrix itself.
+- **The orientation is a quaternion.** Direction, up and right are derived from it, so they stay orthonormal, and the camera can be animated like other objects of the scene. They remain visible as read-only properties. The pose is published as a position property and a quaternion orientation property, and the camera computes its view matrix from them. A camera has no scale.
 - **No change callback.** The current camera takes a single `onChanged` callback, set by its creator, which can't serve several readers. The new camera has none: the frame pipeline reads it and computes its matrices every frame. Change notification is added when a reader needs it, through the property system.
-- **The map camera controller takes rays.** `pan` receives the rays of the view the mouse is in, computed by the input handler that knows the size of that view, so the controller doesn't depend on a viewport. Mouse bindings move to the GUI layer, out of the renderer.
+- **The map camera controller takes rays** (milestone 5). `pan` receives the rays of the view the mouse is in, computed by the input handler that knows the size of that view, so the controller doesn't depend on a viewport. Mouse bindings move to the GUI layer, out of the renderer.
 - **Per-view work, shared caches.** Work that depends on a frustum, such as tile selection, is done per view, as a wider view needs more tiles. Caches shared between views, such as loaded tiles, serve the requests of all views.
-- **The current camera moves to ANARI.** `ICamera`, `PerspectiveProjection`, `ViewTransform`, `MapCameraController` and `MockCamera` are only used by `im3e_anari`. They become private to it, and are deleted with it in milestone 9. The new camera classes take their names in `im3e_scene`, without a suffix to remove later.
+- **The current camera moves to ANARI.** `ICamera`, `PerspectiveProjection`, `ViewTransform`, `MapCameraController` and `MockCamera` are only used by `im3e_anari`. They become private to it, and are deleted with it in milestone 10. The new camera classes take their names in `im3e_scene`, without a suffix to remove later.
 
 ### ANARI
 
 - **Frozen.** `im3e/anari/` stays where it is and is not moved to `im3e/render/anari/`, or ported to the new scene.
-- **Deleted at parity** (milestone 9).
+- **Deleted at parity** (milestone 10).
 - Logic the new renderer needs is rewritten in the new libraries, leaving ANARI untouched. The temporary duplication disappears with the deletion.
 - Code that only ANARI uses moves into `im3e_anari` when the new libraries need its names, such as the current camera classes (see [Camera](#camera)).
-- ANARI still has to compile when shared interfaces change, such as `IFramePipeline`. Changes to those are best kept for after milestone 9 where possible.
+- ANARI still has to compile when shared interfaces change, such as `IFramePipeline`. Changes to those are best kept for after milestone 10 where possible.
 
 ## Changes to the Architecture Review
 
@@ -123,8 +124,8 @@ The camera is created by the application and given to the frame pipeline, so tha
 | Step 5: the new renderer is validated by image comparison with ANARI.        | ANARI uses ray tracers (`visrtx`, `helide`), so a rasterizer can't match it pixel for pixel. Comparison is visual, and tests check the new renderer's own output. |
 | Step 4: logic moves out of `AnariHeightField` and `AnariWorld`.              | The logic is rewritten in new libraries, and ANARI is left as it is until it is deleted.                                                                          |
 | Target architecture: `im3e_render_anari`.                                    | Never created.                                                                                                                                                    |
-| Target architecture: quad tree in `im3e_terrain`.                            | Kept, but only moved in milestone 9, as ANARI uses it until then.                                                                                                 |
-| Step 1: split `im3e_test_utils` into helpers and fixtures (finding T1).      | Split into three libraries under `im3e/testing/` before milestone 5 (see [Splitting `im3e_test_utils`](#splitting-im3e_test_utils)).                              |
+| Target architecture: quad tree in `im3e_terrain`.                            | Kept, but only moved in milestone 10, as ANARI uses it until then.                                                                                                |
+| Step 1: split `im3e_test_utils` into helpers and fixtures (finding T1).      | Split into three libraries under `im3e/testing/` before milestone 6 (see [Splitting `im3e_test_utils`](#splitting-im3e_test_utils)).                              |
 | Open question: WebGPU as the main native API.                                | Closed for now: the renderer is Vulkan.                                                                                                                           |
 
 Once this plan is accepted, the review's roadmap should point to it.
@@ -135,17 +136,18 @@ Once this plan is accepted, the review's roadmap should point to it.
 | --- | ----------------------------- | ---------- | -------------------------------------------------------------------- |
 | 1   | Shader compilation            |            | A `.slang` file builds like a `.cpp` file.                           |
 | 2   | Triangle                      | 1          | A triangle in the viewer and in a headless test.                     |
-| 3   | Camera and reflection         | 2          | Orbiting the triangle with the mouse.                                |
+| 3   | Camera and reflection         | 2          | Moving the triangle by editing the camera in the GUI.                |
 | 4   | Planes in a scene             | 3          | Two intersecting planes, with correct depth, editable in the GUI.    |
-| 5   | Interactive integration tests | 4          | An integration test of the planes, navigated and edited in a window. |
-| 6   | One terrain tile              | 4          | The coarsest tile of a real height map.                              |
-| 7   | Lighting and basic PBR        | 6          | Lit plane and terrain, with editable materials.                      |
-| 8   | Streamed terrain              | 6          | Navigating a full height map, with a level of detail property.       |
-| 9   | Remove ANARI                  | 7, 8       | ANARI is gone from the code, the build and the dependencies.         |
-| 10  | Background tile loading       | 8          | Tile loading no longer stalls frames.                                |
-| 11  | Screen-space level of detail  | 10         | Detail depends on the distance to the camera.                        |
+| 5   | Camera navigation             | 4          | Orbiting the planes with the mouse.                                  |
+| 6   | Interactive integration tests | 5          | An integration test of the planes, navigated and edited in a window. |
+| 7   | One terrain tile              | 4          | The coarsest tile of a real height map.                              |
+| 8   | Lighting and basic PBR        | 7          | Lit plane and terrain, with editable materials.                      |
+| 9   | Streamed terrain              | 7          | Navigating a full height map, with a level of detail property.       |
+| 10  | Remove ANARI                  | 5, 8, 9    | ANARI is gone from the code, the build and the dependencies.         |
+| 11  | Background tile loading       | 9          | Tile loading no longer stalls frames.                                |
+| 12  | Screen-space level of detail  | 11         | Detail depends on the distance to the camera.                        |
 
-Milestone 5 also depends on [splitting `im3e_test_utils`](#splitting-im3e_test_utils), a separate issue. It comes before the terrain milestones so that their integration tests can be evaluated in a window, but none of them strictly needs it. Milestones 7 and 8 can be done in either order. Milestones 10 and 11 are not needed to remove ANARI.
+Mouse navigation comes after the planes, as a single triangle facing the camera gives it little to show: until milestone 5, the camera is moved by editing its properties. Milestone 6 also depends on [splitting `im3e_test_utils`](#splitting-im3e_test_utils), a separate issue. It comes before the terrain milestones so that their integration tests can be evaluated in a window, but none of them strictly needs it. Milestones 8 and 9 can be done in either order. Milestones 11 and 12 are not needed to remove ANARI.
 
 ### 1. Shader compilation
 
@@ -195,27 +197,25 @@ Work:
 
 ### 3. Camera and reflection
 
-**Goal:** the triangle sits in the world and the map camera navigates around it. Pipelines are created from reflection data.
+**Goal:** the triangle sits in the world, seen through a camera that the application creates, shares with the frame pipeline and edits in the GUI. Pipelines are created from reflection data. Mouse navigation waits for milestone 5.
 
 Work:
 
-1. Add entry points and push constants to the reflection output of the tool, and generate the C++ push constant struct.
+1. Add entry points and push constants to the reflection output of the tool.
 2. Create pipeline layouts and shader stages from reflection data in `im3e_vulkan`.
 3. Move `ICamera`, `PerspectiveProjection`, `ViewTransform`, `MapCameraController` and `MockCamera` into `im3e_anari`, as private classes. Their unit tests go with them, in a unit test executable of `im3e_anari`. Nothing changes in behaviour.
-4. Add ray creation from an inverse view-projection matrix and an NDC position to `im3e_utils`.
-5. Add the new `ICamera` to `im3e_scene`, as described in [Camera](#camera): pose and lens properties, and free functions for the projection matrix, the view frustum and view rays from an aspect ratio.
-6. Add the new `MapCameraController` to `im3e_scene`, with `pan` taking rays, and writing the orientation of the camera.
-7. Pass an `ICamera` to the frame pipeline, and push its matrix, computed with the aspect ratio of the viewport, with Y flipped.
-8. Add the controller to the viewer, with a GUI event listener that maps mouse input to controller operations and computes rays from the size of its render panel. Show the camera and controller properties in a properties panel.
-9. Update [Camera](../architecture/camera.md) to describe the new camera, and mark the current one as used by ANARI only, until milestone 9.
+4. Add the new `ICamera` to `im3e_scene`, as described in [Camera](#camera): pose and lens properties, and the view matrix computed from the pose.
+5. Pass an `ICamera` to the frame pipeline, and push its view-projection matrix, computed with the aspect ratio of the viewport, with Y flipped.
+6. Show the camera properties in a properties panel of the viewer.
+7. Test the view matrix of the camera, and the matrix pushed by the frame pipeline.
 
 **Done when:**
 
-- The triangle can be orbited, panned and zoomed in the viewer.
+- Editing the position and orientation of the camera in the viewer moves the triangle.
 - Unit tests check the reflection output of a known shader.
-- Unit tests compute the frustums and rays of one camera for two aspect ratios.
+- Unit tests check the view matrix of the camera for known poses.
 - An integration test checks the image from two camera positions.
-- `im3e_render_vulkan` has no hand-written pipeline layout or push constant struct.
+- `im3e_render_vulkan` has no hand-written pipeline layout.
 - The camera of `im3e_scene` has no aspect ratio.
 
 ### 4. Planes in a scene
@@ -226,16 +226,36 @@ Work:
 
 1. Add a scene to `im3e_scene` that holds planes, each with a transform, a size and a color published as properties.
 2. Have the frame pipeline take a scene and a camera.
-3. Add the private plane renderer, with its corners generated in the vertex shader.
-4. Support depth images and add a depth attachment. Barriers currently hard-code the color aspect in [vulkan_command_buffer.cpp](../../im3e/vulkan/lib/src/vulkan_command_buffer.cpp).
+3. Generate the C++ struct matching the push constants of a shader, with `static_assert`s on its offsets. The per-draw data of a plane is the first to need more than one matrix.
+4. Add the private plane renderer, with its corners generated in the vertex shader.
+5. Support depth images and add a depth attachment. Barriers currently hard-code the color aspect in [vulkan_command_buffer.cpp](../../im3e/vulkan/lib/src/vulkan_command_buffer.cpp).
 
 **Done when:**
 
 - The viewer shows two intersecting planes with correct depth, and they can be edited in the properties panel.
 - An integration test checks pixels on both sides of the intersection.
 - Unit tests cover the scene, and the scene doesn't include any renderer or graphics API header.
+- `im3e_render_vulkan` has no hand-written push constant struct.
 
-### 5. Interactive integration tests
+### 5. Camera navigation
+
+**Goal:** the map camera navigates around the planes with the mouse, as described in [Camera](#camera).
+
+Work:
+
+1. Add ray creation from an inverse view-projection matrix and an NDC position to `im3e_utils`.
+2. Move the projection matrix out of the frame pipeline, to a free function of the camera and an aspect ratio in `im3e_scene`, and add the rays through NDC positions.
+3. Add the new `MapCameraController` to `im3e_scene`, with `pan` taking rays, and writing the orientation of the camera.
+4. Add the controller to the viewer, with a GUI event listener that maps mouse input to controller operations and computes rays from the size of its render panel. Show the controller properties in the properties panel.
+5. Update [Camera](../architecture/camera.md) to describe the new camera, and mark the current one as used by ANARI only, until milestone 10.
+
+**Done when:**
+
+- The planes can be orbited, panned and zoomed in the viewer.
+- Unit tests compute the rays of one camera for two aspect ratios.
+- Unit tests cover the operations of the controller.
+
+### 6. Interactive integration tests
 
 **Goal:** any integration test that renders can also be run in a window, to navigate its scene, edit its properties, and debug or profile it with tools such as Nsight Graphics or RenderDoc. Many rendering features, such as tile streaming or level of detail selection, are best judged by looking at them while moving around, which pixel checks can't do.
 
@@ -265,7 +285,7 @@ Work:
 - A frame of an interactive test can be captured with Nsight Graphics.
 - Unit tests cover the choice of runner from the arguments.
 
-### 6. One terrain tile
+### 7. One terrain tile
 
 **Goal:** real data on screen: the coarsest tile of a height map, which covers the whole map. Tile shading only needs to make the shape readable at this point, for example by showing normals as colors.
 
@@ -285,7 +305,7 @@ Work:
 - An integration test renders a small synthetic height map and checks its pixels.
 - `im3e_terrain` doesn't link Vulkan.
 
-### 7. Lighting and basic PBR
+### 8. Lighting and basic PBR
 
 **Goal:** planes and terrain are lit by a directional light, with basic PBR materials. Based on the GLSL BRDF of a previous project.
 
@@ -301,18 +321,19 @@ Work:
 - Changing the light and the materials in the properties panel updates the viewer.
 - An integration test checks the shading of a plane for known light directions and materials, including an emissive one.
 
-### 8. Streamed terrain
+### 9. Streamed terrain
 
 **Goal:** the viewer navigates a full height map, as the ANARI viewer does. Based on [anari_height_field.cpp](../../im3e/anari/src/anari_height_field.cpp), which doesn't change.
 
 Work:
 
-1. Add tile selection from a `ViewFrustum` and a level of detail to `im3e_terrain`, using the quad tree of `im3e_geo`, and publish the level of detail as a property.
-2. Add the tile cache: a fixed number of slots, reuse of tiles that are still loaded, and tiles to add and remove as output.
-3. Remember empty tiles. Today a tile with no valid data is read again every frame, as `load` returns false and nothing records it.
-4. Fix the culling problem noted in `AnariHeightField::updateAsync`: when zoomed out and switching levels of detail, some visible tiles are missing.
-5. Add a GPU tile pool to the terrain renderer. Tile buffers are only reused once no frame in flight can use them.
-6. Add stats spans.
+1. Add the view frustum of a camera for an aspect ratio to `im3e_scene`, as a free function next to the projection matrix, with unit tests for two aspect ratios.
+2. Add tile selection from a `ViewFrustum` and a level of detail to `im3e_terrain`, using the quad tree of `im3e_geo`, and publish the level of detail as a property.
+3. Add the tile cache: a fixed number of slots, reuse of tiles that are still loaded, and tiles to add and remove as output.
+4. Remember empty tiles. Today a tile with no valid data is read again every frame, as `load` returns false and nothing records it.
+5. Fix the culling problem noted in `AnariHeightField::updateAsync`: when zoomed out and switching levels of detail, some visible tiles are missing.
+6. Add a GPU tile pool to the terrain renderer. Tile buffers are only reused once no frame in flight can use them.
+7. Add stats spans.
 
 **Done when:**
 
@@ -320,7 +341,7 @@ Work:
 - Unit tests with `MockHeightMap` cover selection, reuse, eviction and empty tiles.
 - Navigating and changing the level of detail produce no validation errors.
 
-### 9. Remove ANARI
+### 10. Remove ANARI
 
 **Goal:** the new renderer is the only one.
 
@@ -337,7 +358,7 @@ Work:
 - A search for `anari` in code and build files finds nothing.
 - All presets build from a clean Conan install.
 
-### 10. Background tile loading
+### 11. Background tile loading
 
 **Goal:** reading tiles no longer stalls frames. Tiles are currently read during `prepareExecution`, despite the name `updateAsync`.
 
@@ -352,7 +373,7 @@ Work:
 - Unit tests cover cancelling and replacing pending requests.
 - The stats panel shows no tile reads on the render thread.
 
-### 11. Screen-space level of detail
+### 12. Screen-space level of detail
 
 **Goal:** the level of detail of each tile depends on its screen-space error, replacing the single level chosen by a property.
 
@@ -371,22 +392,22 @@ Work:
 - **Integration tests are headless, from milestone 2.** `createDevice` works without a window, and `DeviceIntegrationTest` already uses it that way. `PipelineIntegrationTest` runs an `IFramePipeline` into an image and checks pixels and pixel regions with a tolerance. Validation errors are logged as errors, which fail the tests.
 - **Integration tests run in CI on Linux, from milestone 2,** on lavapipe with the validation layer. Tests that open a window are labelled `display` and excluded (see [GitHub Actions](../development/github_actions.md#_buildyml)).
 - **Unit tests** use `MockVulkanFunctions` and the mocks of each library, and run without a GPU.
-- **Integration tests that render can run in a window, from milestone 5**, to evaluate features by navigating them, and to debug or profile them. The headless checks remain the automated tests.
+- **Integration tests that render can run in a window, from milestone 6**, to evaluate features by navigating them, and to debug or profile them. The headless checks remain the automated tests.
 - Comparing whole images against stored references can be added if pixel checks turn out not to be enough.
 
 ### Splitting `im3e_test_utils`
 
-`im3e_test_utils` is used as it is until milestone 5. Before that milestone, a separate issue splits it into a group of libraries, which closes finding T1 of the review: today every test links Vulkan, GLFW and ImGui through it, including the unit tests of `im3e_utils_core`.
+`im3e_test_utils` is used as it is until milestone 6. Before that milestone, a separate issue splits it into a group of libraries, which closes finding T1 of the review: today every test links Vulkan, GLFW and ImGui through it, including the unit tests of `im3e_utils_core`.
 
 - **`im3e_testing_core`** in `im3e/testing/core/`: the GoogleTest names imported into `im3e` (`test_utils.h`), printers and matchers for GLM and standard types, `IntegrationTest`, and the test output path helper. Depends on GoogleTest, glm, fmt and `im3e_utils`.
-- **`im3e_testing_vulkan`** in `im3e/testing/vulkan/`: printers for Vulkan types, `DeviceIntegrationTest` and `PipelineIntegrationTest`, and later the runner interface of milestone 5 and the benchmark runner. Depends on `im3e_testing_core` and `im3e_vulkan`.
-- **`im3e_testing_interactive`** in `im3e/testing/interactive/`, created by milestone 5: the windowed runner and its GoogleTest `main`. Depends on `im3e_testing_vulkan` and `im3e_guis`.
+- **`im3e_testing_vulkan`** in `im3e/testing/vulkan/`: printers for Vulkan types, `DeviceIntegrationTest` and `PipelineIntegrationTest`, and later the runner interface of milestone 6 and the benchmark runner. Depends on `im3e_testing_core` and `im3e_vulkan`.
+- **`im3e_testing_interactive`** in `im3e/testing/interactive/`, created by milestone 6: the windowed runner and its GoogleTest `main`. Depends on `im3e_testing_vulkan` and `im3e_guis`.
 
 Design points:
 
-- **`vulkan` and `interactive` stay separate.** `im3e_guis` depends on `im3e_vulkan`, so Vulkan fixtures that linked it would make the integration tests of `im3e_vulkan` link a library built on top of it. Executables without the `INTERACTIVE` option of milestone 5 must also not link GLFW and ImGui.
+- **`vulkan` and `interactive` stay separate.** `im3e_guis` depends on `im3e_vulkan`, so Vulkan fixtures that linked it would make the integration tests of `im3e_vulkan` link a library built on top of it. Executables without the `INTERACTIVE` option of milestone 6 must also not link GLFW and ImGui.
 - **`im3e_guis` is dropped.** `im3e_test_utils` links it publicly, but none of its files includes a header of it.
-- **The GoogleTest `main` comes from the test functions.** `im3e_test_utils` links `GTest::gtest_main` publicly, so every test executable gets its `main`, and `im3e_testing_interactive` couldn't provide another one. `im3e_add_unit_tests_executable` and `im3e_add_integration_tests_executable` link `gtest_main` instead, and milestone 5 makes the second one link the interactive `main` when asked.
+- **The GoogleTest `main` comes from the test functions.** `im3e_test_utils` links `GTest::gtest_main` publicly, so every test executable gets its `main`, and `im3e_testing_interactive` couldn't provide another one. `im3e_add_unit_tests_executable` and `im3e_add_integration_tests_executable` link `gtest_main` instead, and milestone 6 makes the second one link the interactive `main` when asked.
 - **`IntegrationTest` needs the loggers of `im3e_utils`**, so the unit tests of `im3e_utils_core` link `im3e_utils` through `im3e_testing_core`. That is much less than today. It can move to a library of its own once `im3e_utils` follows the library folder rules.
 - **The issue touches every test.** About 80 files include `<im3e/test_utils/...>` or link `im3e_test_utils`, and the [code standards](../standards/code_standards.md#tests) and architecture documents name them.
 
@@ -397,5 +418,5 @@ Not part of this plan, but known to be coming:
 - **Precision on large terrains.** Depth precision and floating-point precision will both become problems, and need a design for coordinate spaces, including how GPS or equivalent coordinates fit in when overlaying data from different sources.
 - **Compute shaders and simulation.** Compute pipelines are added to `im3e_vulkan` with their first user. `im3e_shader` and the reflection path already work for them.
 - **Prettier rendering effects**, such as shadows or image-based lighting, as new features of the renderer.
-- **Benchmarks of integration tests**, as a third runner in `im3e_testing_vulkan`, next to the headless and windowed ones of milestone 5: rendering a number of frames headless and reporting GPU timings from timestamp queries.
+- **Benchmarks of integration tests**, as a third runner in `im3e_testing_vulkan`, next to the headless and windowed ones of milestone 6: rendering a number of frames headless and reporting GPU timings from timestamp queries.
 - **WebGPU**, once the project is mature and published.

@@ -73,7 +73,7 @@ Angles are in radians, on both sides.
 
 ## ANARI (legacy)
 
-`im3e_anari` predates these conventions in two places, until it is deleted (milestone 9 of the [Vulkan Renderer Plan](../work_in_progress/vulkan_renderer_plan.md)):
+`im3e_anari` predates these conventions in two places, until it is deleted (milestone 10 of the [Vulkan Renderer Plan](../work_in_progress/vulkan_renderer_plan.md)):
 
 - `PerspectiveProjection::getMatrix()` returns GLM's matrix unchanged, in OpenGL's clip space with y up. ANARI doesn't use it: it receives the camera's parameters (field of view, aspect ratio, position, direction...) and builds its own projection. Don't use this matrix to render.
 - ANARI images are stored bottom row first. `AnariFramePipeline` flips their rows when copying them to a Vulkan image.
