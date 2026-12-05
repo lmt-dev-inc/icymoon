@@ -332,7 +332,7 @@ public:
         }
     }
 
-    auto getName() const -> std::string override { return fmt::format("{} [w, x, y, z]", m_name); }
+    auto getName() const -> std::string override { return fmt::format("{} [Euler angles]", m_name); }
 
 private:
     auto _convertToEulerAngles(const IPropertyAccessor& property) const -> glm::vec3

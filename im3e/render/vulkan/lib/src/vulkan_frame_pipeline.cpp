@@ -96,13 +96,15 @@ public:
             {
                 const auto aspectRatio = static_cast<float>(vkViewportSize.width) /
                                          static_cast<float>(vkViewportSize.height);
+                const auto viewMatrix = m_camera->getViewMatrix();
                 const auto perspectiveMatrix = calculatePerspectiveMatrix(*m_camera, aspectRatio);
+                const auto viewProjectionMatrix = perspectiveMatrix * viewMatrix;
 
                 const auto& pushConstantsReflection = reflection.pushConstants.value();
                 const auto vkShaderStages = convertToVkShaderStageFlags(pushConstantsReflection.shaderStages);
                 fcts.vkCmdPushConstants(vkCommandBuffer, m_vkPipelineLayout.get(), vkShaderStages,
                                         pushConstantsReflection.offset, pushConstantsReflection.size,
-                                        &perspectiveMatrix);
+                                        &viewProjectionMatrix);
             }
             fcts.vkCmdDraw(vkCommandBuffer, 3U, 1U, 0U, 0U);
 
