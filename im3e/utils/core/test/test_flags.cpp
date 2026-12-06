@@ -26,6 +26,7 @@ inline constexpr bool IsFlagEnum<TestEnum> = true;
 TEST(FlagsTest, defaultConstructor)
 {
     const Flags<TestEnum> flags;
+    EXPECT_THAT(flags.toBits(), Eq(0U));
     EXPECT_THAT(flags.isEmpty(), IsTrue());
     EXPECT_THAT(flags.has(TestEnum::Value1), IsFalse());
     EXPECT_THAT(flags.has(TestEnum::Value2), IsFalse());
@@ -36,6 +37,7 @@ TEST(FlagsTest, defaultConstructor)
 TEST(FlagsTest, constructor)
 {
     const Flags flags(TestEnum::Value2);
+    EXPECT_THAT(flags.toBits(), Eq(static_cast<uint32_t>(TestEnum::Value2)));
     EXPECT_THAT(flags.isEmpty(), IsFalse());
     EXPECT_THAT(flags.has(TestEnum::Value1), IsFalse());
     EXPECT_THAT(flags.has(TestEnum::Value2), IsTrue());

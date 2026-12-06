@@ -20,7 +20,8 @@ auto im3e::operator<<(std::ostream& stream, ShaderStage stage) -> std::ostream&
 
 auto im3e::operator<<(std::ostream& stream, const PushConstantRange& range) -> std::ostream&
 {
-    stream << fmt::format("PushConstantRange{{ .offset = {}, .size = {} }}", range.offset, range.size);
+    stream << fmt::format("PushConstantRange{{ .offset = {}, .size = {}, .shaderStages = {} }}", range.offset,
+                          range.size, range.shaderStages.toBits());
     return stream;
 }
 

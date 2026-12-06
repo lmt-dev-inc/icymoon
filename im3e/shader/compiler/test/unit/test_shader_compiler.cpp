@@ -143,6 +143,7 @@ TEST(ShaderCompilerTest, generatesReflection)
             PushConstantRange{
                 .offset = 0U,
                 .size = 112U,
+                .shaderStages = ShaderStage::Vertex | ShaderStage::Fragment | ShaderStage::Compute,
             },
     };
 

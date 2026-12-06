@@ -48,7 +48,11 @@ struct ShaderUtilsTest : public Test
                         .name = "fragmentMain",
                     },
                 },
-                .pushConstants = withPushConstants ? std::make_optional(PushConstantRange{.offset = 0U, .size = 128U})
+                .pushConstants = withPushConstants ? std::make_optional(PushConstantRange{
+                                                         .offset = 0U,
+                                                         .size = 128U,
+                                                         .shaderStages = ShaderStage::Vertex | ShaderStage::Fragment,
+                                                     })
                                                    : std::nullopt,
             },
         };
@@ -56,6 +60,15 @@ struct ShaderUtilsTest : public Test
 };
 
 }  // namespace
+
+TEST_F(ShaderUtilsTest, convertToVkShaderStageFlags)
+{
+    EXPECT_THAT(convertToVkShaderStageFlags(ShaderStage::Vertex), Eq(VK_SHADER_STAGE_VERTEX_BIT));
+    EXPECT_THAT(convertToVkShaderStageFlags(ShaderStage::Fragment), Eq(VK_SHADER_STAGE_FRAGMENT_BIT));
+    EXPECT_THAT(convertToVkShaderStageFlags(ShaderStage::Compute), Eq(VK_SHADER_STAGE_COMPUTE_BIT));
+    EXPECT_THAT(convertToVkShaderStageFlags(ShaderStage::Fragment | ShaderStage::Vertex),
+                Eq(VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT));
+}
 
 TEST_F(ShaderUtilsTest, createVkShaderModule)
 {
