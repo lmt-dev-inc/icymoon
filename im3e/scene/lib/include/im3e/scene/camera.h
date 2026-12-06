@@ -3,6 +3,7 @@
 #include <im3e/property/property_interface.h>
 
 #include <glm/glm.hpp>
+#include <glm/gtc/quaternion.hpp>
 
 #include <memory>
 
@@ -23,6 +24,7 @@ public:
     virtual auto getNear() const -> float = 0;
     virtual auto getFar() const -> float = 0;
     virtual auto getPosition() const -> glm::vec3 = 0;
+    virtual auto getOrientation() const -> glm::quat = 0;
     virtual auto getViewMatrix() const -> glm::mat4 = 0;
     virtual auto getProperties() -> std::weak_ptr<IPropertyGroupAccessor> = 0;
     virtual auto getProperties() const -> std::weak_ptr<const IPropertyGroupAccessor> = 0;

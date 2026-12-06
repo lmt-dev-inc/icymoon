@@ -22,6 +22,7 @@ public:
     MOCK_METHOD(float, getNear, (), (const, override));
     MOCK_METHOD(float, getFar, (), (const, override));
     MOCK_METHOD(glm::vec3, getPosition, (), (const, override));
+    MOCK_METHOD(glm::quat, getOrientation, (), (const, override));
     MOCK_METHOD(glm::mat4, getViewMatrix, (), (const, override));
     MOCK_METHOD(std::weak_ptr<IPropertyGroupAccessor>, getProperties, (), (override));
     MOCK_METHOD(std::weak_ptr<const IPropertyGroupAccessor>, getProperties, (), (const, override));

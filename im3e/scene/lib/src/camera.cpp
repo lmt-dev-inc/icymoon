@@ -4,7 +4,6 @@
 #include <im3e/property/property_group.h>
 #include <im3e/utils/math_utils.h>
 
-#include <glm/gtc/quaternion.hpp>
 #include <glm/gtx/transform.hpp>
 
 #include <limits>
@@ -39,6 +38,7 @@ public:
     auto getNear() const -> float override { return m_near.getValue(); }
     auto getFar() const -> float override { return m_far.getValue(); }
     auto getPosition() const -> glm::vec3 override { return m_position.getValue(); }
+    auto getOrientation() const -> glm::quat override { return m_orientation.getValue(); }
     auto getViewMatrix() const -> glm::mat4 override
     {
         // The view matrix is the inverse of the camera transformation: T * R inversed to inverse(R) * inverse(T):
