@@ -32,4 +32,11 @@ public:
 
 auto createCamera() -> std::shared_ptr<ICamera>;
 
+/// @brief Calculate a perspective projection matrix from the given camera and aspect ratio.
+/// @details See "Projection matrices" in docs/standards/math_conventions.md for more detail on the returned matrix.
+/// @param camera Camera from which perspective projection is calculated.
+/// @param aspectRatio Aspect ratio of the view to which the camera is projected.
+/// @return Projection matrix.
+auto calculatePerspectiveProjection(const ICamera& camera, float aspectRatio) -> glm::mat4;
+
 }  // namespace im3e

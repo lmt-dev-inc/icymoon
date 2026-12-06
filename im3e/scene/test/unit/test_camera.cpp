@@ -117,3 +117,22 @@ TEST(CameraTest, setDirection_parallelInputs)
     EXPECT_THROW(camera->setDirection(glm::vec3{0.0F, 0.0F, -1.0F}, glm::vec3{0.0F, 0.0F, -1.0F}),
                  std::invalid_argument);
 }
+
+TEST(CameraTest, calculatePerspectiveProjection)
+{
+    constexpr auto TestAspectRatio = 1920.0F / 1080.0F;
+    constexpr auto TestFovY = 90.0_fdeg;
+    constexpr auto TestNear = 1.0F;
+    constexpr auto TestFar = 100.0F;
+
+    const auto camera = createCamera();
+    camera->setFovY(TestFovY);
+    camera->setNear(TestNear);
+    camera->setFar(TestFar);
+
+    const auto projection = calculatePerspectiveProjection(*camera, TestAspectRatio);
+
+    auto expectedProjection = glm::perspective(TestFovY, TestAspectRatio, TestNear, TestFar);
+    expectedProjection[1][1] *= -1.0F;
+    EXPECT_THAT(projection, FloatEq(expectedProjection));
+}
