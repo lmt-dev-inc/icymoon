@@ -1,5 +1,6 @@
 #include <im3e/scene/camera.h>
 
+#include <im3e/scene/mock_camera.h>
 #include <im3e/test_utils/glm.h>
 #include <im3e/test_utils/test_utils.h>
 #include <im3e/utils/math_utils.h>
@@ -161,4 +162,15 @@ TEST(CameraTest, calculatePerspectiveProjection)
     auto expectedProjection = glm::perspective(TestFovY, TestAspectRatio, TestNear, TestFar);
     expectedProjection[1][1] *= -1.0F;
     EXPECT_THAT(projection, FloatEq(expectedProjection));
+}
+
+TEST(CameraTest, calculatePerspectiveProjection_withNearGreaterThanFar)
+{
+    constexpr auto TestAspectRatio = 1920.0F / 1080.0F;
+
+    auto mockCamera = NiceMock<MockCamera>();
+    EXPECT_CALL(mockCamera, getNear()).WillRepeatedly(Return(100.0F));
+    EXPECT_CALL(mockCamera, getFar()).WillRepeatedly(Return(1.0F));
+    EXPECT_THROW([[maybe_unused]] const auto result = calculatePerspectiveProjection(mockCamera, TestAspectRatio),
+                 std::invalid_argument);
 }

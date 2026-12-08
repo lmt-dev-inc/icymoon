@@ -122,9 +122,14 @@ auto im3e::createCamera() -> std::shared_ptr<ICamera>
 
 auto im3e::calculatePerspectiveProjection(const ICamera& camera, float aspectRatio) -> glm::mat4
 {
+    const auto near = camera.getNear();
+    const auto far = camera.getFar();
+    throwIfFalse<std::invalid_argument>(
+        near < far, "Cannot calculate perspective projection: camera near is greater or equal to far");
+
     // GLM builds OpenGL's clip space, where y points up. Flipping y gives Vulkan's, which is the project's convention
     // (see "Projection matrices" in docs/standards/math_conventions.md).
-    auto matrix = glm::perspective(camera.getFovY(), aspectRatio, camera.getNear(), camera.getFar());
+    auto matrix = glm::perspective(camera.getFovY(), aspectRatio, near, far);
     matrix[1][1] *= -1.0F;
     return matrix;
 }

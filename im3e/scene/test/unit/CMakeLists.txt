@@ -9,4 +9,5 @@ target_link_libraries(test_im3e_scene
   PRIVATE
     im3e_scene
     im3e_test_utils
+    mock_im3e_scene
 )
