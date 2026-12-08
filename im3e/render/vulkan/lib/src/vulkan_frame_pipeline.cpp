@@ -8,7 +8,11 @@
 #include <im3e/vulkan/shader_utils.h>
 #include <im3e/vulkan/utils.h>
 
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+
 #include <cstdint>
+#include <stdexcept>
 #include <utility>
 
 using namespace im3e;
@@ -20,10 +24,11 @@ constexpr auto ColorVkFormat = VK_FORMAT_R8G8B8A8_UNORM;
 class VulkanFramePipeline : public IFramePipeline
 {
 public:
-    explicit VulkanFramePipeline(std::shared_ptr<IVulkanRenderContext> context)
+    explicit VulkanFramePipeline(std::shared_ptr<IVulkanRenderContext> context, std::shared_ptr<ICamera> camera)
       : m_context(throwIfArgNull(std::move(context), "Vulkan frame pipeline requires a context"))
       , m_device(m_context->getDevice())
       , m_logger(m_device->createLogger("VulkanFramePipeline"))
+      , m_camera(throwIfArgNull(std::move(camera), "Vulkan frame pipeline requires a camera"))
       , m_shader(shaders::getTriangleShader())
       , m_vkPipelineLayout(createVkPipelineLayout(*m_device, m_shader))
       , m_vkPipeline(createVkGraphicsPipeline(*m_device, m_vkPipelineLayout.get(), m_shader,
@@ -47,6 +52,7 @@ public:
 
         const auto vkCommandBuffer = commandBuffer.getVkCommandBuffer();
         auto& fcts = m_device->getFcts();
+        const auto& reflection = m_shader.getReflection();
         {
             const VkRenderingAttachmentInfo vkColorAttachmentInfo{
                 .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
@@ -77,6 +83,21 @@ public:
             const VkRect2D vkScissor{.extent = vkViewportSize};
             fcts.vkCmdSetScissor(vkCommandBuffer, 0U, 1U, &vkScissor);
 
+            throwIfFalse<std::logic_error>(reflection.pushConstants.has_value(),
+                                           "Unexpected error: shader expected to have push constant");
+            {
+                const auto aspectRatio = static_cast<float>(vkViewportSize.width) /
+                                         static_cast<float>(vkViewportSize.height);
+                const auto viewMatrix = m_camera->getViewMatrix();
+                const auto perspectiveMatrix = calculatePerspectiveProjection(*m_camera, aspectRatio);
+                const auto viewProjectionMatrix = perspectiveMatrix * viewMatrix;
+
+                const auto& pushConstantsReflection = reflection.pushConstants.value();
+                const auto vkShaderStages = convertToVkShaderStageFlags(pushConstantsReflection.shaderStages);
+                fcts.vkCmdPushConstants(vkCommandBuffer, m_vkPipelineLayout.get(), vkShaderStages,
+                                        pushConstantsReflection.offset, pushConstantsReflection.size,
+                                        &viewProjectionMatrix);
+            }
             fcts.vkCmdDraw(vkCommandBuffer, 3U, 1U, 0U, 0U);
 
             fcts.vkCmdEndRendering(vkCommandBuffer);
@@ -129,6 +150,7 @@ private:
     std::shared_ptr<IVulkanRenderContext> m_context;
     std::shared_ptr<IDevice> m_device;
     std::unique_ptr<ILogger> m_logger;
+    std::shared_ptr<ICamera> m_camera;
 
     const CompiledShader& m_shader;
     VkUniquePtr<VkPipelineLayout> m_vkPipelineLayout;
@@ -139,7 +161,8 @@ private:
 
 }  // namespace
 
-auto im3e::createVulkanFramePipeline(std::shared_ptr<IVulkanRenderContext> context) -> std::unique_ptr<IFramePipeline>
+auto im3e::createVulkanFramePipeline(std::shared_ptr<IVulkanRenderContext> context, std::shared_ptr<ICamera> camera)
+    -> std::unique_ptr<IFramePipeline>
 {
-    return std::make_unique<VulkanFramePipeline>(std::move(context));
+    return std::make_unique<VulkanFramePipeline>(std::move(context), std::move(camera));
 }

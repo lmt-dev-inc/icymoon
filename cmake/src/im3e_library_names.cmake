@@ -1,4 +1,4 @@
-# Checks that libraries and their mocks follow the naming rules of docs/development/code_standards.md ("Names come
+# Checks that libraries and their mocks follow the naming rules of docs/standards/code_standards.md ("Names come
 # from paths"). Used by the functions of im3e_libraries.cmake and im3e_tests.cmake.
 include_guard(GLOBAL)
 

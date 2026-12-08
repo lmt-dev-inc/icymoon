@@ -1,6 +1,6 @@
 # Architecture
 
-This document describes how IcyMoon is structured: the libraries it is made of, how they depend on each other, the patterns they share, and how a frame flows through them at run time. 
+This document describes how IcyMoon is structured: the libraries it is made of, how they depend on each other, the patterns they share, and how a frame flows through them at run time.
 
 - [Architecture](#architecture)
   - [Overview](#overview)
@@ -12,7 +12,6 @@ This document describes how IcyMoon is structured: the libraries it is made of, 
     - [Interfaces: `im3e_api`](#interfaces-im3e_api)
     - [GPU device: `im3e_vulkan`](#gpu-device-im3e_vulkan)
     - [Geospatial data: `im3e_geo`](#geospatial-data-im3e_geo)
-    - [Scene: `im3e_scene`](#scene-im3e_scene)
     - [Shaders: `im3e_shader`](#shaders-im3e_shader)
     - [Windows and GUI: `im3e_guis`](#windows-and-gui-im3e_guis)
     - [Rendering: `im3e_anari`](#rendering-im3e_anari)
@@ -36,7 +35,7 @@ IcyMoon (namespace `im3e`, "IcyMoon Engine") is a C++20 library for interactive 
 
 The GUI uses GLFW for windows and input, and Dear ImGui for panels and docking.
 
-The long-term goal is to use IcyMoon as a library from other languages, Python first (see [Library code](../development/code_standards.md#library-code) in the code standards). This is why the public surface is made of abstract interfaces and factory functions, and why library code avoids process-wide state.
+The long-term goal is to use IcyMoon as a library from other languages, Python first (see [Library code](../standards/code_standards.md#library-code) in the code standards). This is why the public surface is made of abstract interfaces and factory functions, and why library code avoids process-wide state.
 
 ## Repository layout
 
@@ -57,7 +56,7 @@ Every header is included through its path from the repository root, e.g. `#inclu
 
 ## Libraries
 
-Libraries are moving to the layout of [Library folders](../development/code_standards.md#library-folders) in the code standards, where each library is a group of targets (`lib/`, `mock/`, `test/...`) and only exposes its own `include/` folder. `im3e_property`, `im3e_scene`, `im3e_shader`, `im3e_vulkan` and `im3e_render_vulkan` follow it. The older libraries (`im3e_utils`, `im3e_api`, `im3e_geo`, `im3e_guis`, `im3e_anari`, `im3e_test_utils`) still use the previous layout:
+Libraries are moving to the layout of [Library folders](../standards/code_standards.md#library-folders) in the code standards, where each library is a group of targets (`lib/`, `mock/`, `test/...`) and only exposes its own `include/` folder. `im3e_property`, `im3e_shader`, `im3e_vulkan` and `im3e_render_vulkan` follow it. The older libraries (`im3e_utils`, `im3e_api`, `im3e_geo`, `im3e_guis`, `im3e_anari`, `im3e_test_utils`) still use the previous layout:
 
 ```
 im3e/<module>/
@@ -81,7 +80,6 @@ flowchart BT
     api[im3e_api]
     vulkan[im3e_vulkan]
     geo[im3e_geo]
-    scene[im3e_scene]
     shader[im3e_shader]
     resources[im3e_resources]
     guis[im3e_guis]
@@ -95,7 +93,6 @@ flowchart BT
     vulkan --> shader
     api --> vulkan
     geo --> utils
-    scene --> props
     shader -.-> core
     guis --> api
     guis --> props
@@ -105,7 +102,6 @@ flowchart BT
     anari --> vulkan
     anari --> geo
     anari --> props
-    anari --> scene
     rvulkan --> utils
     rvulkan --> vulkan
 
@@ -119,7 +115,6 @@ There are no cycles. Modules talk to each other through interfaces: the Vulkan c
 
 - `im3e_guis` calls `createDevice` of `im3e_vulkan`, because `GlfwWindowApplication` creates the Vulkan device itself.
 - `im3e_anari` links `im3e_geo` publicly, for the height map quad tree used to pick visible tiles.
-- `im3e_anari` links `im3e_scene` publicly, for the renderer-independent camera.
 
 ### Summary
 
@@ -131,7 +126,6 @@ There are no cycles. Modules talk to each other through interfaces: the Vulkan c
 | `im3e_api`           | interface | Abstract interfaces shared between modules: GUI and windows.                                 | glm                          |
 | `im3e_vulkan`        | static    | Vulkan interfaces (device, images, commands, frame pipeline) and their implementation.       | Vulkan headers, VMA, CImg    |
 | `im3e_geo`           | static    | Height maps from GeoTIFF files, tile pyramid, quad tree for visibility.                      | GDAL                         |
-| `im3e_scene`         | static    | Renderer-independent camera: projection, view transform, map camera controller.              | glm                          |
 | `im3e_shader`        | static    | Shaders compiled at build time, as plain data independent of Vulkan and Slang.               |                              |
 | `im3e_guis`          | static    | GLFW windows, swapchain presentation, ImGui workspace and panels.                            | GLFW, ImGui                  |
 | `im3e_anari`         | static    | ANARI engine, world, camera, renderer and frame pipeline.                                    | ANARI SDK                    |
@@ -156,7 +150,7 @@ There are no cycles. Modules talk to each other through interfaces: the Vulkan c
 - `stats.h`: `IStatsProvider` records nested timing spans per thread (`startScopedSpan`), forwarded to `IStatsReceiver`s. The stats panel of the GUI is one such receiver.
 - `path.h`: `Path`, an absolute path in a tree of named nodes (`/camera/view`) that always uses `/`, unlike `std::filesystem::path`.
 - `math_utils.h`: `TileID` (`u16vec3`: x, y, level of detail) and small math helpers.
-- `ray.h`, `view_frustum.h`, `transform.h`: rays, frustum culling, TRS transforms. Conventions are in [Coordinate Spaces](coordinate_spaces.md).
+- `ray.h`, `view_frustum.h`, `transform.h`: rays, frustum culling, TRS transforms. Conventions are in [Math Conventions](../standards/math_conventions.md).
 - `imgui_utils.h`: header-only helpers for ImGui.
 
 **`im3e_property`** ([im3e/property/](../../im3e/property/)) is a small reflection system that lets objects expose editable parameters without knowing the GUI:
@@ -194,17 +188,6 @@ There are no cycles. Modules talk to each other through interfaces: the Vulkan c
 - `getGdalInstance` returns a shared GDAL initialization (a mutex-guarded `weak_ptr` singleton), so that `GDALAllRegister()` runs once while height maps are alive.
 - `generateHeightMapQuadTree` builds a quad tree of world-space bounding boxes over the tile pyramid. `HeightMapQuadTreeNode::findVisible(frustum, lod)` returns the tiles of a level of detail that intersect a view frustum.
 
-### Scene: `im3e_scene`
-
-[im3e/scene/](../../im3e/scene/) holds the parts of the scene that do not depend on a renderer.
-For now it contains the camera:
-
-- `PerspectiveProjection` and `ViewTransform` hold the projection and view parameters as properties, and compute their matrices.
-- `ICamera` (created by `createCamera`) combines them, keeps a `ViewFrustum` up to date and creates view rays from NDC positions.
-- `MapCameraController` keeps a map-style orbit state (target point, distance, heading, tilt) and writes the camera's view from it. It offers navigation operations (`pan`, `rotate`, `zoom`) and does not depend on the GUI.
-
-`mock_im3e_scene` provides `MockCamera`. See [Camera](camera.md) for the responsibilities, the change flow and how to use these classes.
-
 ### Shaders: `im3e_shader`
 
 [im3e/shader/](../../im3e/shader/) holds what shaders share, independently of Vulkan and Slang, so that simulation or another backend can use it too:
@@ -214,7 +197,7 @@ For now it contains the camera:
 
 The build tool `im3e_shader_compiler` ([im3e/shader/compiler/](../../im3e/shader/compiler/)) compiles one `.slang` file with the Slang API, with all its entry points in one SPIR-V module. It writes a `.h` and a `.cpp` holding the SPIR-V and a function returning its `CompiledShader`, and a dependency file listing the modules imported, which makes the build compile a shader again when one of them changes. Only the tool links Slang: it isn't shipped with the libraries.
 
-Targets list their shaders in `SHADERS` ([cmake/im3e_shaders.cmake](../../cmake/im3e_shaders.cmake)). See [Shaders](../development/code_standards.md#shaders) in the code standards for where shaders and modules go, and for the generated names.
+Targets list their shaders in `SHADERS` ([cmake/im3e_shaders.cmake](../../cmake/im3e_shaders.cmake)). See [Shaders](../standards/code_standards.md#shaders) in the code standards for where shaders and modules go, and for the generated names. Matrices are column-major on both sides, as described in [Matrices](../standards/math_conventions.md#matrices).
 
 ### Windows and GUI: `im3e_guis`
 
@@ -246,7 +229,11 @@ Internal classes:
 
 - `AnariDevice` owns the `ANARIDevice` (wrapped in the ANARI debug device when debug is enabled), queries its extensions, and creates ANARI objects (arrays, geometries, materials, surfaces, groups, instances) as `UniquePtrWithDeleter`s.
 - `AnariRenderer` owns the renderer. Its properties are generated from the parameters the ANARI implementation reports for the renderer subtype, so they differ between VisRTX and Helide.
-- `AnariMapCamera` adapts the camera of `im3e_scene` to ANARI. It owns an `ICamera`, a `MapCameraController` and the `ANARICamera`. As an `IGuiEventListener`, it turns mouse drags and wheel steps into controller operations, and `commitChanges()` pushes the camera parameters to ANARI when they changed (see [Camera](camera.md)).
+- The camera classes don't depend on ANARI. They were in `im3e_scene`, which will hold the new camera of the [Vulkan Renderer Plan](../work_in_progress/vulkan_renderer_plan.md#camera). Their unit tests and `MockCamera` are in [im3e/anari/test/unit/](../../im3e/anari/test/unit/). See [Camera](camera.md) for the responsibilities, the change flow and how to use these classes.
+  - `PerspectiveProjection` and `ViewTransform` hold the projection and view parameters as properties, and compute their matrices.
+  - `ICamera` (created by `createCamera`) combines them, keeps a `ViewFrustum` up to date and creates view rays from NDC positions.
+  - `MapCameraController` keeps a map-style orbit state (target point, distance, heading, tilt) and writes the camera's view from it. It offers navigation operations (`pan`, `rotate`, `zoom`) and does not depend on the GUI.
+- `AnariMapCamera` adapts the camera to ANARI. It owns an `ICamera`, a `MapCameraController` and the `ANARICamera`. As an `IGuiEventListener`, it turns mouse drags and wheel steps into controller operations, and `commitChanges()` pushes the camera parameters to ANARI when they changed (see [Camera](camera.md)).
 - `AnariWorld` owns the world, a directional light, and its objects. `AnariInstanceSet` collects the ANARI instances currently in the world, guarded by a mutex, and updates the world's `instance` array only when it changed.
 - `AnariHeightField` streams an `IHeightMap` into the world. It owns a fixed pool of 100 `AnariHeightFieldTile`s. On each update, it asks the quad tree for the tiles visible at the selected level of detail, keeps tiles that are still visible, reuses pooled tiles that already hold the right data, and loads the others from the height map. Each tile is a triangle mesh in its own ANARI group and instance.
 - `AnariPlane` is a simple scalable plane, e.g. for a ground.
@@ -255,7 +242,7 @@ The ANARI image reaches Vulkan through the CPU: `AnariFramePipeline` maps the AN
 
 ### Vulkan renderer: `im3e_render_vulkan`
 
-[im3e/render/vulkan/](../../im3e/render/vulkan/) is the native Vulkan renderer that will replace ANARI, as planned in the [Vulkan Renderer Plan](../work_in_progress/vulkan_renderer_plan.md). It is the first library of the `render/` family (see [Families of libraries](../development/code_standards.md#families-of-libraries)). Its frame pipeline draws a triangle whose vertices are hard-coded in its shader ([triangle.slang](../../im3e/render/vulkan/lib/src/triangle.slang)), into a color image of its own, with dynamic rendering, then blits it to the output image.
+[im3e/render/vulkan/](../../im3e/render/vulkan/) is the native Vulkan renderer that will replace ANARI, as planned in the [Vulkan Renderer Plan](../work_in_progress/vulkan_renderer_plan.md). It is the first library of the `render/` family (see [Families of libraries](../standards/code_standards.md#families-of-libraries)). Its frame pipeline draws a triangle whose vertices are hard-coded in its shader ([triangle.slang](../../im3e/render/vulkan/lib/src/triangle.slang)), into a color image of its own, with dynamic rendering, then blits it to the output image.
 
 Its public header, `<im3e/render/vulkan/vulkan_render_engine.h>`, declares `IVulkanRenderEngine`, created by `createVulkanRenderEngine(device)`. Rendering involves three objects:
 
@@ -326,7 +313,7 @@ pApp->run();
 - **Properties instead of GUI code.** Objects expose `IPropertyGroupAccessor`s; the GUI generates controls for them. Rendering code never includes ImGui.
 - **Commit model.** ANARI objects accumulate parameter changes and apply them in `commitChanges()`, called by the frame pipeline between frames, never while ANARI is rendering.
 
-The rules these patterns follow (naming, includes, error handling...) are in [Code Standards](../development/code_standards.md).
+The rules these patterns follow (naming, includes, error handling...) are in [Code Standards](../standards/code_standards.md).
 
 ## Run-time flow of a frame
 

@@ -245,6 +245,13 @@ MockVulkanFunctions::MockVulkanFunctions()
                 g_pMock->getMockDeviceFcts().vkCmdClearColorImage(commandBuffer, image, imageLayout, pColor, rangeCount,
                                                                   pRanges);
             },
+        .vkCmdPushConstants =
+            [](VkCommandBuffer commandBuffer, VkPipelineLayout layout, VkShaderStageFlags stageFlags, uint32_t offset,
+               uint32_t size, const void* pValues) {
+                assertMockExists();
+                g_pMock->getMockDeviceFcts().vkCmdPushConstants(commandBuffer, layout, stageFlags, offset, size,
+                                                                pValues);
+            },
         .vkCmdDraw =
             [](VkCommandBuffer commandBuffer, uint32_t vertexCount, uint32_t instanceCount, uint32_t firstVertex,
                uint32_t firstInstance) {

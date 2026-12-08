@@ -1,6 +1,6 @@
-#include <im3e/scene/map_camera_controller.h>
+#include "map_camera_controller.h"
+#include "mock_camera.h"
 
-#include <im3e/scene/mock_camera.h>
 #include <im3e/test_utils/glm.h>
 #include <im3e/test_utils/test_utils.h>
 

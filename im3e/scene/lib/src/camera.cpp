@@ -1,6 +1,15 @@
 #include <im3e/scene/camera.h>
 
+#include <im3e/property/property.h>
 #include <im3e/property/property_group.h>
+#include <im3e/utils/core/throw_utils.h>
+#include <im3e/utils/math_utils.h>
+
+#include <glm/gtx/transform.hpp>
+
+#include <cmath>
+#include <limits>
+#include <stdexcept>
 
 using namespace im3e;
 
@@ -9,91 +18,122 @@ namespace {
 class Camera : public ICamera
 {
 public:
-    explicit Camera(std::function<void()> onChanged);
-    Camera(const Camera&) = delete;
-    Camera(Camera&&) = delete;
-    Camera& operator=(const Camera&) = delete;
-    Camera& operator=(Camera&&) = delete;
+    Camera() = default;
 
-    /// @brief Create a view ray from a NDC position.
-    /// @param rNdcPos Target position in NDC coordinates.
-    /// @return A view ray going from the origin of the camera to the given rNdcPos in scene coordinates.
-    auto createViewRayFromNdc(const glm::vec2& rNdcPos) const -> Ray override;
+    void setFovY(float fovY) override { m_fovY.setValue(fovY); }
+    void setNear(float nearDistance) override { m_near.setValue(nearDistance); }
+    void setFar(float farDistance) override { m_far.setValue(farDistance); }
+    void setPosition(const glm::vec3& position) override { m_position.setValue(position); }
+    void setDirection(const glm::vec3& direction, const glm::vec3& up) override
+    {
+        const auto orientation = glm::quatLookAtRH(glm::normalize(direction), glm::normalize(up));
 
+        // A degenerate input (e.g. parallel or zero vectors) gives a non-unit quaternion, or NaN:
+        constexpr float Tolerance = 1.0e-4F;
+        throwIfFalse<std::invalid_argument>(std::abs(glm::dot(orientation, orientation) - 1.0F) < Tolerance,
+                                            "Camera direction and up vector must be non-zero and not parallel");
+
+        m_orientation.setValue(orientation);
+    }
+
+    auto getFovY() const -> float override { return m_fovY.getValue(); }
+    auto getNear() const -> float override { return m_near.getValue(); }
+    auto getFar() const -> float override { return m_far.getValue(); }
+    auto getPosition() const -> glm::vec3 override { return m_position.getValue(); }
+    auto getOrientation() const -> glm::quat override { return m_orientation.getValue(); }
+    auto getViewMatrix() const -> glm::mat4 override
+    {
+        // The view matrix is the inverse of the camera transformation: T * R inversed to inverse(R) * inverse(T):
+        // - inverse(R): the inverse of a unit quaternion is its conjugate
+        // - inverse(T): translation by -position
+        return glm::mat4_cast(glm::conjugate(m_orientation.getValue())) * glm::translate(-m_position.getValue());
+    }
     auto getProperties() -> std::weak_ptr<IPropertyGroupAccessor> override { return m_properties.getAccessor(); }
-
-    auto getProjection() -> PerspectiveProjection& override { return m_projection; }
-    auto getProjection() const -> const PerspectiveProjection& override { return m_projection; }
-    auto getView() -> ViewTransform& override { return m_view; }
-    auto getView() const -> const ViewTransform& override { return m_view; }
-    auto getViewFrustum() const -> const ViewFrustum& override { return m_viewFrustum; }
+    auto getProperties() const -> std::weak_ptr<const IPropertyGroupAccessor> override
+    {
+        return m_properties.getAccessor();
+    }
 
 private:
-    void _onChanged();
-
-    std::function<void()> m_onChanged;
-
-    PerspectiveProjection m_projection;
-    ViewTransform m_view;
-    PropertyGroup m_properties;
-
-    ViewFrustum m_viewFrustum;
-};
-
-Camera::Camera(std::function<void()> onChanged)
-  : m_onChanged(std::move(onChanged))
-  , m_projection([this] { _onChanged(); })
-  , m_view([this] { _onChanged(); })
-  , m_properties(
+    Property<float> m_fovY{{
+        .name = "FOV Y",
+        .description = "Vertical field of view",
+        .defaultValue = 60.0_fdeg,
+        .minValue = 1.0_fdeg,
+        .maxValue = 179.0_fdeg,
+    }};
+    Property<float> m_near{
+        {
+            .name = "Near",
+            .description = "Distance from the eye to the near plane of the camera",
+            .defaultValue = 0.1F,
+            .minValue = std::numeric_limits<float>::epsilon(),
+        },
+        [this](auto nearValue) {
+            if (nearValue >= m_far.getValue())
+            {
+                m_far.setValue(std::nextafter(nearValue, std::numeric_limits<float>::max()));
+            }
+        },
+    };
+    Property<float> m_far{
+        {
+            .name = "Far",
+            .description = "Distance from the eye to the far plane of the camera",
+            .defaultValue = 10'000.0F,
+            .minValue = std::numeric_limits<float>::epsilon(),
+        },
+        [this](auto farValue) {
+            if (farValue <= m_near.getValue())
+            {
+                m_near.setValue(std::nextafter(farValue, std::numeric_limits<float>::min()));
+            }
+        },
+    };
+    Property<glm::vec3> m_position{{
+        .name = "Position",
+        .description = "Camera position",
+        .defaultValue = glm::vec3{0.0F, 0.0F, 0.0F},
+    }};
+    Property<glm::quat> m_orientation{{
+        .name = "Orientation",
+        .description = "Camera orientation",
+        .defaultValue = glm::quat{1.0F, 0.0F, 0.0F, 0.0F},
+    }};
+    PropertyGroup m_properties{
         {
             .name = "Camera",
-            .description = "Group of properties representing a camera",
+            .description = "Camera Properties",
         },
-        {m_projection.getProperties(), m_view.getProperties()})
-  , m_viewFrustum(createViewFrustum(m_projection, m_view))
-{
-}
-
-auto Camera::createViewRayFromNdc(const glm::vec2& rNdcPos) const -> Ray
-{
-    const auto tanHalfFovY = std::tan(m_projection.getFovY() * 0.5F);
-    const auto tanHalfFovX = tanHalfFovY * m_projection.getAspectRatio();
-    const auto viewDir = glm::vec3{rNdcPos.x * tanHalfFovX, rNdcPos.y * tanHalfFovY, -1.0F};
-
-    return Ray{
-        .origin = m_view.getPosition(),
-        .direction = glm::normalize(viewDir.x * m_view.getRight() + viewDir.y * m_view.getUp() -
-                                    viewDir.z * m_view.getDirection()),
+        {
+            m_fovY.getAccessor(),
+            m_near.getAccessor(),
+            m_far.getAccessor(),
+            m_position.getAccessor(),
+            m_orientation.getAccessor(),
+        },
     };
-}
-
-void Camera::_onChanged()
-{
-    m_viewFrustum = createViewFrustum(m_projection, m_view);
-    if (m_onChanged)
-    {
-        m_onChanged();
-    }
-}
+};
 
 }  // namespace
 
-auto im3e::createViewFrustum(const PerspectiveProjection& rProjection, const ViewTransform& rView) -> ViewFrustum
+auto im3e::createCamera() -> std::shared_ptr<ICamera>
 {
-    return ViewFrustum{ViewFrustum::PerspectiveConfig{
-        .fovY = rProjection.getFovY(),
-        .aspectRatio = rProjection.getAspectRatio(),
-        .near = rProjection.getNear(),
-        .far = rProjection.getFar(),
-
-        .position = rView.getPosition(),
-        .direction = rView.getDirection(),
-        .up = rView.getUp(),
-        .right = rView.getRight(),
-    }};
+    return std::make_shared<Camera>();
 }
 
-auto im3e::createCamera(std::function<void()> onChanged) -> std::shared_ptr<ICamera>
+auto im3e::calculatePerspectiveProjection(const ICamera& camera, float aspectRatio) -> glm::mat4
 {
-    return std::make_shared<Camera>(std::move(onChanged));
+    const auto near = camera.getNear();
+    const auto far = camera.getFar();
+    throwIfFalse<std::invalid_argument>(
+        near < far, "Cannot calculate perspective projection: camera near is greater or equal to far");
+    throwIfFalse<std::invalid_argument>(
+        aspectRatio > 0.0F, "Cannot calculate perspective projection: aspect ratio must be greater than zero");
+
+    // GLM builds OpenGL's clip space, where y points up. Flipping y gives Vulkan's, which is the project's convention
+    // (see "Projection matrices" in docs/standards/math_conventions.md).
+    auto matrix = glm::perspective(camera.getFovY(), aspectRatio, near, far);
+    matrix[1][1] *= -1.0F;
+    return matrix;
 }

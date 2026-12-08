@@ -5,8 +5,3 @@ im3e_add_mock_library(
     include/im3e/scene/mock_camera.h
     src/mock_camera.cpp
 )
-
-target_link_libraries(mock_im3e_scene
-  PUBLIC
-    glm::glm
-)

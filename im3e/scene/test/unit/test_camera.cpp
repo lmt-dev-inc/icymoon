@@ -1,175 +1,181 @@
 #include <im3e/scene/camera.h>
 
+#include <im3e/scene/mock_camera.h>
 #include <im3e/test_utils/glm.h>
 #include <im3e/test_utils/test_utils.h>
+#include <im3e/utils/math_utils.h>
 
-#include <numbers>
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <limits>
+#include <utility>
 
 using namespace im3e;
 
-namespace {
-
-struct CameraTest : public Test
+TEST(CameraTest, constructor)
 {
-    MockFunction<void()> mockOnChanged;
-
-    auto createTestCamera() { return createCamera(mockOnChanged.AsStdFunction()); }
-
-    void expectFrustumUpToDate(const ICamera& rCamera)
-    {
-        const auto& rProjection = rCamera.getProjection();
-        const auto& rView = rCamera.getView();
-        const auto& rFrustumConfig = rCamera.getViewFrustum().getConfig();
-        EXPECT_THAT(rFrustumConfig.fovY, FloatEq(rProjection.getFovY()));
-        EXPECT_THAT(rFrustumConfig.aspectRatio, FloatEq(rProjection.getAspectRatio()));
-        EXPECT_THAT(rFrustumConfig.near, FloatEq(rProjection.getNear()));
-        EXPECT_THAT(rFrustumConfig.far, FloatEq(rProjection.getFar()));
-        EXPECT_THAT(rFrustumConfig.position, FloatEq(rView.getPosition()));
-        EXPECT_THAT(rFrustumConfig.direction, FloatEq(rView.getDirection()));
-        EXPECT_THAT(rFrustumConfig.up, FloatEq(rView.getUp()));
-        EXPECT_THAT(rFrustumConfig.right, FloatEq(rView.getRight()));
-    }
-};
-
-}  // namespace
-
-TEST_F(CameraTest, createViewRayFromNdc_defaultCamera)
-{
-    EXPECT_CALL(mockOnChanged, Call()).Times(0);
-    const auto pCamera = createTestCamera();
-
-    auto ray = pCamera->createViewRayFromNdc(glm::vec2{0.0F, 0.0F});
-    EXPECT_THAT(ray.origin, FloatEq(pCamera->getView().getPosition()));
-    EXPECT_THAT(ray.direction, FloatEq(pCamera->getView().getDirection()));
-
-    ray = pCamera->createViewRayFromNdc(glm::vec2{1.0F, 1.0F});
-    EXPECT_THAT(ray.origin, FloatEq(pCamera->getView().getPosition()));
-    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{0.4472136F, 0.4472136F, -0.7745967F}));
-
-    ray = pCamera->createViewRayFromNdc(glm::vec2{-1.0F, -1.0F});
-    EXPECT_THAT(ray.origin, FloatEq(pCamera->getView().getPosition()));
-    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{-0.4472136F, -0.4472136F, -0.7745967F}));
+    auto camera = createCamera();
+    EXPECT_THAT(camera->getFovY(), FloatEq(60.0_fdeg));
+    EXPECT_THAT(camera->getNear(), FloatEq(0.1F));
+    EXPECT_THAT(camera->getFar(), FloatEq(10'000.0F));
+    EXPECT_THAT(camera->getPosition(), FloatEq(glm::vec3{0.0F, 0.0F, 0.0F}));
+    EXPECT_THAT(camera->getOrientation(), FloatEq(glm::identity<glm::quat>()));
+    EXPECT_THAT(camera->getViewMatrix(), glm::identity<glm::mat4>());
+    EXPECT_THAT(camera->getProperties().lock(), NotNull());
+    EXPECT_THAT(std::as_const(*camera).getProperties().lock(), NotNull());
 }
 
-TEST_F(CameraTest, createViewRayFromNdc_differentPosition)
+TEST(CameraTest, setFovY)
 {
-    constexpr auto TestPos = glm::vec3{965.0F, -354.5F, 123.4F};
-
-    auto pCamera = createTestCamera();
-
-    EXPECT_CALL(mockOnChanged, Call()).Times(1);
-    pCamera->getView().setPosition(TestPos);
-    EXPECT_THAT(pCamera->getView().getPosition(), FloatEq(TestPos));
-
-    auto ray = pCamera->createViewRayFromNdc(glm::vec2{0.0F, 0.0F});
-    EXPECT_THAT(ray.origin, FloatEq(pCamera->getView().getPosition()));
-    EXPECT_THAT(ray.direction, FloatEq(pCamera->getView().getDirection()));
-
-    ray = pCamera->createViewRayFromNdc(glm::vec2{1.0F, 1.0F});
-    EXPECT_THAT(ray.origin, FloatEq(pCamera->getView().getPosition()));
-    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{0.4472136F, 0.4472136F, -0.7745967F}));
-
-    ray = pCamera->createViewRayFromNdc(glm::vec2{-1.0F, -1.0F});
-    EXPECT_THAT(ray.origin, FloatEq(pCamera->getView().getPosition()));
-    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{-0.4472136F, -0.4472136F, -0.7745967F}));
+    auto camera = createCamera();
+    camera->setFovY(45.0_fdeg);
+    EXPECT_THAT(camera->getFovY(), FloatEq(45.0_fdeg));
 }
 
-TEST_F(CameraTest, createViewRayFromNdc_differentDirection)
+TEST(CameraTest, setFovY_lessThanMin)
 {
-    constexpr auto TestDir = glm::vec3{0.0F, 1.0F, 0.0F};
-    constexpr auto TestUp = glm::vec3{0.0F, 0.0F, 1.0F};
-    constexpr auto TestRight = glm::vec3{1.0F, 0.0F, 0.0F};
-
-    auto pCamera = createTestCamera();
-    auto& rView = pCamera->getView();
-
-    EXPECT_CALL(mockOnChanged, Call()).Times(2);
-    rView.setDirection(TestDir, TestUp);
-    EXPECT_THAT(rView.getDirection(), FloatEq(TestDir));
-    EXPECT_THAT(rView.getUp(), FloatEq(TestUp));
-    EXPECT_THAT(rView.getRight(), FloatEq(TestRight));
-
-    auto ray = pCamera->createViewRayFromNdc(glm::vec2{0.0F, 0.0F});
-    EXPECT_THAT(ray.origin, FloatEq(rView.getPosition()));
-    EXPECT_THAT(ray.direction, FloatEq(rView.getDirection()));
-
-    ray = pCamera->createViewRayFromNdc(glm::vec2{1.0F, 1.0F});
-    EXPECT_THAT(ray.origin, FloatEq(rView.getPosition()));
-    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{0.4472136F, 0.7745967F, 0.4472136F}));
-
-    ray = pCamera->createViewRayFromNdc(glm::vec2{-1.0F, -1.0F});
-    EXPECT_THAT(ray.origin, FloatEq(rView.getPosition()));
-    EXPECT_THAT(ray.direction, FloatEq(glm::vec3{-0.4472136F, 0.7745967F, -0.4472136F}));
+    auto camera = createCamera();
+    camera->setFovY(0.0_fdeg);
+    EXPECT_THAT(camera->getFovY(), FloatEq(1.0_fdeg));
 }
 
-TEST_F(CameraTest, getProjection)
+TEST(CameraTest, setFovY_greaterThanMax)
 {
-    EXPECT_CALL(mockOnChanged, Call()).Times(0);
-    const auto pCamera = createTestCamera();
-    const auto& rProjection = pCamera->getProjection();
-    EXPECT_THAT(rProjection.getFovY(), FloatEq(std::numbers::pi_v<float> / 3.0F));
-    EXPECT_THAT(rProjection.getAspectRatio(), FloatEq(1.0F));
-    EXPECT_THAT(rProjection.getNear(), FloatEq(0.1F));
-    EXPECT_THAT(rProjection.getFar(), FloatEq(10000.0F));
+    auto camera = createCamera();
+    camera->setFovY(180.0_fdeg);
+    EXPECT_THAT(camera->getFovY(), FloatEq(179.0_fdeg));
 }
 
-TEST_F(CameraTest, getView)
+TEST(CameraTest, setNear)
 {
-    EXPECT_CALL(mockOnChanged, Call()).Times(0);
-    const auto pCamera = createTestCamera();
-    const auto& rView = pCamera->getView();
-    EXPECT_THAT(rView.getPosition(), FloatEq(glm::vec3{0.0F, 0.0F, 0.0F}));
-    EXPECT_THAT(rView.getDirection(), FloatEq(glm::vec3{0.0F, 0.0F, -1.0F}));
-    EXPECT_THAT(rView.getUp(), FloatEq(glm::vec3{0.0F, 1.0F, 0.0F}));
-    EXPECT_THAT(rView.getRight(), FloatEq(glm::vec3{1.0F, 0.0F, 0.0F}));
+    auto camera = createCamera();
+    camera->setNear(100.0F);
+    EXPECT_THAT(camera->getNear(), FloatEq(100.0F));
 }
 
-TEST_F(CameraTest, getViewFrustum)
+TEST(CameraTest, setNear_lessThanMin)
 {
-    EXPECT_CALL(mockOnChanged, Call()).Times(0);
-    const auto pCamera = createTestCamera();
-    expectFrustumUpToDate(*pCamera);
+    auto camera = createCamera();
+    camera->setNear(0.0F);
+    EXPECT_THAT(camera->getNear(), FloatEq(std::numeric_limits<float>::epsilon()));
 }
 
-TEST_F(CameraTest, changeProjection)
+TEST(CameraTest, setNear_greaterThanFar)
 {
-    auto pCamera = createTestCamera();
-    auto& rProjection = pCamera->getProjection();
+    auto camera = createCamera();
+    camera->setNear(1.0F);
+    camera->setFar(1000.0F);
+    EXPECT_THAT(camera->getNear(), FloatEq(1.0F));
+    EXPECT_THAT(camera->getFar(), FloatEq(1000.0F));
 
-    EXPECT_CALL(mockOnChanged, Call()).Times(4);
-    rProjection.setFovY(std::numbers::pi_v<float> / 2.0F);
-    rProjection.setAspectRatio(2.0F);
-    rProjection.setNear(1.0F);
-    rProjection.setFar(100.0F);
-
-    expectFrustumUpToDate(*pCamera);
+    camera->setNear(2000.0F);
+    EXPECT_THAT(camera->getNear(), FloatEq(2000.0F));
+    EXPECT_THAT(camera->getFar(), Gt(2000.0F));
 }
 
-TEST_F(CameraTest, changeView)
+TEST(CameraTest, setFar)
 {
-    auto pCamera = createTestCamera();
-    auto& rView = pCamera->getView();
-
-    EXPECT_CALL(mockOnChanged, Call()).Times(4);
-    rView.setPosition(glm::vec3{1.0F, -2.0F, 3.0F});
-    rView.setDirection(glm::vec3{-1.0F, 0.0F, 0.0F}, glm::vec3{0.0F, 0.0F, -1.0F});
-
-    expectFrustumUpToDate(*pCamera);
+    auto camera = createCamera();
+    camera->setFar(1'000.0F);
+    EXPECT_THAT(camera->getFar(), FloatEq(1'000.0F));
 }
 
-TEST_F(CameraTest, changeWithEmptyOnChanged)
+TEST(CameraTest, setFar_lessThanMin)
 {
-    auto pCamera = createCamera({});
-    auto& rProjection = pCamera->getProjection();
-    auto& rView = pCamera->getView();
+    auto camera = createCamera();
+    camera->setFar(0.0F);
+    EXPECT_THAT(camera->getFar(), FloatEq(std::numeric_limits<float>::epsilon()));
+}
 
-    EXPECT_CALL(mockOnChanged, Call()).Times(0);
-    rProjection.setFovY(std::numbers::pi_v<float> / 2.0F);
-    rProjection.setAspectRatio(2.0F);
-    rProjection.setNear(1.0F);
-    rProjection.setFar(100.0F);
-    rView.setPosition(glm::vec3{1.0F, -2.0F, 3.0F});
-    rView.setDirection(glm::vec3{-1.0F, 0.0F, 0.0F}, glm::vec3{0.0F, 0.0F, -1.0F});
+TEST(CameraTest, setFar_lessThanNear)
+{
+    auto camera = createCamera();
+    camera->setNear(20.0F);
+    camera->setFar(50.0F);
+    EXPECT_THAT(camera->getNear(), FloatEq(20.0F));
+    EXPECT_THAT(camera->getFar(), FloatEq(50.0F));
 
-    expectFrustumUpToDate(*pCamera);
+    camera->setFar(10.0F);
+    EXPECT_THAT(camera->getNear(), Lt(10.0F));
+    EXPECT_THAT(camera->getFar(), FloatEq(10.0F));
+}
+
+TEST(CameraTest, setPosition)
+{
+    constexpr glm::vec3 TestPosition{1.0F, 2.0F, 3.0F};
+
+    auto camera = createCamera();
+    camera->setPosition(TestPosition);
+    EXPECT_THAT(camera->getPosition(), FloatEq(TestPosition));
+}
+
+TEST(CameraTest, setDirection)
+{
+    constexpr glm::vec3 TestDirection{0.0F, 1.0F, 0.0F};
+    constexpr glm::vec3 TestUp{0.0F, 0.0F, 1.0F};
+
+    auto camera = createCamera();
+    camera->setDirection(TestDirection, TestUp);
+    EXPECT_THAT(camera->getOrientation(), FloatEq(glm::quatLookAtRH(TestDirection, TestUp)));
+}
+
+TEST(CameraTest, setDirection_nonNormalizedInputs)
+{
+    constexpr glm::vec3 TestDirection{0.0F, 0.0F, 2.0F};
+    constexpr glm::vec3 TestUp{0.0F, 10.0F, 0.0F};
+
+    auto camera = createCamera();
+    camera->setDirection(TestDirection, TestUp);
+    EXPECT_THAT(camera->getOrientation(),
+                FloatEq(glm::quatLookAtRH(glm::normalize(TestDirection), glm::normalize(TestUp))));
+}
+
+TEST(CameraTest, setDirection_zeroDirection)
+{
+    auto camera = createCamera();
+    EXPECT_THROW(camera->setDirection(glm::vec3{0.0F, 0.0F, 0.0F}, glm::vec3{0.0F, 1.0F, 0.0F}), std::invalid_argument);
+}
+
+TEST(CameraTest, setDirection_zeroUp)
+{
+    auto camera = createCamera();
+    EXPECT_THROW(camera->setDirection(glm::vec3{0.0F, 0.0F, -1.0F}, glm::vec3{0.0F, 0.0F, 0.0F}),
+                 std::invalid_argument);
+}
+
+TEST(CameraTest, setDirection_parallelInputs)
+{
+    auto camera = createCamera();
+    EXPECT_THROW(camera->setDirection(glm::vec3{0.0F, 0.0F, -1.0F}, glm::vec3{0.0F, 0.0F, -1.0F}),
+                 std::invalid_argument);
+}
+
+TEST(CameraTest, calculatePerspectiveProjection)
+{
+    constexpr auto TestAspectRatio = 1920.0F / 1080.0F;
+    constexpr auto TestFovY = 90.0_fdeg;
+    constexpr auto TestNear = 1.0F;
+    constexpr auto TestFar = 100.0F;
+
+    const auto camera = createCamera();
+    camera->setFovY(TestFovY);
+    camera->setNear(TestNear);
+    camera->setFar(TestFar);
+
+    const auto projection = calculatePerspectiveProjection(*camera, TestAspectRatio);
+
+    auto expectedProjection = glm::perspective(TestFovY, TestAspectRatio, TestNear, TestFar);
+    expectedProjection[1][1] *= -1.0F;
+    EXPECT_THAT(projection, FloatEq(expectedProjection));
+}
+
+TEST(CameraTest, calculatePerspectiveProjection_withNearGreaterThanFar)
+{
+    constexpr auto TestAspectRatio = 1920.0F / 1080.0F;
+
+    auto mockCamera = NiceMock<MockCamera>();
+    EXPECT_CALL(mockCamera, getNear()).WillRepeatedly(Return(100.0F));
+    EXPECT_CALL(mockCamera, getFar()).WillRepeatedly(Return(1.0F));
+    EXPECT_THROW([[maybe_unused]] const auto result = calculatePerspectiveProjection(mockCamera, TestAspectRatio),
+                 std::invalid_argument);
 }

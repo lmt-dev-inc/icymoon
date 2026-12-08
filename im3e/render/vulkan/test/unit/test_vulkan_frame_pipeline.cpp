@@ -1,6 +1,7 @@
 #include "vulkan_frame_pipeline.h"
 
 #include <im3e/render/vulkan/test/mock_vulkan_render_context.h>
+#include <im3e/scene/mock_camera.h>
 #include <im3e/test_utils/test_utils.h>
 
 #include <memory>
@@ -12,16 +13,22 @@ namespace {
 
 struct VulkanFramePipelineTest : public Test
 {
-    auto createFramePipeline() { return createVulkanFramePipeline(m_mockContext.createMockProxy()); }
+    auto createFramePipeline() { return createVulkanFramePipeline(m_mockContext.createMockProxy(), m_mockCamera); }
 
     NiceMock<MockVulkanRenderContext> m_mockContext;
+    std::shared_ptr<MockCamera> m_mockCamera = std::make_shared<NiceMock<MockCamera>>();
 };
 
 }  // namespace
 
 TEST_F(VulkanFramePipelineTest, constructor_withoutContext)
 {
-    EXPECT_THROW(createVulkanFramePipeline(nullptr), std::invalid_argument);
+    EXPECT_THROW(createVulkanFramePipeline(nullptr, m_mockCamera), std::invalid_argument);
+}
+
+TEST_F(VulkanFramePipelineTest, constructor_withoutCamera)
+{
+    EXPECT_THROW(createVulkanFramePipeline(m_mockContext.createMockProxy(), nullptr), std::invalid_argument);
 }
 
 TEST_F(VulkanFramePipelineTest, constructor)

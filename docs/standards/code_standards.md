@@ -294,6 +294,7 @@ im3e/shader/
 - **Each shader generates one function**, named after its file: `plane.slang` generates `plane.slang.h` and `plane.slang.cpp`, which declare and define `im3e::shaders::getPlaneShader()`, returning an `im3e::CompiledShader` (`<im3e/shader/compiled_shader.h>`). "Shader" isn't repeated: `test_shader.slang` generates `getTestShader()`, and a shader can't be named just `shader.slang`. The generated files are in a private include directory of the target: `#include "plane.slang.h"`.
 - **Shader file names are unique across the project**, as every generated function is in `im3e::shaders`.
 - **Debug builds keep debug information** in the SPIR-V, and don't optimize it, so that graphics debuggers can map it to the source.
+- **Matrices are column-major**, as in GLM, and transform column vectors: `mul(matrix, vector)`. See [Matrices](math_conventions.md#matrices) in the math conventions.
 
 *Automated:* partially. Configuring fails on a shader file name that isn't `snake_case`, is `shader.slang`, or is already used. The build fails on a module listed in `SHADERS`, as it has no entry points, and on an import that isn't found in the import paths.
 

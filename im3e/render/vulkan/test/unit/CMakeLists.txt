@@ -11,6 +11,7 @@ target_link_libraries(test_im3e_render_vulkan
   PRIVATE
     im3e_render_vulkan
     im3e_test_utils
+    mock_im3e_scene
     mock_im3e_vulkan
     test_common_im3e_render_vulkan
 )

@@ -19,9 +19,10 @@ public:
         m_orientation = glm::quat{1.0F, 0.0F, 0.0F, 0.0F};
     }
 
+    /// @brief Returns the matrix that scales, then rotates, then translates: T * R * S.
     auto toMatrix() const -> glm::mat4
     {
-        return glm::translate(m_translation) * glm::scale(m_scale) * glm::mat4_cast(m_orientation);
+        return glm::translate(m_translation) * glm::mat4_cast(m_orientation) * glm::scale(m_scale);
     }
 
     void setTranslation(const glm::vec3& rTranslation) { m_translation = rTranslation; }

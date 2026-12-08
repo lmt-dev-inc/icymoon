@@ -1,4 +1,4 @@
-#include <im3e/scene/perspective_projection.h>
+#include "perspective_projection.h"
 
 #include <im3e/test_utils/glm.h>
 #include <im3e/test_utils/test_utils.h>

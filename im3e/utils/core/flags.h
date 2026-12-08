@@ -29,6 +29,7 @@ public:
         flags.m_bits = bits;
         return flags;
     }
+    constexpr auto toBits() const -> Bits { return m_bits; }
 
     constexpr auto has(FlagT flag) const -> bool { return (m_bits & static_cast<Bits>(flag)) != 0; }
     constexpr auto hasAll(Flags flags) const -> bool { return (m_bits & flags.m_bits) == flags.m_bits; }

@@ -70,7 +70,7 @@ Each finding has an identifier that the [roadmap](#roadmap) refers to.
 **B2. Boundaries are not enforced by the build.** Every target adds the repository root as a public include directory, so any target can include any header, including another module's `src/`, without linking it. No module does it today, but only by discipline. Inside a module, the public header is included both as `"anari.h"` (in `src/`) and as `<im3e/anari/anari.h>`.
 
 **B3. Library types are inconsistent.** Most targets are `STATIC`, `im3e_vulkan_loaders` is `OBJECT`, and `im3e_guis` has no type, so `BUILD_SHARED_LIBS` would make only that one shared.
-*Status: done (#105).* Libraries are `STATIC`, created with `im3e_add_library`, including `im3e_guis`; `OBJECT` is reserved for internal libraries (see [Internal libraries](../development/code_standards.md#internal-libraries)). The loader became part of `im3e_vulkan`. All code is compiled as position-independent code.
+*Status: done (#105).* Libraries are `STATIC`, created with `im3e_add_library`, including `im3e_guis`; `OBJECT` is reserved for internal libraries (see [Internal libraries](../standards/code_standards.md#internal-libraries)). The loader became part of `im3e_vulkan`. All code is compiled as position-independent code.
 
 **B4. Names do not describe content.** `devices` is Vulkan only; `guis` is GLFW, Vulkan and ImGui; `im3e/resources` and the top-level `resources/` are different things; `im3e/usd` is not a library. Folder names mix plural and singular (`devices`, `guis`, `geo`, `anari`).
 

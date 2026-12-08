@@ -10,5 +10,6 @@ target_link_libraries(im3e_viewer
     fmt::fmt
     im3e_guis
     im3e_render_vulkan
+    im3e_scene
     im3e_utils
 )

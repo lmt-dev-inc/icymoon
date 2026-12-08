@@ -1,5 +1,7 @@
 #pragma once
 
+#include <im3e/utils/core/flags.h>
+
 #include <cstdint>
 #include <optional>
 #include <ostream>
@@ -9,18 +11,22 @@
 namespace im3e {
 
 /// Pipeline stage that an entry point runs in.
-enum class ShaderStage
+enum class ShaderStage : uint32_t
 {
-    Vertex,
-    Fragment,
-    Compute
+    Vertex = 1 << 0,
+    Fragment = 1 << 1,
+    Compute = 1 << 2,
 };
+
+template <>
+inline constexpr bool IsFlagEnum<ShaderStage> = true;
 
 /// Push constant memory description.
 struct PushConstantRange
 {
-    uint32_t offset{};  ///< Start of the range, in bytes from the start of the push constant memory.
-    uint32_t size{};    ///< Size of the range, in bytes.
+    uint32_t offset{};                  ///< Start of the range, in bytes from the start of the push constant memory.
+    uint32_t size{};                    ///< Size of the range, in bytes.
+    Flags<ShaderStage> shaderStages{};  ///< Shader stages from which the push constants will be used.
 
     auto operator==(const PushConstantRange&) const -> bool = default;
 };

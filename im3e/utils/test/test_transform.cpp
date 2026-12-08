@@ -69,6 +69,19 @@ TEST(TransformTest, rotate)
     EXPECT_THAT(transform.toMatrix(), FloatEq(glm::mat4_cast(rotation2 * rotation1)));
 }
 
+TEST(TransformTest, toMatrix)
+{
+    Transform transform;
+    transform.setScale(glm::vec3(2.0F, 1.0F, 1.0F));
+    transform.setRotation(90.0_fdeg, glm::vec3(0.0F, 0.0F, 1.0F));
+    transform.setTranslation(glm::vec3(10.0F, 0.0F, 0.0F));
+
+    // (1, 0, 0) scaled to (2, 0, 0), rotated to (0, 2, 0), translated to (10, 2, 0).
+    // Rotating before scaling would give (10, 1, 0).
+    const auto point = transform.toMatrix() * glm::vec4(1.0F, 0.0F, 0.0F, 1.0F);
+    EXPECT_THAT(point, FloatNear(glm::vec4(10.0F, 2.0F, 0.0F, 1.0F), 1e-5F));
+}
+
 TEST(TransformTest, reset)
 {
     Transform transform;

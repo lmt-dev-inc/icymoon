@@ -1,11 +1,11 @@
 #pragma once
 
 #include "anari_device.h"
+#include "camera.h"
+#include "map_camera_controller.h"
 
 #include <im3e/api/gui.h>
 #include <im3e/property/property_group.h>
-#include <im3e/scene/camera.h>
-#include <im3e/scene/map_camera_controller.h>
 #include <im3e/utils/loggers.h>
 
 #include <numbers>

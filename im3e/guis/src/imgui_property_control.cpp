@@ -9,6 +9,8 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
+#include <numbers>
+
 using namespace im3e;
 
 namespace {
@@ -98,8 +100,7 @@ public:
     void drawControl(IPropertyAccessor& property) override
     {
         auto readOnlyScope = createReadOnlyScope(property);
-        if (ImGui::InputText(m_inputId.c_str(), &m_value);
-            ImGui::IsItemDeactivatedAfterEdit())
+        if (ImGui::InputText(m_inputId.c_str(), &m_value); ImGui::IsItemDeactivatedAfterEdit())
         {
             property.setAnyValue(m_value);
         }
@@ -275,8 +276,7 @@ public:
     void drawControl(IPropertyAccessor& property) override
     {
         auto readOnlyScope = createReadOnlyScope(property);
-        if (ImGui::InputFloat3(m_inputId.c_str(), glm::value_ptr(m_value));
-            ImGui::IsItemDeactivatedAfterEdit())
+        if (ImGui::DragFloat3(m_inputId.c_str(), glm::value_ptr(m_value)))
         {
             property.setAnyValue(m_value);
         }
@@ -299,8 +299,7 @@ public:
     void drawControl(IPropertyAccessor& property) override
     {
         auto readOnlyScope = createReadOnlyScope(property);
-        if (ImGui::InputFloat4(m_inputId.c_str(), glm::value_ptr(m_value));
-            ImGui::IsItemDeactivatedAfterEdit())
+        if (ImGui::DragFloat4(m_inputId.c_str(), glm::value_ptr(m_value)))
         {
             property.setAnyValue(m_value);
         }
@@ -316,27 +315,34 @@ class ImguiQuatPropertyControl : public ImguiBasePropertyControl
 public:
     ImguiQuatPropertyControl(const std::shared_ptr<IPropertyAccessor>& property)
       : ImguiBasePropertyControl(property)
-      , m_value(any_cast<glm::quat>(property->getAnyValue()))
+      , m_eulerAngles(_convertToEulerAngles(*property))
     {
     }
 
     void drawControl(IPropertyAccessor& property) override
     {
-        std::vector<float> value{m_value.w, m_value.x, m_value.y, m_value.z};
-
         auto readOnlyScope = createReadOnlyScope(property);
-        if (ImGui::InputFloat4(m_inputId.c_str(), value.data());
-            ImGui::IsItemDeactivatedAfterEdit())
+        constexpr auto MinAngle = -std::numbers::pi_v<float>;
+        constexpr auto MaxAngle = std::numbers::pi_v<float>;
+
+        if (ImGui::DragFloat3(m_inputId.c_str(), glm::value_ptr(m_eulerAngles), 0.01F, MinAngle, MaxAngle, "%.3f",
+                              ImGuiSliderFlags_WrapAround))
         {
-            property.setAnyValue(glm::quat(value[0], value[1], value[2], value[3]));
+            property.setAnyValue(glm::quat(m_eulerAngles));
         }
-        m_value = any_cast<glm::quat>(property.getAnyValue());
+        m_eulerAngles = _convertToEulerAngles(property);
     }
 
-    auto getName() const -> std::string override { return fmt::format("{} [w, x, y, z]", m_name); }
+    auto getName() const -> std::string override { return fmt::format("{} [Euler angles]", m_name); }
 
 private:
-    glm::quat m_value;
+    auto _convertToEulerAngles(const IPropertyAccessor& property) const -> glm::vec3
+    {
+        const auto orientation = any_cast<glm::quat>(property.getAnyValue());
+        return glm::eulerAngles(orientation);
+    }
+
+    glm::vec3 m_eulerAngles;
 };
 
 using ControlFactoryFct =

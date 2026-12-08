@@ -93,7 +93,7 @@ void AnariMapCamera::onMouseMove(const MouseMoveEvent& rEvent)
     {
         // NDC spans 2 units per axis; convert both to screen-height units so they share one scale
         const auto headingDelta = -HeadingPerViewportWidth * rEvent.ndcOffset.x / 2.0F;
-        const auto tiltDelta = TiltPerViewportHeight * rEvent.ndcOffset.y / 2.0F;
+        const auto tiltDelta = -TiltPerViewportHeight * rEvent.ndcOffset.y / 2.0F;
 
         m_cameraController.rotate(headingDelta, tiltDelta);
     }
