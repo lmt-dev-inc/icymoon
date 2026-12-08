@@ -29,6 +29,7 @@ public:
     {
         auto plane = im3e::createPlane(name);
         m_planes.emplace_back(plane);
+        m_properties.addChild(plane->getProperties());
         return plane;
     }
 

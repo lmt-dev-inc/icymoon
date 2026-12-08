@@ -23,8 +23,10 @@ public:
                 throwIfFalse<std::invalid_argument>(
                     std::ranges::none_of(m_children, [&child](const Child& kept) { return kept.node.lock() == child; }),
                     "Invalid property group: the same child was given more than once");
-                m_children.emplace_back(Child{.node = std::move(childWeakPtr),
-                                              .registration = child->registerOnChange([this] { _onChange(); })});
+                m_children.emplace_back(Child{
+                    .node = std::move(childWeakPtr),
+                    .registration = child->registerOnChange([this] { _onChange(); }),
+                });
             }
         }
     }
@@ -34,13 +36,29 @@ public:
         return m_callbacks.registerCallback(std::move(onChange));
     }
 
+    void addChild(std::weak_ptr<IPropertyNode> child)
+    {
+        auto childLocked = child.lock();
+        if (childLocked == nullptr)
+        {
+            return;
+        }
+
+        throwIfFalse<std::invalid_argument>(
+            std::ranges::none_of(m_children,
+                                 [&childLocked](const Child& kept) { return kept.node.lock() == childLocked; }),
+            "Invalid property group: the same child was given more than once");
+
+        m_children.emplace_back(Child{
+            .node = std::move(child),
+            .registration = childLocked->registerOnChange([this] { _onChange(); }),
+        });
+    }
+
     auto getConfig() const -> const Config& { return m_config; }
     auto getName() const -> const std::string& override { return m_config.name; }
     auto getDescription() const -> const std::string& override { return m_config.description; }
-    auto getChildren() -> std::vector<std::weak_ptr<IPropertyNode>> override
-    {
-        return _getChildren<IPropertyNode>();
-    }
+    auto getChildren() -> std::vector<std::weak_ptr<IPropertyNode>> override { return _getChildren<IPropertyNode>(); }
     auto getChildren() const -> std::vector<std::weak_ptr<const IPropertyNode>> override
     {
         return _getChildren<const IPropertyNode>();
@@ -94,6 +112,11 @@ PropertyGroup::PropertyGroup(Config config, std::vector<std::weak_ptr<IPropertyN
 auto PropertyGroup::registerOnChange(std::function<void()> onChange) const -> CallbackRegistration
 {
     return m_impl->registerOnChange(std::move(onChange));
+}
+
+void PropertyGroup::addChild(std::weak_ptr<IPropertyNode> child)
+{
+    m_impl->addChild(std::move(child));
 }
 
 auto PropertyGroup::getConfig() const -> const Config&

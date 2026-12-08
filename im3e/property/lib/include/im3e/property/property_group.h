@@ -32,6 +32,8 @@ public:
     /// @return Registration object. It keeps the registration active until destroyed.
     [[nodiscard]] auto registerOnChange(std::function<void()> onChange) const -> CallbackRegistration;
 
+    void addChild(std::weak_ptr<IPropertyNode> child);
+
     [[nodiscard]] auto getConfig() const -> const Config&;
     [[nodiscard]] auto getChildren() -> std::vector<std::weak_ptr<IPropertyNode>>;
     [[nodiscard]] auto getChildren() const -> std::vector<std::weak_ptr<const IPropertyNode>>;
