@@ -1,6 +1,8 @@
 #include <im3e/guis/guis.h>
+#include <im3e/property/property_group.h>
 #include <im3e/render/vulkan/vulkan_render_engine.h>
 #include <im3e/scene/camera.h>
+#include <im3e/scene/scene.h>
 #include <im3e/utils/loggers.h>
 
 #include <fmt/format.h>
@@ -106,14 +108,24 @@ auto main(int argc, char* argv[]) -> int
         auto device = app->getDevice();
 
         auto camera = createCamera();
+        auto scene = createScene("World");
+        auto plane = scene->createPlane("Ground");
 
         auto renderEngine = createVulkanRenderEngine(device);
         auto renderPipeline = renderEngine->createFramePipeline(camera);
 
+        PropertyGroup properties{
+            {
+                .name = "Properties",
+                .description = "Properties of the viewer",
+            },
+            {camera->getProperties(), scene->getProperties()},
+        };
+
         // Main Window
         {
             auto guiWorkspace = createImguiWorkspace("Workspace");
-            guiWorkspace->addPanel(IGuiWorkspace::Location::Left, createImguiPropertyPanel(camera->getProperties()));
+            guiWorkspace->addPanel(IGuiWorkspace::Location::Left, createImguiPropertyPanel(properties.getAccessor()));
             guiWorkspace->addPanel(IGuiWorkspace::Location::Center,
                                    createImguiRenderPanel("Renderer", std::move(renderPipeline)));
             guiWorkspace->addPanel(IGuiWorkspace::Location::Bottom,
