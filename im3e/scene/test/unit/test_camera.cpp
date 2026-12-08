@@ -54,6 +54,19 @@ TEST(CameraTest, setNear_lesserThanMin)
     EXPECT_THAT(camera->getNear(), FloatEq(std::numeric_limits<float>::epsilon()));
 }
 
+TEST(CameraTest, setNear_greaterThanFar)
+{
+    auto camera = createCamera();
+    camera->setNear(1.0F);
+    camera->setFar(1000.0F);
+    EXPECT_THAT(camera->getNear(), FloatEq(1.0F));
+    EXPECT_THAT(camera->getFar(), FloatEq(1000.0F));
+
+    camera->setNear(2000.0F);
+    EXPECT_THAT(camera->getNear(), FloatEq(2000.0F));
+    EXPECT_THAT(camera->getFar(), Gt(2000.0F));
+}
+
 TEST(CameraTest, setFar)
 {
     auto camera = createCamera();
@@ -66,6 +79,19 @@ TEST(CameraTest, setFar_lesserThanMin)
     auto camera = createCamera();
     camera->setFar(0.0F);
     EXPECT_THAT(camera->getFar(), FloatEq(std::numeric_limits<float>::epsilon()));
+}
+
+TEST(CameraTest, setFar_lesserThanNear)
+{
+    auto camera = createCamera();
+    camera->setNear(20.0F);
+    camera->setFar(50.0F);
+    EXPECT_THAT(camera->getNear(), FloatEq(20.0F));
+    EXPECT_THAT(camera->getFar(), FloatEq(50.0F));
+
+    camera->setFar(10.0F);
+    EXPECT_THAT(camera->getNear(), Lt(10.0F));
+    EXPECT_THAT(camera->getFar(), FloatEq(10.0F));
 }
 
 TEST(CameraTest, setPosition)

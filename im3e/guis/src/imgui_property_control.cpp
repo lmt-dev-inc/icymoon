@@ -330,6 +330,7 @@ public:
         {
             property.setAnyValue(glm::quat(m_eulerAngles));
         }
+        m_eulerAngles = _convertToEulerAngles(property);
     }
 
     auto getName() const -> std::string override { return fmt::format("{} [Euler angles]", m_name); }

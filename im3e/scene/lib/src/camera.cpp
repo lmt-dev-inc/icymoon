@@ -60,18 +60,34 @@ private:
         .minValue = 1.0_fdeg,
         .maxValue = 179.0_fdeg,
     }};
-    Property<float> m_near{{
-        .name = "Near",
-        .description = "Distance from the eye to the near plane of the camera",
-        .defaultValue = 0.1F,
-        .minValue = std::numeric_limits<float>::epsilon(),
-    }};
-    Property<float> m_far{{
-        .name = "Far",
-        .description = "Distance from the eye to the far plane of the camera",
-        .defaultValue = 10'000.0F,
-        .minValue = std::numeric_limits<float>::epsilon(),
-    }};
+    Property<float> m_near{
+        {
+            .name = "Near",
+            .description = "Distance from the eye to the near plane of the camera",
+            .defaultValue = 0.1F,
+            .minValue = std::numeric_limits<float>::epsilon(),
+        },
+        [this](auto nearValue) {
+            if (nearValue >= m_far.getValue())
+            {
+                m_far.setValue(std::nextafter(nearValue, std::numeric_limits<float>::max()));
+            }
+        },
+    };
+    Property<float> m_far{
+        {
+            .name = "Far",
+            .description = "Distance from the eye to the far plane of the camera",
+            .defaultValue = 10'000.0F,
+            .minValue = std::numeric_limits<float>::epsilon(),
+        },
+        [this](auto farValue) {
+            if (farValue <= m_near.getValue())
+            {
+                m_near.setValue(std::nextafter(farValue, std::numeric_limits<float>::min()));
+            }
+        },
+    };
     Property<glm::vec3> m_position{{
         .name = "Position",
         .description = "Camera position",
