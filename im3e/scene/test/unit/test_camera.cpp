@@ -5,6 +5,11 @@
 #include <im3e/test_utils/test_utils.h>
 #include <im3e/utils/math_utils.h>
 
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <limits>
+#include <utility>
+
 using namespace im3e;
 
 TEST(CameraTest, constructor)
@@ -27,7 +32,7 @@ TEST(CameraTest, setFovY)
     EXPECT_THAT(camera->getFovY(), FloatEq(45.0_fdeg));
 }
 
-TEST(CameraTest, setFovY_lesserThanMin)
+TEST(CameraTest, setFovY_lessThanMin)
 {
     auto camera = createCamera();
     camera->setFovY(0.0_fdeg);
@@ -48,7 +53,7 @@ TEST(CameraTest, setNear)
     EXPECT_THAT(camera->getNear(), FloatEq(100.0F));
 }
 
-TEST(CameraTest, setNear_lesserThanMin)
+TEST(CameraTest, setNear_lessThanMin)
 {
     auto camera = createCamera();
     camera->setNear(0.0F);
@@ -75,14 +80,14 @@ TEST(CameraTest, setFar)
     EXPECT_THAT(camera->getFar(), FloatEq(1'000.0F));
 }
 
-TEST(CameraTest, setFar_lesserThanMin)
+TEST(CameraTest, setFar_lessThanMin)
 {
     auto camera = createCamera();
     camera->setFar(0.0F);
     EXPECT_THAT(camera->getFar(), FloatEq(std::numeric_limits<float>::epsilon()));
 }
 
-TEST(CameraTest, setFar_lesserThanNear)
+TEST(CameraTest, setFar_lessThanNear)
 {
     auto camera = createCamera();
     camera->setNear(20.0F);

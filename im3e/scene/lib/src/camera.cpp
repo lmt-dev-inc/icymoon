@@ -2,11 +2,14 @@
 
 #include <im3e/property/property.h>
 #include <im3e/property/property_group.h>
+#include <im3e/utils/core/throw_utils.h>
 #include <im3e/utils/math_utils.h>
 
 #include <glm/gtx/transform.hpp>
 
+#include <cmath>
 #include <limits>
+#include <stdexcept>
 
 using namespace im3e;
 
@@ -27,11 +30,10 @@ public:
 
         // A degenerate input (e.g. parallel or zero vectors) gives a non-unit quaternion, or NaN:
         constexpr float Tolerance = 1.0e-4F;
-        throwIfFalse<std::invalid_argument>(
-            std::abs(glm::dot(orientation, orientation) - 1.0F) < Tolerance,
-            "Camera direction and up vector must be non-zero and not parallel, and the direction must be normalized");
+        throwIfFalse<std::invalid_argument>(std::abs(glm::dot(orientation, orientation) - 1.0F) < Tolerance,
+                                            "Camera direction and up vector must be non-zero and not parallel");
 
-        m_orientation.setValue(std::move(orientation));
+        m_orientation.setValue(orientation);
     }
 
     auto getFovY() const -> float override { return m_fovY.getValue(); }
@@ -126,6 +128,8 @@ auto im3e::calculatePerspectiveProjection(const ICamera& camera, float aspectRat
     const auto far = camera.getFar();
     throwIfFalse<std::invalid_argument>(
         near < far, "Cannot calculate perspective projection: camera near is greater or equal to far");
+    throwIfFalse<std::invalid_argument>(
+        aspectRatio > 0.0F, "Cannot calculate perspective projection: aspect ratio must be greater than zero");
 
     // GLM builds OpenGL's clip space, where y points up. Flipping y gives Vulkan's, which is the project's convention
     // (see "Projection matrices" in docs/standards/math_conventions.md).

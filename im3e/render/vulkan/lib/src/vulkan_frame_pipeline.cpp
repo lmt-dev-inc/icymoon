@@ -12,6 +12,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <cstdint>
+#include <stdexcept>
 #include <utility>
 
 using namespace im3e;
