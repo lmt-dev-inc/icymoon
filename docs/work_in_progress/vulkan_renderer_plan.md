@@ -224,10 +224,15 @@ Work:
 
 Work:
 
-1. Add a scene to `im3e_scene` that holds planes, each with a transform, a size and a color published as properties.
+1. Add a scene to `im3e_scene` that holds planes, each with a position, an orientation, a size and a color published as properties.
+   - The scene holds one typed collection per object type: `IScene` creates and lists `IPlane`s, and milestone 7 adds terrains. Each collection goes to its own renderer, so the frame pipeline never asks what type an object is. There is no common `ISceneObject` base, or `IMesh` shared by all types, until code needs to treat objects generically. Planes and terrains have no mesh in the scene: plane corners come from the vertex shader, and terrain meshes are built per view.
+   - Like `ICamera`, a plane stores its pose in properties and has typed setters and getters, including `getColor()`, so that the renderer doesn't look up properties by name. It doesn't return a mutable `Transform&`: edits through it would bypass the properties and any future change tracking. The color becomes a material in milestone 8.
+   - A plane lies in its local XZ plane, centered on its origin, facing local +Y. Size is a 2D property along local X and Z, so there is no scale.
+   - `PropertyGroup` takes its children at construction, so a scene group can't list planes added later. Decide how the properties panel shows the planes: a group per plane, or children that can be added to a group.
+   - Matrices are computed every frame from the properties, with no change tracking: a few matrices per object cost far less than a frame. Change tracking comes with the first change that triggers expensive work, such as the uploads of milestone 7.
 2. Have the frame pipeline take a scene and a camera.
 3. Generate the C++ struct matching the push constants of a shader, with `static_assert`s on its offsets. The per-draw data of a plane is the first to need more than one matrix.
-4. Add the private plane renderer, with its corners generated in the vertex shader.
+4. Add the private plane renderer, with its corners generated in the vertex shader. Generating them as a grid of 2 vertices per side (one quad, two triangles) from `SV_VertexID`, with the number of vertices per side as a parameter, keeps the [grid terrain option](#7-one-terrain-tile) open: a flat plane is a grid with zero heights.
 5. Support depth images and add a depth attachment. Barriers currently hard-code the color aspect in [vulkan_command_buffer.cpp](../../im3e/vulkan/lib/src/vulkan_command_buffer.cpp).
 
 **Done when:**
@@ -288,6 +293,19 @@ Work:
 ### 7. One terrain tile
 
 **Goal:** real data on screen: the coarsest tile of a height map, which covers the whole map. Tile shading only needs to make the shape readable at this point, for example by showing normals as colors.
+
+**Decide first: CPU meshes or a shared grid.** The work items below assume the current approach, used by the ANARI viewer: one mesh per tile, built on the CPU. The other option is that every tile draws the same grid, generated from `SV_VertexID` or stored once, and the vertex shader reads heights from a per-tile texture (as in geometry clipmaps or CDLOD). The plane of milestone 4 is then the zero-height case of the terrain shader.
+
+|                                | CPU meshes                                  | Shared grid and height texture                                         |
+| ------------------------------ | ------------------------------------------- | ---------------------------------------------------------------------- |
+| Upload per tile                | Positions (3 floats per sample) and indices | 1 float per sample                                                     |
+| Buffers                        | Vertex and index buffers per tile           | One grid for all tiles, or none                                        |
+| Invalid samples                | Skipped when building the mesh              | Handled on the GPU, by discarding fragments or collapsing triangles    |
+| Needed in `im3e_vulkan`        | Buffers, vertex inputs from reflection      | Images, samplers and descriptor sets, moved up from milestone 8        |
+| Level of detail (milestone 12) | A separate mesh per level                   | Simpler morphing between levels, and skirts                            |
+| Unit testing                   | Meshes checked on the CPU                   | More of the logic is in shaders, so it is covered by integration tests |
+
+With the grid, work items 1 to 3 become height textures and descriptors, and vertex inputs from reflection wait for their first user.
 
 Work:
 
