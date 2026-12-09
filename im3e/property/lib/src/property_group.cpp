@@ -20,9 +20,7 @@ public:
         {
             if (auto child = childWeakPtr.lock())
             {
-                throwIfFalse<std::invalid_argument>(
-                    std::ranges::none_of(m_children, [&child](const Child& kept) { return kept.node.lock() == child; }),
-                    "Invalid property group: the same child was given more than once");
+                _throwIfChildInGroup(child);
                 m_children.emplace_back(Child{
                     .node = std::move(childWeakPtr),
                     .registration = child->registerOnChange([this] { _onChange(); }),
@@ -43,11 +41,7 @@ public:
         {
             return;
         }
-
-        throwIfFalse<std::invalid_argument>(
-            std::ranges::none_of(m_children,
-                                 [&childLocked](const Child& kept) { return kept.node.lock() == childLocked; }),
-            "Invalid property group: the same child was given more than once");
+        _throwIfChildInGroup(childLocked);
 
         m_children.emplace_back(Child{
             .node = std::move(child),
@@ -87,6 +81,20 @@ private:
         // Stay alive until the end of the notification in case a callback destroys the owning group:
         const auto keepAlive = shared_from_this();
         m_callbacks.invokeAll();
+    }
+
+    void _throwIfChildInGroup(std::shared_ptr<IPropertyNode> node)
+    {
+        for (auto& child : m_children)
+        {
+            auto childNode = child.node.lock();
+            throwIfFalse<std::invalid_argument>(childNode != node,
+                                                "A child cannot be in a property group more than once");
+
+            throwIfFalse<std::invalid_argument>(
+                childNode->getName() != node->getName(),
+                fmt::format("Children cannot share the same name (\"{}\") within a property group", node->getName()));
+        }
     }
 
     Config m_config;
