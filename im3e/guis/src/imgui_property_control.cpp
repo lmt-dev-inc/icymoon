@@ -264,6 +264,29 @@ private:
     std::optional<float> m_maxValue{};
 };
 
+class ImguiVec2PropertyControl : public ImguiBasePropertyControl
+{
+public:
+    ImguiVec2PropertyControl(const std::shared_ptr<IPropertyAccessor>& property)
+      : ImguiBasePropertyControl(property)
+      , m_value(any_cast<glm::vec2>(property->getAnyValue()))
+    {
+    }
+
+    void drawControl(IPropertyAccessor& property) override
+    {
+        auto readOnlyScope = createReadOnlyScope(property);
+        if (ImGui::DragFloat2(m_inputId.c_str(), glm::value_ptr(m_value)))
+        {
+            property.setAnyValue(m_value);
+        }
+        m_value = any_cast<glm::vec2>(property.getAnyValue());
+    }
+
+private:
+    glm::vec2 m_value;
+};
+
 class ImguiVec3PropertyControl : public ImguiBasePropertyControl
 {
 public:
@@ -368,6 +391,7 @@ auto im3e::createImguiPropertyControl(std::weak_ptr<IPropertyAccessor> property)
         createControlFactory<int32_t, ImguiInt32PropertyControl>(),
         createControlFactory<uint32_t, ImguiUint32PropertyControl>(),
         createControlFactory<float, ImguiFloatPropertyControl>(),
+        createControlFactory<glm::vec2, ImguiVec2PropertyControl>(),
         createControlFactory<glm::vec3, ImguiVec3PropertyControl>(),
         createControlFactory<glm::vec4, ImguiVec4PropertyControl>(),
         createControlFactory<glm::quat, ImguiQuatPropertyControl>(),
