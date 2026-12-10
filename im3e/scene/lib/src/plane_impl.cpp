@@ -2,8 +2,10 @@
 
 #include <im3e/property/property.h>
 #include <im3e/property/property_group.h>
+#include <im3e/utils/transform.h>
 
-#include <glm/gtx/quaternion.hpp>
+#include <glm/gtc/quaternion.hpp>
+#include <glm/gtx/transform.hpp>
 
 using namespace im3e;
 
@@ -56,6 +58,12 @@ public:
     auto getSize() const -> glm::vec2 override { return m_size.getValue(); }
     auto getNormal() const -> glm::vec3 override { return m_orientation.getValue() * ReferenceNormal; }
     auto getTangent() const -> glm::vec3 override { return m_orientation.getValue() * ReferenceTangent; }
+    auto getTransformMatrix() const -> glm::mat4 override
+    {
+        const auto& size = m_size.getValue();
+        return glm::translate(m_position.getValue()) * glm::mat4_cast(m_orientation.getValue()) *
+               glm::scale(glm::vec3{size[0], 1.0F, size[1]});
+    }
     auto getProperties() -> std::weak_ptr<IPropertyGroupAccessor> override { return m_properties.getAccessor(); }
     auto getProperties() const -> std::weak_ptr<const IPropertyGroupAccessor> override
     {
@@ -71,6 +79,7 @@ private:
     Property<glm::vec2> m_size{{
         .name = "Size",
         .description = "Width and height of the plane",
+        .defaultValue = glm::vec2{1.0F, 1.0F},
     }};
     Property<glm::quat> m_orientation{{
         .name = "Orientation",

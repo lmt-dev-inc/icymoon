@@ -1,6 +1,7 @@
 #pragma once
 
 #include <im3e/scene/camera.h>
+#include <im3e/scene/scene.h>
 #include <im3e/vulkan/device.h>
 #include <im3e/vulkan/frame_pipeline.h>
 
@@ -25,7 +26,8 @@ public:
 
     /// @brief Create a frame pipeline that renders one view with the resources of this engine.
     /// @return A new frame pipeline, rendering with the device of the engine.
-    virtual auto createFramePipeline(std::shared_ptr<ICamera> camera) -> std::unique_ptr<IFramePipeline> = 0;
+    virtual auto createFramePipeline(std::shared_ptr<IScene> scene, std::shared_ptr<ICamera> camera)
+        -> std::unique_ptr<IFramePipeline> = 0;
 };
 
 /// @brief Create a Vulkan render engine.

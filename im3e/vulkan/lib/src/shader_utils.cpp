@@ -139,7 +139,7 @@ auto im3e::createVkGraphicsPipeline(const IDevice& device, VkPipelineLayout vkPi
 
     const VkPipelineInputAssemblyStateCreateInfo vkInputAssemblyStateCreateInfo{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
-        .topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
+        .topology = config.vkPrimitiveTopology,
     };
 
     const VkPipelineViewportStateCreateInfo vkViewportStateCreateInfo{

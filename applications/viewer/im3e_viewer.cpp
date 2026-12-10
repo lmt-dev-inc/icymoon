@@ -108,11 +108,14 @@ auto main(int argc, char* argv[]) -> int
         auto device = app->getDevice();
 
         auto camera = createCamera();
+        camera->setPosition(glm::vec3{0.0F, 1.0F, 0.0F});
+        camera->setDirection(glm::vec3{0.0F, -1.0F, 0.0F}, glm::vec3{0.0F, 0.0F, -1.0F});
+
         auto scene = createScene("World");
         auto plane = scene->createPlane("Ground");
 
         auto renderEngine = createVulkanRenderEngine(device);
-        auto renderPipeline = renderEngine->createFramePipeline(camera);
+        auto renderPipeline = renderEngine->createFramePipeline(scene, camera);
 
         PropertyGroup properties{
             {

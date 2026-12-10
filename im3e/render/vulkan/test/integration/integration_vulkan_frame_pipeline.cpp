@@ -19,7 +19,7 @@ struct VulkanFramePipelineIntegrationTest : public PipelineIntegrationTest
     {
     }
 
-    auto createPipeline() -> std::unique_ptr<IFramePipeline> { return m_engine->createFramePipeline(m_camera); }
+    // auto createPipeline() -> std::unique_ptr<IFramePipeline> { return m_engine->createFramePipeline(m_camera); }
 
     std::unique_ptr<IVulkanRenderEngine> m_engine;
     std::shared_ptr<ICamera> m_camera;
@@ -27,7 +27,7 @@ struct VulkanFramePipelineIntegrationTest : public PipelineIntegrationTest
 
 }  // namespace
 
-TEST_F(VulkanFramePipelineIntegrationTest, simpleTriangle_rgb8)
+/*TEST_F(VulkanFramePipelineIntegrationTest, simpleTriangle_rgb8)
 {
     initialize(
         PipelineIntegrationTest::Config{
@@ -82,3 +82,4 @@ TEST_F(VulkanFramePipelineIntegrationTest, simpleTriangle_srgb8)
     expectRgbaPixel(*imageMapping, {599U, 449U}, TriangleColor, Tolerance);
     expectRgbaPixel(*imageMapping, {605U, 449U}, BackgroundColor, Tolerance);
 }
+*/

@@ -1,8 +1,8 @@
 static const float3 Positions[4] = {
+    float3(-0.5f, 0.0f, +0.5f),
     float3(-0.5f, 0.0f, -0.5f),
     float3(+0.5f, 0.0f, -0.5f),
     float3(+0.5f, 0.0f, +0.5f),
-    float3(-0.5f, 0.0f, +0.5f),
 };
 
 static const float4 Color = float4(0.161f, 0.275f, 0.357f, 1.0f);

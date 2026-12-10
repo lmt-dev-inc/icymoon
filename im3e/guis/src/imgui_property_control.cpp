@@ -276,7 +276,7 @@ public:
     void drawControl(IPropertyAccessor& property) override
     {
         auto readOnlyScope = createReadOnlyScope(property);
-        if (ImGui::DragFloat2(m_inputId.c_str(), glm::value_ptr(m_value)))
+        if (ImGui::DragFloat2(m_inputId.c_str(), glm::value_ptr(m_value), 0.1F))
         {
             property.setAnyValue(m_value);
         }
@@ -299,7 +299,7 @@ public:
     void drawControl(IPropertyAccessor& property) override
     {
         auto readOnlyScope = createReadOnlyScope(property);
-        if (ImGui::DragFloat3(m_inputId.c_str(), glm::value_ptr(m_value)))
+        if (ImGui::DragFloat3(m_inputId.c_str(), glm::value_ptr(m_value), 0.1F))
         {
             property.setAnyValue(m_value);
         }
@@ -322,7 +322,7 @@ public:
     void drawControl(IPropertyAccessor& property) override
     {
         auto readOnlyScope = createReadOnlyScope(property);
-        if (ImGui::DragFloat4(m_inputId.c_str(), glm::value_ptr(m_value)))
+        if (ImGui::DragFloat4(m_inputId.c_str(), glm::value_ptr(m_value), 0.1F))
         {
             property.setAnyValue(m_value);
         }

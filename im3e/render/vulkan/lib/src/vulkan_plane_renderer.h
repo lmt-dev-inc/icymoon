@@ -2,6 +2,9 @@
 
 #include <im3e/scene/plane.h>
 #include <im3e/vulkan/command_buffer.h>
+#include <im3e/vulkan/device.h>
+
+#include <glm/glm.hpp>
 
 #include <memory>
 #include <vector>
@@ -13,9 +16,15 @@ class IVulkanPlaneRenderer
 public:
     virtual ~IVulkanPlaneRenderer() = default;
 
-    virtual void render(const ICommandBuffer& commandBuffer, const std::vector<std::shared_ptr<IPlane>>& planes) = 0;
+    struct Context
+    {
+        glm::mat4 viewProjectionMatrix;
+    };
+    virtual void prepareExecution(const ICommandBuffer& commandBuffer, const Context& context,
+                                  const std::vector<std::shared_ptr<IPlane>>& planes) = 0;
 };
 
-[[nodiscard]] auto createVulkanPlaneRenderer() -> std::unique_ptr<IVulkanPlaneRenderer>;
+[[nodiscard]] auto createVulkanPlaneRenderer(std::shared_ptr<IDevice> device, VkFormat vkColorFormat)
+    -> std::unique_ptr<IVulkanPlaneRenderer>;
 
 }  // namespace im3e

@@ -26,6 +26,7 @@ public:
     virtual auto getSize() const -> glm::vec2 = 0;
     virtual auto getNormal() const -> glm::vec3 = 0;
     virtual auto getTangent() const -> glm::vec3 = 0;
+    virtual auto getTransformMatrix() const -> glm::mat4 = 0;
     virtual auto getProperties() -> std::weak_ptr<IPropertyGroupAccessor> = 0;
     virtual auto getProperties() const -> std::weak_ptr<const IPropertyGroupAccessor> = 0;
 };
