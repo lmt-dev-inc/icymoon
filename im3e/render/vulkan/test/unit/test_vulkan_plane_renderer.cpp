@@ -1,0 +1,102 @@
+#include "vulkan_plane_renderer.h"
+
+#include <im3e/scene/mock_plane.h>
+#include <im3e/test_utils/test_utils.h>
+#include <im3e/test_utils/vk.h>
+#include <im3e/vulkan/mock_command_buffer.h>
+#include <im3e/vulkan/mock_device.h>
+
+#include <glm/glm.hpp>
+
+#include <memory>
+#include <vector>
+
+using namespace im3e;
+
+namespace {
+
+struct VulkanPlaneRendererTest : public Test
+{
+    std::shared_ptr<MockDevice> m_mockDevice = std::make_shared<NiceMock<MockDevice>>();
+    const VkDevice m_mockVkDevice = m_mockDevice->getMockVkDevice();
+    MockVulkanDeviceFcts& m_mockFcts = m_mockDevice->getMockDeviceFcts();
+};
+
+}  // namespace
+
+TEST_F(VulkanPlaneRendererTest, constructor)
+{
+    constexpr auto ColorFormat = VK_FORMAT_R8G8B8A8_SRGB;
+    {
+        InSequence s;
+        EXPECT_CALL(m_mockFcts, vkCreatePipelineLayout(m_mockVkDevice, NotNull(), IsNull(), NotNull()));
+        EXPECT_CALL(m_mockFcts, vkCreateShaderModule(m_mockVkDevice, NotNull(), IsNull(), NotNull()));
+        EXPECT_CALL(m_mockFcts,
+                    vkCreateGraphicsPipelines(m_mockVkDevice, IsNull(), Eq(1U), NotNull(), IsNull(), NotNull()))
+            .WillOnce(Invoke([](Unused, Unused, Unused, auto* vkCreateInfo, Unused, Unused) {
+                const auto& vkInputAssemblyState = *vkCreateInfo->pInputAssemblyState;
+                EXPECT_THAT(vkInputAssemblyState.topology, Eq(VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN));
+
+                const auto& vkRenderingCreateInfo = *reinterpret_cast<const VkPipelineRenderingCreateInfo*>(
+                    vkCreateInfo->pNext);
+                EXPECT_THAT(vkRenderingCreateInfo.colorAttachmentCount, Eq(1U));
+                EXPECT_THAT(*vkRenderingCreateInfo.pColorAttachmentFormats, Eq(ColorFormat));
+                return VK_SUCCESS;
+            }));
+    }
+
+    auto renderer = createVulkanPlaneRenderer(m_mockDevice, ColorFormat);
+    ASSERT_THAT(renderer, NotNull());
+}
+
+TEST_F(VulkanPlaneRendererTest, constructor_withNullDevice)
+{
+    EXPECT_THROW([[maybe_unused]] auto renderer = createVulkanPlaneRenderer(nullptr, VK_FORMAT_R8G8B8_SNORM),
+                 std::invalid_argument);
+}
+
+TEST_F(VulkanPlaneRendererTest, prepareExecution)
+{
+    const auto vkPipelineLayout = reinterpret_cast<VkPipelineLayout>(0x4a7e3c1f);
+    const auto vkPipeline = reinterpret_cast<VkPipeline>(0x9b2d5e8a);
+    ON_CALL(m_mockFcts, vkCreatePipelineLayout(_, _, _, _))
+        .WillByDefault(DoAll(SetArgPointee<3>(vkPipelineLayout), Return(VK_SUCCESS)));
+    ON_CALL(m_mockFcts, vkCreateGraphicsPipelines(_, _, _, _, _, _))
+        .WillByDefault(DoAll(SetArgPointee<5>(vkPipeline), Return(VK_SUCCESS)));
+
+    auto renderer = createVulkanPlaneRenderer(m_mockDevice, VK_FORMAT_R8G8B8A8_SRGB);
+
+    NiceMock<MockCommandBuffer> mockCommandBuffer;
+    const auto vkCommandBuffer = mockCommandBuffer.getMockVkCommandBuffer();
+
+    const IVulkanPlaneRenderer::Context context{.viewProjectionMatrix = glm::mat4(2.0F)};
+    const std::vector<glm::mat4> transformMatrices{glm::mat4(3.0F), glm::mat4(4.0F)};
+
+    std::vector<std::shared_ptr<IPlane>> planes;
+    for (const auto& transformMatrix : transformMatrices)
+    {
+        auto mockPlane = std::make_shared<NiceMock<MockPlane>>();
+        ON_CALL(*mockPlane, getTransformMatrix()).WillByDefault(Return(transformMatrix));
+        planes.push_back(std::move(mockPlane));
+    }
+
+    {
+        InSequence s;
+        EXPECT_CALL(m_mockFcts, vkCmdBindPipeline(vkCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vkPipeline));
+        for (const auto& transformMatrix : transformMatrices)
+        {
+            EXPECT_CALL(m_mockFcts, vkCmdPushConstants(
+                                        vkCommandBuffer, vkPipelineLayout,
+                                        VkShaderStageFlags{VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT},
+                                        0U, uint32_t{2U * sizeof(glm::mat4)}, NotNull()))
+                .WillOnce(Invoke([&](Unused, Unused, Unused, Unused, Unused, const void* pValues) {
+                    const auto* matrices = static_cast<const glm::mat4*>(pValues);
+                    EXPECT_THAT(matrices[0], Eq(context.viewProjectionMatrix));
+                    EXPECT_THAT(matrices[1], Eq(transformMatrix));
+                }));
+            EXPECT_CALL(m_mockFcts, vkCmdDraw(vkCommandBuffer, 4U, 1U, 0U, 0U));
+        }
+    }
+
+    renderer->prepareExecution(mockCommandBuffer, context, planes);
+}
