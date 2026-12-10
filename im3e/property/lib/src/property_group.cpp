@@ -16,17 +16,7 @@ public:
       : m_config(std::move(config))
     {
         m_children.reserve(children.size());
-        for (auto& childWeakPtr : children)
-        {
-            if (auto child = childWeakPtr.lock())
-            {
-                _throwIfChildInGroup(child);
-                m_children.emplace_back(Child{
-                    .node = std::move(childWeakPtr),
-                    .registration = child->registerOnChange([this] { _onChange(); }),
-                });
-            }
-        }
+        std::ranges::for_each(children, [this](auto child) { addChild(child); });
     }
 
     auto registerOnChange(std::function<void()> onChange) const -> CallbackRegistration override
@@ -37,10 +27,7 @@ public:
     void addChild(std::weak_ptr<IPropertyNode> child)
     {
         auto childLocked = child.lock();
-        if (childLocked == nullptr)
-        {
-            return;
-        }
+        throwIfArgNull(childLocked, "Cannot add null child to a property group");
         _throwIfChildInGroup(childLocked);
 
         m_children.emplace_back(Child{
@@ -88,6 +75,10 @@ private:
         for (auto& child : m_children)
         {
             auto childNode = child.node.lock();
+            if (childNode == nullptr)
+            {
+                continue;
+            }
             throwIfFalse<std::invalid_argument>(childNode != node,
                                                 "A child cannot be in a property group more than once");
 
