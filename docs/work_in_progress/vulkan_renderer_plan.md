@@ -94,6 +94,7 @@ The tool uses the Slang reflection API rather than `slangc -reflection-json`. Th
 - **Push constants carry per-draw data.** Vulkan only guarantees 128 bytes, so data shared by a frame moves to a parameter block when lighting needs it.
 - **Each object type has a small private renderer** (plane, terrain) inside `im3e_render_vulkan`, with its own shader and pipeline. New object types add one.
 - **Uploads are recorded in the frame's command buffer.** The device has a [single queue](../architecture/vulkan.md#known-limitations), so a separate transfer path would not gain anything yet.
+- **Anti-aliasing is MSAA, from milestone 4.** The color and depth images the pipeline owns are multisampled, and dynamic rendering resolves the color image into a single-sampled image (`resolveImageView`), which is then blitted to the output image. The sample count is render state, given at pipeline creation like the attachment formats.
 - **Y is flipped in the projection matrix**, so that NDC point down as in Vulkan, as described in [Projection matrices](../standards/math_conventions.md#projection-matrices). Viewports keep a positive height.
 
 ### Camera
@@ -234,11 +235,13 @@ Work:
 3. Generate the C++ struct matching the push constants of a shader, with `static_assert`s on its offsets. The per-draw data of a plane is the first to need more than one matrix.
 4. Add the private plane renderer, with its corners generated in the vertex shader. Generating them as a grid of 2 vertices per side (one quad, two triangles) from `SV_VertexID`, with the number of vertices per side as a parameter, keeps the [grid terrain option](#7-one-terrain-tile) open: a flat plane is a grid with zero heights.
 5. Support depth images and add a depth attachment. Barriers currently hard-code the color aspect in [vulkan_command_buffer.cpp](../../im3e/vulkan/lib/src/vulkan_command_buffer.cpp).
+6. Add MSAA, as described in [Renderer](#renderer): multisampled color and depth images, a resolve image, and the sample count in pipeline creation. The frame pipeline takes the sample count when it is created, 4 by default, and lowers it to the highest count the device supports for both color and depth attachments (`framebufferColorSampleCounts` and `framebufferDepthSampleCounts`).
 
 **Done when:**
 
 - The viewer shows two intersecting planes with correct depth, and they can be edited in the properties panel.
 - An integration test checks pixels on both sides of the intersection.
+- An integration test checks that a pixel on the edge of a plane blends the plane and background colors, and that it doesn't with a sample count of 1.
 - Unit tests cover the scene, and the scene doesn't include any renderer or graphics API header.
 - `im3e_render_vulkan` has no hand-written push constant struct.
 
@@ -407,7 +410,7 @@ Work:
 
 ## Testing
 
-- **Integration tests are headless, from milestone 2.** `createDevice` works without a window, and `DeviceIntegrationTest` already uses it that way. `PipelineIntegrationTest` runs an `IFramePipeline` into an image and checks pixels and pixel regions with a tolerance. Validation errors are logged as errors, which fail the tests.
+- **Integration tests are headless, from milestone 2.** `createDevice` works without a window, and `DeviceIntegrationTest` already uses it that way. `PipelineIntegrationTest` runs an `IFramePipeline` into an image and checks pixels and pixel regions with a tolerance. Checked pixels stay away from edges, which MSAA blends, unless the test is about the edges. Validation errors are logged as errors, which fail the tests.
 - **Integration tests run in CI on Linux, from milestone 2,** on lavapipe with the validation layer. Tests that open a window are labelled `display` and excluded (see [GitHub Actions](../development/github_actions.md#_buildyml)).
 - **Unit tests** use `MockVulkanFunctions` and the mocks of each library, and run without a GPU.
 - **Integration tests that render can run in a window, from milestone 6**, to evaluate features by navigating them, and to debug or profile them. The headless checks remain the automated tests.
@@ -436,5 +439,6 @@ Not part of this plan, but known to be coming:
 - **Precision on large terrains.** Depth precision and floating-point precision will both become problems, and need a design for coordinate spaces, including how GPS or equivalent coordinates fit in when overlaying data from different sources.
 - **Compute shaders and simulation.** Compute pipelines are added to `im3e_vulkan` with their first user. `im3e_shader` and the reflection path already work for them.
 - **Prettier rendering effects**, such as shadows or image-based lighting, as new features of the renderer.
+- **Post-process or temporal anti-aliasing** (FXAA, SMAA, TAA), if MSAA isn't enough. MSAA only smooths geometric edges: distant terrain can still shimmer from shading aliasing, e.g. normals computed per fragment from position derivatives.
 - **Benchmarks of integration tests**, as a third runner in `im3e_testing_vulkan`, next to the headless and windowed ones of milestone 6: rendering a number of frames headless and reporting GPU timings from timestamp queries.
 - **WebGPU**, once the project is mature and published.
