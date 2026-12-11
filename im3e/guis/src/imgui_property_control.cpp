@@ -104,7 +104,7 @@ public:
         {
             property.setAnyValue(m_value);
         }
-        m_value = any_cast<std::string>(property.getAnyValue());
+        m_value = std::any_cast<std::string>(property.getAnyValue());
     }
 
 private:
@@ -127,7 +127,7 @@ public:
         {
             property.setAnyValue(m_value);
         }
-        m_value = any_cast<bool>(property.getAnyValue());
+        m_value = std::any_cast<bool>(property.getAnyValue());
     }
 
 private:
@@ -168,7 +168,7 @@ public:
                 property.setAnyValue(static_cast<int32_t>(m_value));
             }
         }
-        m_value = any_cast<int32_t>(property.getAnyValue());
+        m_value = std::any_cast<int32_t>(property.getAnyValue());
     }
 
 private:
@@ -212,7 +212,7 @@ public:
                 property.setAnyValue(static_cast<uint32_t>(m_value));
             }
         }
-        m_value = any_cast<uint32_t>(property.getAnyValue());
+        m_value = std::any_cast<uint32_t>(property.getAnyValue());
     }
 
 private:
@@ -255,7 +255,7 @@ public:
                 property.setAnyValue(m_value);
             }
         }
-        m_value = any_cast<float>(property.getAnyValue());
+        m_value = std::any_cast<float>(property.getAnyValue());
     }
 
 private:
@@ -280,7 +280,7 @@ public:
         {
             property.setAnyValue(m_value);
         }
-        m_value = any_cast<glm::vec2>(property.getAnyValue());
+        m_value = std::any_cast<glm::vec2>(property.getAnyValue());
     }
 
 private:
@@ -303,7 +303,7 @@ public:
         {
             property.setAnyValue(m_value);
         }
-        m_value = any_cast<glm::vec3>(property.getAnyValue());
+        m_value = std::any_cast<glm::vec3>(property.getAnyValue());
     }
 
 private:
@@ -326,7 +326,7 @@ public:
         {
             property.setAnyValue(m_value);
         }
-        m_value = any_cast<glm::vec4>(property.getAnyValue());
+        m_value = std::any_cast<glm::vec4>(property.getAnyValue());
     }
 
 private:
@@ -361,7 +361,7 @@ public:
 private:
     auto _convertToEulerAngles(const IPropertyAccessor& property) const -> glm::vec3
     {
-        const auto orientation = any_cast<glm::quat>(property.getAnyValue());
+        const auto orientation = std::any_cast<glm::quat>(property.getAnyValue());
         return glm::eulerAngles(orientation);
     }
 

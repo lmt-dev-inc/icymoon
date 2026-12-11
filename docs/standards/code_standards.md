@@ -309,7 +309,7 @@ im3e/shader/
   5. standard library headers (`<filesystem>`, `<string>`...).
 - Include what you use: every file includes the headers of everything it uses, even when another header already happens to include them. Standard libraries differ in which headers they include internally, so code relying on indirect includes compiles with one standard library and fails with another (libstdc++ on Linux vs Microsoft's on Windows).
 - The exception is a type that the file only uses through a function declared in a header it includes: a parameter or the return type of that function. The header must already provide these types for the function to be usable, so it is part of its contract rather than an accident of its implementation:
-  - the result of a call: code calling `IVulkanExtensions::getDeviceExtensions()` doesn't include `<vector>` for the vector it returns, and code calling a generated shader function, e.g. `shaders::getTriangleShader()`, doesn't include `<im3e/shader/compiled_shader.h>` to call `getSpirv()` on its result;
+  - the result of a call: code calling `IVulkanExtensions::getDeviceExtensions()` doesn't include `<vector>` for the vector it returns
   - the signature of an override: a mock of `IVulkanExtensions` doesn't include `<vector>` again for `getDeviceExtensions()`, as the header of the base class declares the same signature.
 - Types that the file names itself, in a declaration or a signature of its own, still need their own include: a local `std::vector<std::string> names;`, a function taking a `const CompiledShader&`, or a type used in the body of an override.
 

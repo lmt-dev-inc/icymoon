@@ -2,10 +2,15 @@
 
 #include <im3e/property/property.h>
 #include <im3e/property/property_group.h>
+#include <im3e/utils/core/throw_utils.h>
 #include <im3e/utils/transform.h>
 
 #include <glm/gtc/quaternion.hpp>
 #include <glm/gtx/transform.hpp>
+
+#include <stdexcept>
+#include <string>
+#include <string_view>
 
 using namespace im3e;
 
@@ -78,12 +83,13 @@ private:
     }};
     Property<glm::vec2> m_size{{
         .name = "Size",
-        .description = "Width and height of the plane",
+        .description = "Width and depth of the plane",
         .defaultValue = glm::vec2{1.0F, 1.0F},
     }};
     Property<glm::quat> m_orientation{{
         .name = "Orientation",
         .description = "Orientation of the plane with identity facing along +Y",
+        .defaultValue = glm::identity<glm::quat>(),
     }};
     PropertyGroup m_properties;
 };

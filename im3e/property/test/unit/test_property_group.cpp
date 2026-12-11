@@ -241,8 +241,10 @@ TEST(PropertyGroupTest, addChild)
     auto newChild = std::make_shared<NiceMock<MockPropertyNode>>();
     newChild->setMockName("New Child");
 
+    EXPECT_CALL(mockOnChange, Call());
     EXPECT_CALL(*newChild, registerOnChange(_));
     group.addChild(newChild);
+    Mock::VerifyAndClearExpectations(&mockOnChange);
 
     mockChildren.emplace_back(newChild);
     EXPECT_THAT(group.getChildren(), WhenLocked(ElementsAreArray(mockChildren)));

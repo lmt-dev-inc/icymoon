@@ -2,6 +2,8 @@
 
 #include <im3e/utils/core/throw_utils.h>
 
+#include <fmt/format.h>
+
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
@@ -16,7 +18,7 @@ public:
       : m_config(std::move(config))
     {
         m_children.reserve(children.size());
-        std::ranges::for_each(children, [this](auto child) { addChild(child); });
+        std::ranges::for_each(children, [this](auto child) { _addChild(std::move(child)); });
     }
 
     auto registerOnChange(std::function<void()> onChange) const -> CallbackRegistration override
@@ -26,14 +28,8 @@ public:
 
     void addChild(std::weak_ptr<IPropertyNode> child)
     {
-        auto childLocked = child.lock();
-        throwIfArgNull(childLocked, "Cannot add null child to a property group");
-        _throwIfChildInGroup(childLocked);
-
-        m_children.emplace_back(Child{
-            .node = std::move(child),
-            .registration = childLocked->registerOnChange([this] { _onChange(); }),
-        });
+        _addChild(std::move(child));
+        _onChange();
     }
 
     auto getConfig() const -> const Config& { return m_config; }
@@ -59,6 +55,18 @@ private:
             }
         }
         return children;
+    }
+
+    void _addChild(std::weak_ptr<IPropertyNode> child)
+    {
+        auto childLocked = child.lock();
+        throwIfArgNull(childLocked, "Cannot add null child to a property group");
+        _throwIfChildInGroup(childLocked);
+
+        m_children.emplace_back(Child{
+            .node = std::move(child),
+            .registration = childLocked->registerOnChange([this] { _onChange(); }),
+        });
     }
 
     void _onChange()

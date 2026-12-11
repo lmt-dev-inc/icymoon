@@ -1,6 +1,5 @@
 #include "vulkan_frame_pipeline.h"
 
-#include "triangle.slang.h"
 #include "vulkan_plane_renderer.h"
 
 #include <im3e/utils/core/throw_utils.h>

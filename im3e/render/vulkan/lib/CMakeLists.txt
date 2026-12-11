@@ -12,7 +12,6 @@ im3e_add_library(
     src/vulkan_render_engine.cpp
   SHADERS
     src/plane.slang
-    src/triangle.slang
 )
 
 target_link_libraries(im3e_render_vulkan

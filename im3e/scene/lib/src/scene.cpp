@@ -28,8 +28,11 @@ public:
     auto createPlane(std::string_view name) -> std::shared_ptr<IPlane> override
     {
         auto plane = im3e::createPlane(name);
-        m_planes.emplace_back(plane);
+        // Note that addChild will throw if the new plane's name is already used within the scene (assuming all scene
+        // objects are added to the scene properties):
         m_properties.addChild(plane->getProperties());
+        // Add the plane last as addChild above may throw:
+        m_planes.emplace_back(plane);
         return plane;
     }
 
