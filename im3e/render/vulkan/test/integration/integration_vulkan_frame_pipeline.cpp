@@ -26,6 +26,19 @@ struct VulkanFramePipelineIntegrationTest : public PipelineIntegrationTest
         return m_engine->createFramePipeline(m_scene, m_camera);
     }
 
+    void initializeAndRunFramePipeline()
+    {
+        initialize(
+            PipelineIntegrationTest::Config{
+                .vkOutputExtent = VkExtent2D{.width = 800U, .height = 600U},
+                .vkOutputFormat = VK_FORMAT_R8G8B8A8_SRGB,
+                .frameInFlightCount = 2U,
+            },
+            createPipeline());
+
+        runTest();
+    }
+
     std::unique_ptr<IVulkanRenderEngine> m_engine;
     std::shared_ptr<ICamera> m_camera;
     std::shared_ptr<IScene> m_scene;
@@ -76,15 +89,7 @@ TEST_F(VulkanFramePipelineIntegrationTest, simplePlane_srgb8)
     plane->setSize(glm::vec2{100.0F, 1.0F});
     plane->setNormal(glm::vec3{0.0F, 1.0F, 1.0F}, glm::vec3{1.0F, 0.0F, 0.0F});
 
-    initialize(
-        PipelineIntegrationTest::Config{
-            .vkOutputExtent = VkExtent2D{.width = 800U, .height = 600U},
-            .vkOutputFormat = VK_FORMAT_R8G8B8A8_SRGB,
-            .frameInFlightCount = 2U,
-        },
-        createPipeline());
-
-    runTest();
+    initializeAndRunFramePipeline();
 
     constexpr auto PlaneColor = std::to_array<uint8_t>({112U, 143U, 161U, 255U});
     constexpr auto BackgroundColor = std::to_array<uint8_t>({0U, 0U, 0U, 0U});
@@ -96,4 +101,20 @@ TEST_F(VulkanFramePipelineIntegrationTest, simplePlane_srgb8)
     expectRgbaPixel(*imageMapping, {775U, 411U}, PlaneColor, Tolerance);
     expectRgbaPixel(*imageMapping, {775U, 412U}, BackgroundColor, Tolerance);
     expectRgbaPixel(*imageMapping, {326U, 316U}, PlaneColor, Tolerance);
+}
+
+/// Renders a scene with intersecting planes to verify depth testing is enabled.
+TEST_F(VulkanFramePipelineIntegrationTest, depthTesting)
+{
+    m_camera->setPosition(glm::vec3{0.0F, 2.0F, 0.0F});
+    m_camera->setDirection(glm::vec3{0.0F, -1.0F, 0.0F}, glm::vec3{0.0F, 0.0F, -1.0F});
+
+    auto groundPlane = m_scene->createPlane("Ground");
+    groundPlane->setPosition(glm::vec3{0.0F, 0.0F, 0.0F});
+    groundPlane->setNormal(glm::vec3{0.0F, 1.0F, 0.0F}, glm::vec3{1.0F, 0.0F, 0.0F});
+    groundPlane->setSize(glm::vec2{2.0F, 2.0F});
+
+    initializeAndRunFramePipeline();
+
+    EXPECT_THAT(true, IsFalse());
 }
