@@ -5,11 +5,13 @@ im3e_add_library(
     include/im3e/render/vulkan/vulkan_render_engine.h
     src/vulkan_frame_pipeline.cpp
     src/vulkan_frame_pipeline.h
+    src/vulkan_plane_renderer.cpp
+    src/vulkan_plane_renderer.h
     src/vulkan_render_context.cpp
     src/vulkan_render_context.h
     src/vulkan_render_engine.cpp
   SHADERS
-    src/triangle.slang
+    src/plane.slang
 )
 
 target_link_libraries(im3e_render_vulkan

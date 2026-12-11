@@ -7,6 +7,7 @@ MockPropertyNode::MockPropertyNode()
     ON_CALL(*this, registerOnChange(_)).WillByDefault(Invoke([this](auto onChange) {
         return m_callbacks.registerCallback(std::move(onChange));
     }));
+    ON_CALL(*this, getName()).WillByDefault(ReturnRef(m_mockName));
 }
 MockPropertyNode::~MockPropertyNode() = default;
 

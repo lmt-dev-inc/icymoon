@@ -30,8 +30,11 @@ auto createMockPropertyNodes(size_t count)
 {
     std::vector<std::shared_ptr<MockPropertyNode>> mockPropertyNodes;
     mockPropertyNodes.reserve(count);
-    std::generate_n(std::back_inserter(mockPropertyNodes), count,
-                    [] { return std::make_shared<NiceMock<MockPropertyNode>>(); });
+    std::generate_n(std::back_inserter(mockPropertyNodes), count, [n = 0]() mutable {
+        auto node = std::make_shared<NiceMock<MockPropertyNode>>();
+        node->setMockName(fmt::format("test_node_{}", n++));
+        return node;
+    });
     return mockPropertyNodes;
 }
 
@@ -79,7 +82,7 @@ TEST(PropertyGroupTest, constructor)
     EXPECT_THAT(group.getChildren(), WhenLocked(ElementsAreArray(mockChildren)));
 }
 
-TEST(PropertyGroupTest, constructor_withExpiredChildren)
+TEST(PropertyGroupTest, constructor_withNullChild)
 {
     auto mockChildren = createMockPropertyNodes(4U);
     auto weakPtrChildren = toWeakPtrVector(mockChildren);
@@ -87,15 +90,18 @@ TEST(PropertyGroupTest, constructor_withExpiredChildren)
     // Add a weak_ptr that never pointed to anything:
     weakPtrChildren.emplace_back();
 
-    // Delete children so that some of the weak_ptr are expired:
-    mockChildren[1].reset();
+    EXPECT_THROW((PropertyGroup{{.name = "Group"}, weakPtrChildren}), std::invalid_argument);
+}
+
+TEST(PropertyGroupTest, constructor_withExpiredChildren)
+{
+    auto mockChildren = createMockPropertyNodes(4U);
+    auto weakPtrChildren = toWeakPtrVector(mockChildren);
+
+    // Delete child so that its weak_ptr are expired:
     mockChildren[3].reset();
 
-    expectChildrenRegistered(mockChildren);
-    PropertyGroup group{{.name = "Group"}, weakPtrChildren};
-
-    // Only 2 mocks are still valid so the group should have cleaned up the given vector:
-    EXPECT_THAT(group.getChildren(), WhenLocked(ElementsAre(mockChildren[0], mockChildren[2])));
+    EXPECT_THROW((PropertyGroup{{.name = "Group"}, weakPtrChildren}), std::invalid_argument);
 }
 
 TEST(PropertyGroupTest, constructor_withNoChildren)
@@ -118,6 +124,17 @@ TEST(PropertyGroupTest, constructor_withDuplicateChildren)
 
     // The registrations made before the duplicate was found are released with the failed group:
     expectCallbackCount(mockChildren, 0U);
+}
+
+TEST(PropertyGroupTest, constructor_withChildrenWithTheSameName)
+{
+    auto mockChildren = createMockPropertyNodes(2U);
+
+    constexpr auto NodeName = "TestNode";
+    mockChildren[0]->setMockName(NodeName);
+    mockChildren[1]->setMockName(NodeName);
+
+    EXPECT_THROW((PropertyGroup{{.name = "TestGroup"}, toWeakPtrVector(mockChildren)}), std::invalid_argument);
 }
 
 TEST(PropertyGroupTest, constructor_withOnChangeCallback)
@@ -181,7 +198,6 @@ TEST(PropertyGroupTest, registerOnChange_afterChildDestroyed)
 {
     auto mockChildren = createMockPropertyNodes(3U);
     PropertyGroup group{{.name = "Group"}, toWeakPtrVector(mockChildren)};
-
     MockFunction<void()> mockOnChange;
     const auto registration = group.registerOnChange(mockOnChange.AsStdFunction());
 
@@ -215,6 +231,75 @@ TEST(PropertyGroupTest, registerOnChange_callbackDestroysGroup)
     expectCallbackCount(mockChildren, 0U);
 }
 
+TEST(PropertyGroupTest, addChild)
+{
+    auto mockChildren = createMockPropertyNodes(3U);
+    StrictMock<MockFunction<void()>> mockOnChange;
+    expectChildrenRegistered(mockChildren);
+    PropertyGroup group{{.name = "group"}, toWeakPtrVector(mockChildren), mockOnChange.AsStdFunction()};
+
+    auto newChild = std::make_shared<NiceMock<MockPropertyNode>>();
+    newChild->setMockName("New Child");
+
+    EXPECT_CALL(mockOnChange, Call());
+    EXPECT_CALL(*newChild, registerOnChange(_));
+    group.addChild(newChild);
+    Mock::VerifyAndClearExpectations(&mockOnChange);
+
+    mockChildren.emplace_back(newChild);
+    EXPECT_THAT(group.getChildren(), WhenLocked(ElementsAreArray(mockChildren)));
+    EXPECT_THAT(std::as_const(group).getChildren(), WhenLocked(ElementsAreArray(mockChildren)));
+
+    EXPECT_CALL(mockOnChange, Call());
+    newChild->notifyChanged();
+}
+
+TEST(PropertyGroupTest, addChild_withNullInput)
+{
+    PropertyGroup group{{.name = "group"}, {}};
+
+    std::shared_ptr<IPropertyNode> emptyNode;
+    EXPECT_THROW(group.addChild(emptyNode), std::invalid_argument);
+}
+
+TEST(PropertyGroupTest, addChild_alreadyInGroup)
+{
+    auto mockChild = std::make_shared<NiceMock<MockPropertyNode>>();
+    PropertyGroup group{{.name = "test"}, {mockChild}};
+
+    EXPECT_THROW(group.addChild(mockChild), std::invalid_argument);
+}
+
+TEST(PropertyGroupTest, addChild_withNameAlreadyUsed)
+{
+    auto mockChild0 = std::make_shared<NiceMock<MockPropertyNode>>();
+    auto mockChild1 = std::make_shared<NiceMock<MockPropertyNode>>();
+
+    constexpr auto NodeName = "TestNodeName";
+    mockChild0->setMockName(NodeName);
+    mockChild1->setMockName(NodeName);
+
+    PropertyGroup group{{}, toWeakPtrVector({mockChild0})};
+    EXPECT_THROW(group.addChild(mockChild1), std::invalid_argument);
+}
+
+/// Regression test: used to crash inside addChild due to previously expired children.
+TEST(PropertyGroupTest, addChild_whenPreviousChildExpired)
+{
+    auto mockChildren = createMockPropertyNodes(5U);
+    PropertyGroup group{{}, toWeakPtrVector(mockChildren)};
+
+    // Purposely expire one of the existing children of the group: this should not have any effect on addChild:
+    mockChildren[1].reset();
+
+    auto newChild = std::make_shared<NiceMock<MockPropertyNode>>();
+    group.addChild(newChild);
+
+    mockChildren.erase(mockChildren.begin() + 1U);
+    mockChildren.emplace_back(newChild);
+    EXPECT_THAT(group.getChildren(), WhenLocked(ElementsAreArray(mockChildren)));
+}
+
 TEST(PropertyGroupTest, getChildren_whenChildDestroyed)
 {
     auto mockChildren = createMockPropertyNodes(5U);
@@ -222,6 +307,7 @@ TEST(PropertyGroupTest, getChildren_whenChildDestroyed)
 
     mockChildren.resize(3U);
     EXPECT_THAT(group.getChildren(), WhenLocked(ElementsAreArray(mockChildren)));
+    EXPECT_THAT(std::as_const(group).getChildren(), WhenLocked(ElementsAreArray(mockChildren)));
 }
 
 TEST(PropertyGroupTest, getChildren_whenMiddleChildDestroyed)
@@ -231,6 +317,7 @@ TEST(PropertyGroupTest, getChildren_whenMiddleChildDestroyed)
 
     mockChildren.erase(mockChildren.begin() + 1);
     EXPECT_THAT(group.getChildren(), WhenLocked(ElementsAreArray(mockChildren)));
+    EXPECT_THAT(std::as_const(group).getChildren(), WhenLocked(ElementsAreArray(mockChildren)));
 }
 
 TEST(PropertyGroupTest, accessor)

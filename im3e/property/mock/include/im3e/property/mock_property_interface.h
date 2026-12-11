@@ -18,10 +18,13 @@ public:
     MOCK_METHOD(const std::string&, getName, (), (const, override));
     MOCK_METHOD(const std::string&, getDescription, (), (const, override));
 
+    void setMockName(std::string_view name) { m_mockName = name; }
+
     void notifyChanged() { m_callbacks.invokeAll(); }
     [[nodiscard]] auto getCallbackCount() const -> size_t { return m_callbacks.getCallbackCount(); }
 
 private:
+    std::string m_mockName{"MockPropertyNode"};
     mutable CallbackRegistry<> m_callbacks;
 };
 

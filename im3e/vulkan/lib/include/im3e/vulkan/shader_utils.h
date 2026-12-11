@@ -31,6 +31,9 @@ struct GraphicsPipelineConfig
     /// Format of the color attachment the pipeline renders to, with dynamic rendering. Must match the format of the
     /// image view given to vkCmdBeginRendering.
     VkFormat vkColorFormat{};
+
+    /// Type of primitives sent to the pipeline:
+    VkPrimitiveTopology vkPrimitiveTopology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 };
 
 /// @brief Create a graphics pipeline for dynamic rendering, without render pass objects.
