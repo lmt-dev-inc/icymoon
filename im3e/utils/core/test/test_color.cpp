@@ -3,6 +3,8 @@
 #include <im3e/test_utils/glm.h>
 #include <im3e/test_utils/test_utils.h>
 
+#include <utility>
+
 using namespace im3e;
 
 TEST(ColorTest, constructor)
@@ -37,10 +39,10 @@ TEST(ColorTest, fromVec4_constexpr)
 {
     constexpr auto TestVec4 = glm::vec4{0.1F, 0.2F, 0.3F, 0.4F};
     constexpr auto TestColor = Color::fromVec4(TestVec4);
-    EXPECT_THAT(TestColor.r, FloatEq(0.1F));
-    EXPECT_THAT(TestColor.g, FloatEq(0.2F));
-    EXPECT_THAT(TestColor.b, FloatEq(0.3F));
-    EXPECT_THAT(TestColor.a, FloatEq(0.4F));
+    static_assert(TestColor.r == 0.1F, "fromVec4_constexpr failed");
+    static_assert(TestColor.g == 0.2F, "fromVec4_constexpr failed");
+    static_assert(TestColor.b == 0.3F, "fromVec4_constexpr failed");
+    static_assert(TestColor.a == 0.4F, "fromVec4_constexpr failed");
 }
 
 TEST(ColorTest, toVec4)
@@ -52,7 +54,14 @@ TEST(ColorTest, toVec4)
 TEST(ColorTest, toVec4_constexpr)
 {
     constexpr auto TestColor = Color{.r = 0.5F, .g = 0.4F, .b = 0.3F, .a = 0.2F};
-    EXPECT_THAT(TestColor.toVec4(), Eq(glm::vec4{0.5F, 0.4F, 0.3F, 0.2F}));
+    static_assert(TestColor.toVec4() == glm::vec4{0.5F, 0.4F, 0.3F, 0.2F}, "toVec4_constexpr failed");
+}
+
+/// Verifies that Color::fromVec4 and Color::toVec4 are compatible.
+TEST(ColorTest, fromToVec4)
+{
+    constexpr Color TestColor{.r = 0.25F, .g = 0.5F, .b = 0.75F, .a = 1.0F};
+    EXPECT_THAT(Color::fromVec4(TestColor.toVec4()), Eq(TestColor));
 }
 
 TEST(ColorTest, toRgb)
@@ -64,13 +73,39 @@ TEST(ColorTest, toRgb)
 TEST(ColorTest, toRgb_constexpr)
 {
     constexpr auto TestColor = Color{.r = 0.25F, .g = 0.54F, .b = 0.33F, .a = 0.62F};
-    EXPECT_THAT(TestColor.toRgb(), Eq(glm::vec3{0.25F, 0.54F, 0.33F}));
+    static_assert(TestColor.toRgb() == glm::vec3{0.25F, 0.54F, 0.33F}, "toRgb_constexpr failed");
 }
 
 TEST(ColorTest, data)
 {
-    Color color{};
-    auto expectedPointer = reinterpret_cast<float*>(&color);
-    EXPECT_THAT(color.data(), Eq(expectedPointer));
-    EXPECT_THAT(std::as_const(color).data(), Eq(expectedPointer));
+    Color color{.r = 0.1F, .g = 0.2F, .b = 0.3F, .a = 0.4F};
+    EXPECT_THAT(std::as_const(color).data()[0], FloatEq(0.1F));
+    EXPECT_THAT(std::as_const(color).data()[1], FloatEq(0.2F));
+    EXPECT_THAT(std::as_const(color).data()[2], FloatEq(0.3F));
+    EXPECT_THAT(std::as_const(color).data()[3], FloatEq(0.4F));
+
+    float* values = color.data();
+    values[0] = 0.5F;
+    values[3] = 0.8F;
+    EXPECT_THAT(color, Eq(Color{.r = 0.5F, .g = 0.2F, .b = 0.3F, .a = 0.8F}));
+}
+
+TEST(ColorTest, comparisonOperator)
+{
+    constexpr Color color1{0.0F, 0.0F, 0.0F, 1.0F};
+    constexpr Color color2{1.0F, 1.0F, 1.0F, 1.0F};
+    constexpr Color color3{0.0F, 0.0F, 0.0F, 1.0F};
+
+    EXPECT_THAT(color1 == color1, IsTrue());
+    EXPECT_THAT(color1 == color2, IsFalse());
+    EXPECT_THAT(color1 == color3, IsTrue());
+}
+
+TEST(ColorTest, ostreamOperator)
+{
+    const Color color{.r = 1.0F, .g = 0.8F, .b = 0.6F, .a = 0.4F};
+
+    std::stringstream sstream;
+    sstream << color;
+    EXPECT_THAT(sstream.str(), StrEq("Color(r = 1, g = 0.8, b = 0.6, a = 0.4)"));
 }

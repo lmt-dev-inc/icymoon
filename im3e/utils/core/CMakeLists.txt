@@ -1,4 +1,5 @@
 add_library(im3e_utils_core STATIC
+    src/color.cpp
     src/path_utils.cpp
     src/platform_utils.cpp
     callback_registry.h
@@ -20,6 +21,7 @@ target_include_directories(im3e_utils_core
 target_link_libraries(im3e_utils_core
   PUBLIC
     fmt::fmt
+    glm::glm
   PRIVATE
     whereami::whereami
 )
