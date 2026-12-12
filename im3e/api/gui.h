@@ -27,6 +27,7 @@ public:
     }
 
     virtual auto getName() const -> std::string = 0;
+    virtual auto hasPadding() const -> bool { return true; }
 };
 
 class IGuiWorkspace : public IGuiPanel

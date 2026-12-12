@@ -53,10 +53,11 @@ void initializeImguiStyle(float uiScale)
     rStyle.FramePadding.y = 4.4F;
     rStyle.CellPadding.x = 3.6F;
     rStyle.CellPadding.y = 1.6F;
-    rStyle.FrameBorderSize = 2.0F;
-    rStyle.WindowBorderSize = 2.0F;
-    rStyle.ChildBorderSize = 2.0F;
-    rStyle.PopupBorderSize = 2.0F;
+    rStyle.FrameBorderSize = 1.0F;
+    rStyle.WindowBorderSize = 1.0F;
+    rStyle.ChildBorderSize = 1.0F;
+    rStyle.PopupBorderSize = 1.0F;
+    rStyle.DockingSeparatorSize = 1.0F;
     rStyle.ScaleAllSizes(uiScale);
 
     convertSrgbToLinear(&rStyle.Colors[0], ImGuiCol_COUNT);
@@ -105,6 +106,7 @@ ImguiPipeline::ImguiPipeline(std::shared_ptr<const IDevice> pDevice, GLFWwindow*
     auto& rIo = ImGui::GetIO();
     rIo.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
     rIo.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    rIo.ConfigDebugIsDebuggerPresent = true;
 
     rIo.IniFilename = iniFilename.has_value() ? m_iniFilename.value().c_str() : nullptr;
 

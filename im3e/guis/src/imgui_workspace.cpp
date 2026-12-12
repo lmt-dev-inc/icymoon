@@ -54,6 +54,24 @@ void resetWorkspace(ImGuiID dockSpaceId, ImGuiDockNodeFlags dockspaceFlags, Imgu
     ImGui::DockBuilderFinish(dockSpaceId);
 }
 
+void drawPanel(IGuiPanel& rPanel, const ICommandBuffer& rCommandBuffer)
+{
+    if (!rPanel.hasPadding())
+    {
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0F, 0.0F));
+    }
+    ImguiScope panelScope(ImGui::Begin(rPanel.getName().c_str()), &ImGui::End, true);
+    if (!rPanel.hasPadding())
+    {
+        ImGui::PopStyleVar();
+    }
+
+    if (panelScope.isOpen())
+    {
+        rPanel.draw(rCommandBuffer);
+    }
+}
+
 }  // namespace
 
 ImguiWorkspace::ImguiWorkspace(std::string_view name)
@@ -114,20 +132,12 @@ void ImguiWorkspace::draw(const ICommandBuffer& rCommandBuffer)
 
     if (auto pCenterPanel = m_centerPanel.pPanel)
     {
-        if (ImguiScope panelScope(ImGui::Begin(pCenterPanel->getName().c_str()), &ImGui::End, true);
-            panelScope.isOpen())
-        {
-            pCenterPanel->draw(rCommandBuffer);
-        }
+        drawPanel(*pCenterPanel, rCommandBuffer);
     }
 
     for (auto& rPanelInfo : m_panelInfos)
     {
-        if (ImguiScope panelScope(ImGui::Begin(rPanelInfo.pPanel->getName().c_str()), &ImGui::End, true);
-            panelScope.isOpen())
-        {
-            rPanelInfo.pPanel->draw(rCommandBuffer);
-        }
+        drawPanel(*rPanelInfo.pPanel, rCommandBuffer);
     }
 }
 

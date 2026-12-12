@@ -18,6 +18,7 @@ public:
     void draw(const ICommandBuffer&) override;
 
     auto getName() const -> std::string override { return m_name; }
+    auto hasPadding() const -> bool override { return false; }
 
 private:
     const std::string m_name;

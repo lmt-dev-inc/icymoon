@@ -19,6 +19,7 @@ public:
     void onWindowResized(const VkExtent2D& rVkWindowSize, VkFormat vkFormat, uint32_t frameInFlightCount) override;
 
     auto getName() const -> std::string override { return m_name; }
+    auto hasPadding() const -> bool override { return false; }
 
 private:
     std::string m_name;
