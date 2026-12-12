@@ -49,16 +49,26 @@ void initializeImguiStyle(float uiScale)
 {
     auto& rStyle = ImGui::GetStyle();
     rStyle.IndentSpacing = 10.0F;
-    rStyle.FramePadding.x = 5.6F;
-    rStyle.FramePadding.y = 4.4F;
+    rStyle.FramePadding.x = 6.0F;
+    rStyle.FramePadding.y = 3.0F;
+    rStyle.ItemSpacing.y = 3.0F;
     rStyle.CellPadding.x = 3.6F;
-    rStyle.CellPadding.y = 1.6F;
-    rStyle.FrameBorderSize = 1.0F;
+    rStyle.CellPadding.y = 1.0F;
+    rStyle.FrameBorderSize = 0.0F;
     rStyle.WindowBorderSize = 1.0F;
     rStyle.ChildBorderSize = 1.0F;
     rStyle.PopupBorderSize = 1.0F;
     rStyle.DockingSeparatorSize = 1.0F;
     rStyle.ScaleAllSizes(uiScale);
+
+    // Low contrast frames and headers, so that values stand out rather than their boxes (colors in sRGB):
+    auto& rColors = rStyle.Colors;
+    rColors[ImGuiCol_FrameBg] = ImVec4(0.16F, 0.18F, 0.22F, 1.0F);
+    rColors[ImGuiCol_FrameBgHovered] = ImVec4(0.22F, 0.25F, 0.30F, 1.0F);
+    rColors[ImGuiCol_FrameBgActive] = ImVec4(0.26F, 0.30F, 0.37F, 1.0F);
+    rColors[ImGuiCol_Header] = ImVec4(0.20F, 0.25F, 0.33F, 1.0F);
+    rColors[ImGuiCol_HeaderHovered] = ImVec4(0.26F, 0.32F, 0.42F, 1.0F);
+    rColors[ImGuiCol_HeaderActive] = ImVec4(0.30F, 0.38F, 0.50F, 1.0F);
 
     convertSrgbToLinear(&rStyle.Colors[0], ImGuiCol_COUNT);
     rStyle.Colors[ImGuiCol_WindowBg] = ImVec4(0.0F / 255.0F, 1.0F / 255.0F, 3.0F / 255.0F, 240.0F / 255.0F);
