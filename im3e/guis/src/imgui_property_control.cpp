@@ -1,5 +1,6 @@
 #include "imgui_property_control.h"
 
+#include <im3e/utils/core/color.h>
 #include <im3e/utils/core/throw_utils.h>
 #include <im3e/utils/core/types.h>
 #include <im3e/utils/imgui_utils.h>
@@ -368,6 +369,29 @@ private:
     glm::vec3 m_eulerAngles;
 };
 
+class ImguiColorPropertyControl : public ImguiBasePropertyControl
+{
+public:
+    ImguiColorPropertyControl(const std::shared_ptr<IPropertyAccessor>& property)
+      : ImguiBasePropertyControl(property)
+      , m_value(any_cast<Color>(property->getAnyValue()))
+    {
+    }
+
+    void drawControl(IPropertyAccessor& property) override
+    {
+        auto readOnlyScope = createReadOnlyScope(property);
+        if (ImGui::ColorEdit4(m_inputId.c_str(), m_value.data(), ImGuiColorEditFlags_Float))
+        {
+            property.setAnyValue(m_value);
+        }
+        m_value = std::any_cast<Color>(property.getAnyValue());
+    }
+
+private:
+    Color m_value;
+};
+
 using ControlFactoryFct =
     std::function<std::unique_ptr<IImguiPropertyControl>(const std::shared_ptr<IPropertyAccessor>&)>;
 
@@ -395,6 +419,7 @@ auto im3e::createImguiPropertyControl(std::weak_ptr<IPropertyAccessor> property)
         createControlFactory<glm::vec3, ImguiVec3PropertyControl>(),
         createControlFactory<glm::vec4, ImguiVec4PropertyControl>(),
         createControlFactory<glm::quat, ImguiQuatPropertyControl>(),
+        createControlFactory<Color, ImguiColorPropertyControl>(),
     };
 
     auto itFind = typeToValueControlFactory.find(lockedProperty->getType());

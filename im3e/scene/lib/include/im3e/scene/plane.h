@@ -1,6 +1,7 @@
 #pragma once
 
 #include <im3e/property/property_interface.h>
+#include <im3e/utils/core/color.h>
 
 #include <glm/glm.hpp>
 
@@ -38,6 +39,10 @@ public:
     /// @throws std::invalid_argument if the tangent is zero or parallel to the normal.
     virtual void setNormal(const glm::vec3& normal, const glm::vec3& tangent) = 0;
 
+    /// @brief Set the color of the plane.
+    /// @param color New color to set.
+    virtual void setColor(const Color& color) = 0;
+
     /// @brief Get the position of the centre of the plane, in world space.
     virtual auto getPosition() const -> glm::vec3 = 0;
 
@@ -53,6 +58,9 @@ public:
     /// @brief Get the matrix transforming the local space of a 1 x 1 plane to world space.
     /// It scales by the size, rotates by the orientation, then translates to the position.
     virtual auto getTransformMatrix() const -> glm::mat4 = 0;
+
+    /// @brief Get the color of the plane.
+    virtual auto getColor() const -> Color = 0;
 
     /// @brief Get the properties of the plane: its position, size and orientation.
     /// @return Property group, named after the plane, that remains valid while the plane lives.
