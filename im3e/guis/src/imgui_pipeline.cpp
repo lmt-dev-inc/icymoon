@@ -53,7 +53,9 @@ void initializeImguiStyle(float uiScale)
     rStyle.FramePadding.y = 3.0F;
     rStyle.ItemSpacing.y = 3.0F;
     rStyle.CellPadding.x = 3.6F;
-    rStyle.CellPadding.y = 1.0F;
+    // Table rows are separated by twice CellPadding.y: matches ItemInnerSpacing.x (4), the spacing between the fields of
+    // a vector, so that fields are evenly spaced in property tables.
+    rStyle.CellPadding.y = 2.0F;
     rStyle.FrameBorderSize = 0.0F;
     rStyle.WindowBorderSize = 1.0F;
     rStyle.ChildBorderSize = 1.0F;
