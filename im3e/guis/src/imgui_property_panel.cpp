@@ -150,12 +150,11 @@ void drawProperty(const std::shared_ptr<IPropertyNode>& pNode, uint32_t depth,
     auto pPropertyGroup = std::dynamic_pointer_cast<IPropertyGroupAccessor>(pNode);
     const auto isRootGroup = pPropertyGroup && depth == 0U;
 
-    // Root group headers are taller than other rows, as they are the title of their box. The padding is read by
-    // TableNextRow, which is the only call that needs it:
+    // Root group headers fill their row, without cell padding, so that they are highlighted over the full height of
+    // their row while hovered. The padding is read by TableNextRow, which is the only call that needs it:
     if (isRootGroup)
     {
-        const auto& rCellPadding = ImGui::GetStyle().CellPadding;
-        ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(rCellPadding.x, getBoxPadding()));
+        ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(ImGui::GetStyle().CellPadding.x, 0.0F));
     }
     ImGui::TableNextRow();
     if (isRootGroup)
@@ -180,12 +179,22 @@ void drawProperty(const std::shared_ptr<IPropertyNode>& pNode, uint32_t depth,
         const auto contentStart = ImGui::GetCursorScreenPos();
         ImGui::SetCursorScreenPos(ImVec2(contentStart.x - getArrowLeftMargin(), contentStart.y));
 
-        // Unframed tree nodes spanning all columns are filled while hovered, which shows they can be clicked:
+        // Headers are taller than properties: root group headers are the title of their box, with the box padding
+        // above and below, and nested group headers leave space between their text and their underline. With the
+        // FramePadding flag, tree nodes take their height from FramePadding.y. Unframed tree nodes spanning all
+        // columns are filled while hovered, over their full height, which shows they can be clicked:
+        const auto& rStyle = ImGui::GetStyle();
+        const auto extraPaddingY = isRootGroup ? getBoxPadding() : rStyle.CellPadding.y;
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
+                            ImVec2(rStyle.FramePadding.x, rStyle.FramePadding.y + extraPaddingY));
+
         const auto& name = pPropertyGroup->getName();
         const auto treeNodeId = fmt::format("{}##header", name);
-        const auto treeNodeFlags = ImGuiTreeNodeFlags_SpanAllColumns | ImGuiTreeNodeFlags_DefaultOpen;
+        const auto treeNodeFlags =
+            ImGuiTreeNodeFlags_SpanAllColumns | ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_FramePadding;
         ImguiScope treeNode(ImGui::TreeNodeEx(treeNodeId.c_str(), treeNodeFlags, "%s", name.c_str()),
                             &ImGui::TreePop);
+        ImGui::PopStyleVar();
         setNodeTooltip(name, pPropertyGroup->getDescription(), false);
 
         // Root group headers are highlighted. Nested group headers are underlined, which separates them from the

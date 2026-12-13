@@ -49,19 +49,21 @@ void initializeImguiStyle(float uiScale)
 {
     auto& rStyle = ImGui::GetStyle();
     rStyle.IndentSpacing = 10.0F;
-    rStyle.FramePadding.x = 6.0F;
-    rStyle.FramePadding.y = 3.0F;
+    rStyle.FramePadding.x = 10.0F;
+    rStyle.FramePadding.y = 6.0F;
     rStyle.ItemSpacing.y = 3.0F;
     rStyle.CellPadding.x = 3.6F;
     // Table rows are separated by twice CellPadding.y: matches ItemInnerSpacing.x, the spacing between the fields of a
     // vector, so that fields are evenly spaced in property tables.
-    rStyle.CellPadding.y = 2.5F;
+    rStyle.CellPadding.y = 5.0F;
     rStyle.ItemInnerSpacing.x = 2.0F * rStyle.CellPadding.y;
-    rStyle.FrameBorderSize = 0.0F;
+    rStyle.FrameBorderSize = 1.0F;
     rStyle.WindowBorderSize = 1.0F;
     rStyle.ChildBorderSize = 1.0F;
     rStyle.PopupBorderSize = 1.0F;
     rStyle.DockingSeparatorSize = 1.0F;
+    rStyle.FrameRounding = 4.0F;
+    rStyle.GrabRounding = 4.0F;
     rStyle.ScaleAllSizes(uiScale);
 
     // Low contrast frames and headers, so that values stand out rather than their boxes (colors in sRGB):
