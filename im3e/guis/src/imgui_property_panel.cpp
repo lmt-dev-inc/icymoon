@@ -6,6 +6,7 @@
 #include <fmt/format.h>
 #include <imgui.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <stdexcept>
@@ -40,29 +41,48 @@ void setNodeTooltip(const std::string& name, const std::string& description, boo
     }
 }
 
-/// @brief Half width of the arrow of an unframed tree node. ImGui::RenderArrow draws it with a radius of 0.4 font size
-/// scaled by 0.7, and the open arrow, the widest, spans cos(30°) of the radius on each side of its center.
-auto getArrowHalfWidth() -> float
+/// @brief Space around the boxes of root groups: between the boxes, and between the boxes and the panel's edges.
+auto getSectionMargin() -> float
 {
-    return ImGui::GetFontSize() * 0.4F * 0.7F * 0.866F;
+    return ImGui::GetFontSize() * 0.5F;
+}
+
+/// @brief Space between the edges of the boxes of root groups and their content.
+auto getBoxPadding() -> float
+{
+    return ImGui::GetFontSize() * 0.5F;
 }
 
 /// @brief Space between the start of an unframed tree node and the left edge of its arrow. The arrow is centered in a
-/// box one font size wide, drawn after FramePadding.x.
+/// box one font size wide, drawn after FramePadding.x. ImGui::RenderArrow draws it with a radius of 0.4 font size
+/// scaled by 0.7, and the open arrow, the widest, spans cos(30°) of the radius on each side of its center.
 auto getArrowLeftMargin() -> float
 {
-    return ImGui::GetStyle().FramePadding.x + ImGui::GetFontSize() * 0.5F - getArrowHalfWidth();
+    const auto arrowHalfWidth = ImGui::GetFontSize() * 0.4F * 0.7F * 0.866F;
+    return ImGui::GetStyle().FramePadding.x + ImGui::GetFontSize() * 0.5F - arrowHalfWidth;
 }
 
-/// @brief Color of the lines of the tree: group header underlines and tree guide lines.
-auto getTreeLineColor() -> ImU32
+/// @brief Background of the rows of root groups. Rows touch each other, so the rows of a root group form a box, which
+/// separates it from the other root groups, as Blender's panels do.
+auto getRootGroupBackgroundColor() -> ImU32
+{
+    return ImGui::GetColorU32(ImGuiCol_FrameBg, 0.4F);
+}
+
+/// @brief Soft highlight of the headers of root groups, drawn over the background of their box.
+auto getRootGroupHeaderColor() -> ImU32
+{
+    return ImGui::GetColorU32(ImGuiCol_Header, 0.5F);
+}
+
+/// @brief Color of the underline of the headers of nested groups.
+auto getHeaderUnderlineColor() -> ImU32
 {
     return ImGui::GetColorU32(ImGuiCol_Border, 0.6F);
 }
 
 /// @brief Draws a horizontal line at the bottom of a group's header, from the left edge of its arrow to the right edge
-/// of the table. Nested headers start at their indentation, so that they don't cross the tree guide lines of their
-/// parents.
+/// of the table.
 /// @param[in] startX Horizontal position of the left edge of the header's arrow.
 /// @param[in] rHeaderMax Bottom right corner of the header, spanning all columns.
 void drawHeaderUnderline(float startX, const ImVec2& rHeaderMax)
@@ -75,85 +95,131 @@ void drawHeaderUnderline(float startX, const ImVec2& rHeaderMax)
 
     // On the last pixel row of the header, centered on the pixel so that the 1 pixel line is sharp:
     const auto pixelY = std::floor(rHeaderMax.y) - 0.5F;
-    pDrawList->AddLine(ImVec2(startX, pixelY), ImVec2(rHeaderMax.x, pixelY), getTreeLineColor());
+    pDrawList->AddLine(ImVec2(startX, pixelY), ImVec2(rHeaderMax.x, pixelY), getHeaderUnderlineColor());
     pDrawList->PopClipRect();
 }
 
-/// @brief Draws a vertical line in the name column, from a group's header down to its last row, so that the depth of
-/// rows stays readable with a small indentation.
-void drawTreeGuideLine(float x, float topY, float bottomY)
+/// @brief Adds an empty row, without background, to separate the boxes of root groups.
+void addSectionSpacing()
 {
-    // Draw with the draw channel and clip rectangle of the name column, whichever column was drawn last:
-    ImGui::TableSetColumnIndex(0);
-
-    // Centered on a pixel, so that the 1 pixel line is sharp:
-    const auto pixelX = std::floor(x) + 0.5F;
-    ImGui::GetWindowDrawList()->AddLine(ImVec2(pixelX, topY), ImVec2(pixelX, bottomY), getTreeLineColor());
+    ImGui::TableNextRow(ImGuiTableRowFlags_None, getSectionMargin());
 }
 
-void drawProperty(const std::shared_ptr<IPropertyNode>& pNode,
+/// @brief Adds an empty row with the background of the boxes, at the top and bottom of their content.
+void addBoxPadding()
+{
+    // With the cell padding of the next or previous row, the space is at least the box padding. An empty row is at
+    // least as high as its own cell padding, above and below:
+    ImGui::TableNextRow(ImGuiTableRowFlags_None, getBoxPadding() - ImGui::GetStyle().CellPadding.y);
+    ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, getRootGroupBackgroundColor());
+}
+
+auto isGroup(const IPropertyNode& rNode) -> bool
+{
+    return dynamic_cast<const IPropertyGroupAccessor*>(&rNode) != nullptr;
+}
+
+void drawPropertyRow(IPropertyAccessor& rProperty, IImguiPropertyControl& rPropertyControl)
+{
+    // Names are right-aligned, next to their controls, so that the eye doesn't travel across the name column. A name
+    // that doesn't fit is left-aligned, so that its start stays visible:
+    const auto name = rPropertyControl.getName();
+    const auto nameWidth = ImGui::CalcTextSize(name.c_str()).x;
+    const auto availableWidth = ImGui::GetContentRegionAvail().x;
+    const auto isNameTruncated = nameWidth > availableWidth;
+    if (!isNameTruncated)
+    {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + availableWidth - nameWidth);
+    }
+    ImGui::Text("%s", name.c_str());
+    setNodeTooltip(name, rProperty.getDescription(), isNameTruncated);
+
+    ImGui::TableSetColumnIndex(1);
+
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    rPropertyControl.draw();
+}
+
+/// @param[in] depth Depth of the node in the tree: 0 for the children of the panel's group.
+void drawProperty(const std::shared_ptr<IPropertyNode>& pNode, uint32_t depth,
                   ImguiPropertyPanel::PropertyControlMap& rPropertyControlMap)
 {
     ImGui::PushID(static_cast<int>(reinterpret_cast<intptr_t>(pNode.get())));
     ImguiScope idScope(&ImGui::PopID);
 
+    auto pPropertyGroup = std::dynamic_pointer_cast<IPropertyGroupAccessor>(pNode);
+    const auto isRootGroup = pPropertyGroup && depth == 0U;
+
+    // Root group headers are taller than other rows, as they are the title of their box. The padding is read by
+    // TableNextRow, which is the only call that needs it:
+    if (isRootGroup)
+    {
+        const auto& rCellPadding = ImGui::GetStyle().CellPadding;
+        ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(rCellPadding.x, getBoxPadding()));
+    }
     ImGui::TableNextRow();
+    if (isRootGroup)
+    {
+        ImGui::PopStyleVar();
+        ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg1, getRootGroupHeaderColor());
+    }
+
     ImGui::TableSetColumnIndex(0);
     ImGui::AlignTextToFramePadding();
 
-    if (auto pPropertyGroup = std::dynamic_pointer_cast<IPropertyGroupAccessor>(pNode))
+    // All rows below the root level are in a root group:
+    if (depth > 0U || pPropertyGroup)
     {
-        // The header is moved left so that its arrow starts where the properties of the same depth start, rather than
-        // after the margin of the tree node:
+        ImGui::TableSetBgColor(ImGuiTableBgTarget_RowBg0, getRootGroupBackgroundColor());
+    }
+
+    if (pPropertyGroup)
+    {
+        // The header is moved left so that its arrow starts where the content of its box starts, rather than after
+        // the margin of the tree node:
         const auto contentStart = ImGui::GetCursorScreenPos();
-        const auto arrowCenterX = contentStart.x + getArrowHalfWidth();
         ImGui::SetCursorScreenPos(ImVec2(contentStart.x - getArrowLeftMargin(), contentStart.y));
 
-        // Group headers are underlined rather than filled, for a lighter panel. Unframed tree nodes spanning all
-        // columns are still filled while hovered, which shows they can be clicked:
+        // Unframed tree nodes spanning all columns are filled while hovered, which shows they can be clicked:
         const auto& name = pPropertyGroup->getName();
         const auto treeNodeId = fmt::format("{}##header", name);
         const auto treeNodeFlags = ImGuiTreeNodeFlags_SpanAllColumns | ImGuiTreeNodeFlags_DefaultOpen;
         ImguiScope treeNode(ImGui::TreeNodeEx(treeNodeId.c_str(), treeNodeFlags, "%s", name.c_str()),
                             &ImGui::TreePop);
         setNodeTooltip(name, pPropertyGroup->getDescription(), false);
-        const auto headerMax = ImGui::GetItemRectMax();
-        drawHeaderUnderline(contentStart.x, headerMax);
 
-        // The tree guide line starts a cell padding below the underline, so that the two lines don't touch:
-        const auto guideLineTopY = headerMax.y + ImGui::GetStyle().CellPadding.y;
+        // Root group headers are highlighted. Nested group headers are underlined, which separates them from the
+        // properties of their parent group without adding another color:
+        if (!isRootGroup)
+        {
+            drawHeaderUnderline(contentStart.x, ImGui::GetItemRectMax());
+        }
 
         if (treeNode.isOpen())
         {
-            auto hasChildRows = false;
-            for (const auto& rpChild : pPropertyGroup->getChildren())
+            const auto children = pPropertyGroup->getChildren();
+            const auto hasChildren =
+                std::ranges::any_of(children, [](const auto& rpChild) { return !rpChild.expired(); });
+            if (isRootGroup && hasChildren)
+            {
+                addBoxPadding();
+            }
+            for (const auto& rpChild : children)
             {
                 if (auto pChild = rpChild.lock())
                 {
-                    drawProperty(pChild, rPropertyControlMap);
-                    hasChildRows = true;
+                    drawProperty(pChild, depth + 1U, rPropertyControlMap);
                 }
             }
-
-            // Every row ends with an item as high as the row, so the last item gives the bottom of the last row:
-            if (hasChildRows)
+            if (isRootGroup && hasChildren)
             {
-                drawTreeGuideLine(arrowCenterX, guideLineTopY, ImGui::GetItemRectMax().y);
+                addBoxPadding();
             }
         }
     }
     else if (auto pProperty = std::dynamic_pointer_cast<IPropertyAccessor>(pNode))
     {
-        auto& rPropertyControl = getPropertyControl(pProperty, rPropertyControlMap);
-        const auto name = rPropertyControl.getName();
-        const auto isNameTruncated = ImGui::CalcTextSize(name.c_str()).x > ImGui::GetContentRegionAvail().x;
-        ImGui::Text("%s", name.c_str());
-        setNodeTooltip(name, pProperty->getDescription(), isNameTruncated);
-
-        ImGui::TableSetColumnIndex(1);
-
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        rPropertyControl.draw();
+        drawPropertyRow(*pProperty, getPropertyControl(pProperty, rPropertyControlMap));
     }
     else
     {
@@ -189,28 +255,45 @@ void ImguiPropertyPanel::draw(const ICommandBuffer&)
     }
 
     constexpr auto ColumnCount = 2;
-    // PadOuterX adds the cell padding on the left and right edges of the panel, which has no window padding:
+    // PadOuterX adds the cell padding between the edges of the boxes and their content:
     constexpr auto TableFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_SizingStretchSame |
                                 ImGuiTableFlags_NoBordersInBodyUntilResize | ImGuiTableFlags_PadOuterX;
 
-    // Children start half a font size past the tree guide line of their group, which goes through the center of the
-    // group's arrow. This is smaller than the default indentation, as property trees can be deep:
-    ImGui::PushStyleVar(ImGuiStyleVar_IndentSpacing, getArrowHalfWidth() + ImGui::GetFontSize() * 0.5F);
-    ImguiScope indentScope([] { ImGui::PopStyleVar(); });
+    // The panel has no window padding: the table is inset by the section margin, on every side:
+    const auto margin = getSectionMargin();
+    ImGui::SetCursorPos(ImVec2(ImGui::GetCursorPosX() + margin, ImGui::GetCursorPosY() + margin));
+    const ImVec2 tableSize(-margin, 0.0F);
+
+    // The horizontal cell padding of a table is read by BeginTable: it pads the boxes, and separates the two columns.
+    // Nested groups are indented by about one arrow, smaller than the default indentation, as property trees can be
+    // deep:
+    ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(getBoxPadding(), ImGui::GetStyle().CellPadding.y));
+    ImGui::PushStyleVar(ImGuiStyleVar_IndentSpacing, ImGui::GetFontSize());
+    ImguiScope styleScope([] { ImGui::PopStyleVar(2); });
 
     const auto tableId = fmt::format("{}##table", reinterpret_cast<intptr_t>(this));
-    ImguiScope table(ImGui::BeginTable(tableId.c_str(), ColumnCount, TableFlags), &ImGui::EndTable);
+    ImguiScope table(ImGui::BeginTable(tableId.c_str(), ColumnCount, TableFlags, tableSize), &ImGui::EndTable);
     if (table.isOpen())
     {
         // The "Value" column is wider than the "Name" column, as values such as vectors have several fields:
         ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch, 1.0F);
         ImGui::TableSetupColumn("Value", ImGuiTableColumnFlags_WidthStretch, 1.3F);
 
+        // Root groups are boxes, separated from the other root nodes by some spacing:
+        auto isFirstNode = true;
+        auto wasGroup = false;
         for (const auto& rpChild : pPropertyGroup->getChildren())
         {
             if (auto pChild = rpChild.lock())
             {
-                drawProperty(pChild, m_pPropertyControlMap);
+                const auto isChildGroup = isGroup(*pChild);
+                if (!isFirstNode && (isChildGroup || wasGroup))
+                {
+                    addSectionSpacing();
+                }
+                drawProperty(pChild, 0U, m_pPropertyControlMap);
+                isFirstNode = false;
+                wasGroup = isChildGroup;
             }
         }
     }
