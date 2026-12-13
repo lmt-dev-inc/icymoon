@@ -24,7 +24,7 @@ public:
 
     void draw(const ICommandBuffer& rCommandBuffer) override;
 
-    void addPanel(Location location, std::shared_ptr<IGuiPanel> pPanel, float fraction = 0.25F) override;
+    void addPanel(Location location, std::shared_ptr<IGuiPanel> pPanel, float fraction = 0.3F) override;
 
     void onWindowResized(const VkExtent2D& rVkWindowSize, VkFormat vkFormat, uint32_t frameInFlightCount) override;
 
