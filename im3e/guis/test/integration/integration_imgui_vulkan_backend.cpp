@@ -57,7 +57,7 @@ TEST_F(ImguiVulkanBackendIntegration, renderImgui)
 
     // A ImGui context must be active while using the backend:
     auto pContextGuard = m_imguiContext.makeCurrent();
-    auto pBackend = std::make_shared<ImguiVulkanBackend>(getDevice(), pGuiImage, 1U, nullptr);
+    auto pBackend = std::make_shared<ImguiVulkanBackend>(getDevice(), pGuiImage, TestOutputFormat, 1U, nullptr);
 
     initialize(
         PipelineIntegrationTest::Config{

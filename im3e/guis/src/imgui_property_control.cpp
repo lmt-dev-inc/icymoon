@@ -1,6 +1,7 @@
 #include "imgui_property_control.h"
 
 #include <im3e/utils/core/color.h>
+#include <im3e/utils/core/color_utils.h>
 #include <im3e/utils/core/throw_utils.h>
 #include <im3e/utils/core/types.h>
 #include <im3e/utils/imgui_utils.h>
@@ -370,12 +371,13 @@ private:
     glm::vec3 m_eulerAngles;
 };
 
+/// Colors are linear, but ImGui expects and shows sRGB-encoded values: the control edits the encoded color.
 class ImguiColorPropertyControl : public ImguiBasePropertyControl
 {
 public:
     ImguiColorPropertyControl(const std::shared_ptr<IPropertyAccessor>& property)
       : ImguiBasePropertyControl(property)
-      , m_value(any_cast<Color>(property->getAnyValue()))
+      , m_srgbValue(color::convertLinearToSrgb(any_cast<Color>(property->getAnyValue())))
     {
     }
 
@@ -383,15 +385,15 @@ public:
     {
         auto readOnlyScope = createReadOnlyScope(property);
         const auto flags = ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_Float;
-        if (ImGui::ColorEdit4(m_inputId.c_str(), m_value.data(), flags))
+        if (ImGui::ColorEdit4(m_inputId.c_str(), glm::value_ptr(m_srgbValue), flags))
         {
-            property.setAnyValue(m_value);
+            property.setAnyValue(color::convertSrgbToLinear(m_srgbValue));
         }
-        m_value = std::any_cast<Color>(property.getAnyValue());
+        m_srgbValue = color::convertLinearToSrgb(std::any_cast<Color>(property.getAnyValue()));
     }
 
 private:
-    Color m_value;
+    glm::vec4 m_srgbValue;
 };
 
 using ControlFactoryFct =

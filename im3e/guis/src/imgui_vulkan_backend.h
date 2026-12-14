@@ -14,8 +14,12 @@ namespace im3e {
 class ImguiVulkanBackend
 {
 public:
+    /// @param vkOutputViewFormat Format ImGui renders with into the output image. ImGui colors are sRGB-encoded: to
+    /// store them as they are, render to an `_SRGB` image through an `_UNORM` view.
+    /// @pre The output image is created with `VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT` when `vkOutputViewFormat` differs
+    /// from its format.
     ImguiVulkanBackend(std::shared_ptr<const IDevice> pDevice, std::shared_ptr<IImage> pOutputImage,
-                       uint32_t frameInFlightCount, GLFWwindow* pGlfwWindow);
+                       VkFormat vkOutputViewFormat, uint32_t frameInFlightCount, GLFWwindow* pGlfwWindow);
     ~ImguiVulkanBackend();
 
     void prepareExecution(const ICommandBuffer& rCommandBuffer);

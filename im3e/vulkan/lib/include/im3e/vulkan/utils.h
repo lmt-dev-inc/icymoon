@@ -83,6 +83,13 @@ struct FormatProperties
 };
 auto getFormatProperties(VkFormat vkFormat) -> FormatProperties;
 
+/// @brief Get the `_UNORM` format with the same layout as an `_SRGB` format, e.g. to create a view that reads and
+/// writes the encoded values of an sRGB image without converting them.
+/// @param vkFormat Any format.
+/// @return The `_UNORM` format for an 8-bit `_SRGB` format, e.g. `VK_FORMAT_R8G8B8A8_UNORM` for
+/// `VK_FORMAT_R8G8B8A8_SRGB`, and `vkFormat` itself for any other format.
+auto getUnormFormat(VkFormat vkFormat) -> VkFormat;
+
 inline auto toVkExtent3D(const VkExtent2D& rVkExtent2d)
 {
     return VkExtent3D{

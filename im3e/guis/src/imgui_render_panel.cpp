@@ -1,6 +1,7 @@
 #include "imgui_render_panel.h"
 
 #include <im3e/utils/core/throw_utils.h>
+#include <im3e/vulkan/utils.h>
 
 #include <imgui.h>
 #include <imgui_impl_vulkan.h>
@@ -188,13 +189,18 @@ void ImguiRenderPanel::onWindowResized(const VkExtent2D& rVkWindowSize, VkFormat
 {
     m_pFramePipeline->resize(rVkWindowSize, frameInFlightCount);
 
+    // The render output has the format ImGui composes in. The frame pipeline blits its linear output to it, which
+    // encodes it if the format is sRGB, and ImGui samples it through a UNORM view, which reads the encoded values as
+    // they are, in the same encoding as the image ImGui renders to.
+    const auto vkViewFormat = getUnormFormat(vkFormat);
     m_pRenderOutput = m_pDevice->getImageFactory()->createImage(ImageConfig{
         .name = fmt::format("{}.RenderOutput", m_name),
         .vkExtent = rVkWindowSize,
         .vkFormat = vkFormat,
         .vkUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+        .vkCreateFlags = (vkViewFormat != vkFormat) ? VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT : VkImageCreateFlags{},
     });
-    m_pRenderOutputView = m_pRenderOutput->createView();
+    m_pRenderOutputView = m_pRenderOutput->createView(vkViewFormat);
     m_vkRenderOutputSet = ImGui_ImplVulkan_AddTexture(m_pRenderOutputSampler.get(),
                                                       m_pRenderOutputView->getVkImageView(), RenderOutputFinalLayout);
 }

@@ -19,7 +19,9 @@ public:
 
     /// @brief Called whenever the window this panel belongs to is resized.
     /// @param[in] rWindowSize New window size
-    /// @param[in] vkFormat Format of the window
+    /// @param[in] vkFormat Format of the image the workspace composes its panels in. Panels create the images they
+    /// display with this format, so that they are sampled in the same encoding: for an `_SRGB` format, through a view
+    /// with the matching `_UNORM` format (see getUnormFormat).
     /// @param[in] frameInFlightCount Number of frames that can be in flight for rendering at a time.
     virtual void onWindowResized([[maybe_unused]] const VkExtent2D& rWindowSize, [[maybe_unused]] VkFormat vkFormat,
                                  [[maybe_unused]] uint32_t frameInFlightCount)
