@@ -4,6 +4,7 @@ im3e_add_unit_tests_executable(
   SOURCES
     test_callback_registry.cpp
     test_color.cpp
+    test_color_utils.cpp
     test_flags.cpp
     test_path_utils.cpp
     test_platform_utils.cpp
