@@ -1,5 +1,7 @@
 #include "imgui_pipeline.h"
 
+#include "imgui_theme.h"
+
 #include <im3e/resources/resources.h>
 #include <im3e/utils/core/path_utils.h>
 #include <im3e/utils/core/throw_utils.h>
@@ -8,6 +10,9 @@
 #include <fmt/format.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_vulkan.h>
+
+#include <algorithm>
+#include <iterator>
 
 using namespace im3e;
 
@@ -59,14 +64,7 @@ void initializeImguiStyle(float uiScale)
     rStyle.GrabRounding = 4.0F;
     rStyle.ScaleAllSizes(uiScale);
 
-    // Low contrast frames and headers, so that values stand out rather than their boxes (colors in sRGB):
-    auto& rColors = rStyle.Colors;
-    rColors[ImGuiCol_FrameBg] = ImVec4(0.16F, 0.18F, 0.22F, 1.0F);
-    rColors[ImGuiCol_FrameBgHovered] = ImVec4(0.22F, 0.25F, 0.30F, 1.0F);
-    rColors[ImGuiCol_FrameBgActive] = ImVec4(0.26F, 0.30F, 0.37F, 1.0F);
-    rColors[ImGuiCol_Header] = ImVec4(0.20F, 0.25F, 0.33F, 1.0F);
-    rColors[ImGuiCol_HeaderHovered] = ImVec4(0.26F, 0.32F, 0.42F, 1.0F);
-    rColors[ImGuiCol_HeaderActive] = ImVec4(0.30F, 0.38F, 0.50F, 1.0F);
+    std::ranges::copy(createImguiColors(createDefaultImguiThemeConfig()), std::begin(rStyle.Colors));
 }
 
 inline void blitToOutputImage(const VulkanDeviceFcts& rFcts, VkCommandBuffer vkCommandBuffer, const IImage& rSrcImage,
