@@ -382,7 +382,8 @@ public:
     void drawControl(IPropertyAccessor& property) override
     {
         auto readOnlyScope = createReadOnlyScope(property);
-        if (ImGui::ColorEdit4(m_inputId.c_str(), m_value.data(), ImGuiColorEditFlags_Float))
+        const auto flags = ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_Float;
+        if (ImGui::ColorEdit4(m_inputId.c_str(), m_value.data(), flags))
         {
             property.setAnyValue(m_value);
         }
