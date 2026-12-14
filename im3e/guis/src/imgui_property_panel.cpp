@@ -7,10 +7,14 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <cfloat>
 #include <cmath>
 #include <cstdint>
+#include <map>
+#include <memory>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 using namespace im3e;
 
@@ -52,21 +56,22 @@ auto getRootGroupHeaderColor() -> ImU32
 /// @brief Draws a horizontal line at the bottom of a group's header, from the left edge of its arrow to the right edge
 /// of the table.
 /// @param[in] startX Horizontal position of the left edge of the header's arrow.
-/// @param[in] rHeaderMax Bottom right corner of the header, spanning all columns.
-void drawHeaderUnderline(float startX, const ImVec2& rHeaderMax)
+void drawHeaderUnderline(float startX)
 {
+    const auto headerMax = ImGui::GetItemRectMax();
+
     // The line crosses both columns, while the current column clips drawing to its own width. Replace the clip
     // rectangle by one spanning the line horizontally, and keep the vertical clipping of the window, for scrolling:
-    auto* pDrawList = ImGui::GetWindowDrawList();
-    pDrawList->PushClipRect(ImVec2(startX, pDrawList->GetClipRectMin().y),
-                            ImVec2(rHeaderMax.x, pDrawList->GetClipRectMax().y), false);
+    auto* drawList = ImGui::GetWindowDrawList();
+    drawList->PushClipRect(ImVec2(startX, drawList->GetClipRectMin().y),
+                           ImVec2(headerMax.x, drawList->GetClipRectMax().y), false);
 
     const auto underlineColor = ImGui::GetColorU32(ImGuiCol_Border, 0.6F);
 
     // On the last pixel row of the header, centered on the pixel so that the 1 pixel line is sharp:
-    const auto pixelY = std::floor(rHeaderMax.y) - 0.5F;
-    pDrawList->AddLine(ImVec2(startX, pixelY), ImVec2(rHeaderMax.x, pixelY), underlineColor);
-    pDrawList->PopClipRect();
+    const auto pixelY = std::floor(headerMax.y) - 0.5F;
+    drawList->AddLine(ImVec2(startX, pixelY), ImVec2(headerMax.x, pixelY), underlineColor);
+    drawList->PopClipRect();
 }
 
 /// @brief Adds an empty row with the background of the boxes, at the top and bottom of their content.
@@ -105,10 +110,9 @@ void drawPropertyGroup(IPropertyGroupAccessor& propertyGroup, uint32_t depth,
     // above and below, and nested group headers leave space between their text and their underline. With the
     // FramePadding flag, tree nodes take their height from FramePadding.y. Unframed tree nodes spanning all
     // columns are filled while hovered, over their full height, which shows they can be clicked:
-    const auto& rStyle = ImGui::GetStyle();
-    const auto extraPaddingY = isRootGroup ? getBoxPadding() : rStyle.CellPadding.y;
+    const auto& style = ImGui::GetStyle();
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
-                        ImVec2(rStyle.FramePadding.x, rStyle.FramePadding.y + extraPaddingY));
+                        ImVec2(style.FramePadding.x, style.FramePadding.y + style.CellPadding.y));
 
     const auto& name = propertyGroup.getName();
     const auto treeNodeId = fmt::format("{}##header", name);
@@ -121,7 +125,7 @@ void drawPropertyGroup(IPropertyGroupAccessor& propertyGroup, uint32_t depth,
 
     // Draw underline:
     const auto underlineStart = isRootGroup ? 0.0F : ImGui::GetCursorScreenPos().x;
-    drawHeaderUnderline(underlineStart, ImGui::GetItemRectMax());
+    drawHeaderUnderline(underlineStart);
 
     if (treeNode.isOpen())
     {
@@ -131,11 +135,11 @@ void drawPropertyGroup(IPropertyGroupAccessor& propertyGroup, uint32_t depth,
         {
             addBoxPadding();
         }
-        for (const auto& rpChild : children)
+        for (const auto& child : children)
         {
-            if (auto pChild = rpChild.lock())
+            if (auto childLocked = child.lock())
             {
-                drawProperty(pChild, depth + 1U, controlMap);
+                drawProperty(childLocked, depth + 1U, controlMap);
             }
         }
         if (hasChildren)
@@ -156,7 +160,8 @@ auto getPropertyControl(const std::shared_ptr<IPropertyAccessor>& property,
     return *itFind->second;
 }
 
-void drawPropertyRow(std::shared_ptr<IPropertyAccessor> property, ImguiPropertyPanel::PropertyControlMap& controlMap)
+void drawPropertyRow(const std::shared_ptr<IPropertyAccessor>& property,
+                     ImguiPropertyPanel::PropertyControlMap& controlMap)
 {
     auto& propertyControl = getPropertyControl(property, controlMap);
 
@@ -183,11 +188,12 @@ void drawPropertyRow(std::shared_ptr<IPropertyAccessor> property, ImguiPropertyP
     propertyControl.draw();
 }
 
+/// @brief Draws the row of a property node, and the rows of its children for an open group.
 /// @param[in] depth Depth of the node in the tree: 0 for the children of the panel's group.
 void drawProperty(const std::shared_ptr<IPropertyNode>& node, uint32_t depth,
                   ImguiPropertyPanel::PropertyControlMap& controlMap)
 {
-    ImGui::PushID(static_cast<int>(reinterpret_cast<intptr_t>(node.get())));
+    ImGui::PushID(node.get());
     ImguiScope idScope(&ImGui::PopID);
 
     auto propertyGroup = std::dynamic_pointer_cast<IPropertyGroupAccessor>(node);
@@ -209,9 +215,9 @@ void drawProperty(const std::shared_ptr<IPropertyNode>& node, uint32_t depth,
     {
         drawPropertyGroup(*propertyGroup, depth, controlMap);
     }
-    else if (auto pProperty = std::dynamic_pointer_cast<IPropertyAccessor>(node))
+    else if (auto property = std::dynamic_pointer_cast<IPropertyAccessor>(node))
     {
-        drawPropertyRow(pProperty, controlMap);
+        drawPropertyRow(property, controlMap);
     }
     else
     {
@@ -237,7 +243,7 @@ ImguiPropertyPanel::ImguiPropertyPanel(std::weak_ptr<IPropertyGroupAccessor> gro
 void ImguiPropertyPanel::draw(const ICommandBuffer&)
 {
     // Controls of destroyed properties are no longer needed:
-    std::erase_if(m_controlMap, [](const auto& rEntry) { return rEntry.first.expired(); });
+    std::erase_if(m_controlMap, [](const auto& entry) { return entry.first.expired(); });
 
     auto groupLocked = m_group.lock();
     if (!groupLocked)
@@ -268,7 +274,7 @@ void ImguiPropertyPanel::draw(const ICommandBuffer&)
     }
 }
 
-auto im3e::createImguiPropertyPanel(std::weak_ptr<IPropertyGroupAccessor> pPropertyGroup) -> std::shared_ptr<IGuiPanel>
+auto im3e::createImguiPropertyPanel(std::weak_ptr<IPropertyGroupAccessor> group) -> std::shared_ptr<IGuiPanel>
 {
-    return std::make_shared<ImguiPropertyPanel>(std::move(pPropertyGroup));
+    return std::make_shared<ImguiPropertyPanel>(std::move(group));
 }

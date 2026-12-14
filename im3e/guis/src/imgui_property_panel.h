@@ -15,7 +15,7 @@ public:
     using PropertyControlMap =
         std::map<std::weak_ptr<IPropertyNode>, std::unique_ptr<IImguiPropertyControl>, std::owner_less<>>;
 
-    ImguiPropertyPanel(std::weak_ptr<IPropertyGroupAccessor> group);
+    explicit ImguiPropertyPanel(std::weak_ptr<IPropertyGroupAccessor> group);
 
     void draw(const ICommandBuffer& commandBuffer) override;
 
