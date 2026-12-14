@@ -25,6 +25,21 @@ TEST(ColorTest, defaultConstructor)
     EXPECT_THAT(color.a, FloatEq(1.0F));
 }
 
+TEST(ColorTest, constants)
+{
+    EXPECT_THAT(Color::Black, Eq(Color{.r = 0.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F}));
+    EXPECT_THAT(Color::White, Eq(Color{.r = 1.0F, .g = 1.0F, .b = 1.0F, .a = 1.0F}));
+    EXPECT_THAT(Color::Red, Eq(Color{.r = 1.0F, .g = 0.0F, .b = 0.0F, .a = 1.0F}));
+    EXPECT_THAT(Color::Green, Eq(Color{.r = 0.0F, .g = 1.0F, .b = 0.0F, .a = 1.0F}));
+    EXPECT_THAT(Color::Blue, Eq(Color{.r = 0.0F, .g = 0.0F, .b = 1.0F, .a = 1.0F}));
+}
+
+TEST(ColorTest, constants_constexpr)
+{
+    static_assert(Color::Black == Color{}, "constants_constexpr failed");
+    static_assert(Color::White.toVec4() == glm::vec4{1.0F, 1.0F, 1.0F, 1.0F}, "constants_constexpr failed");
+}
+
 TEST(ColorTest, fromVec4)
 {
     const auto testVec4 = glm::vec4{0.1F, 0.2F, 0.3F, 0.4F};
