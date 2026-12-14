@@ -45,6 +45,23 @@ TEST_F(VulkanImageIntegration, createImageRgbaSrgb)
     EXPECT_THAT(pImage->getVkFormat(), Eq(ExpectedFormat));
 }
 
+TEST_F(VulkanImageIntegration, createUnormViewOfSrgbImage)
+{
+    auto image = m_pImageFactory->createImage(ImageConfig{
+        .name = "testImage",
+        .vkExtent{.width = 32U, .height = 16U},
+        .vkFormat = VK_FORMAT_R8G8B8A8_SRGB,
+        .vkUsage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+        .vkCreateFlags = VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT,
+    });
+    ASSERT_THAT(image, NotNull());
+
+    auto view = image->createView(VK_FORMAT_R8G8B8A8_UNORM);
+    ASSERT_THAT(view, NotNull());
+    EXPECT_THAT(view->getVkImageView(), Ne(VK_NULL_HANDLE));
+    EXPECT_THAT(view->getVkImage(), Eq(image->getVkImage()));
+}
+
 TEST_F(VulkanImageIntegration, createHostVisibleImageRgbaUnorm)
 {
     constexpr VkExtent2D ExpectedExtent{.width = 24U, .height = 10U};

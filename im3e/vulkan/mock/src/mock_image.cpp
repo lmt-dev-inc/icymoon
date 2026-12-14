@@ -73,6 +73,10 @@ public:
     }
 
     auto createView() const -> std::unique_ptr<IImageView> override { return m_rMock.createView(); }
+    auto createView(VkFormat vkFormat) const -> std::unique_ptr<IImageView> override
+    {
+        return m_rMock.createView(vkFormat);
+    }
 
     auto getVkImage() const -> VkImage override { return m_rMock.getVkImage(); }
     auto getVkExtent() const -> VkExtent2D override { return m_rMock.getVkExtent(); }
@@ -98,6 +102,7 @@ MockImage::MockImage()
             .layerCount = 1U,
         }));
     ON_CALL(*this, createView()).WillByDefault(Invoke([this] { return m_mockView.createMockProxy(); }));
+    ON_CALL(*this, createView(_)).WillByDefault(Invoke([this](Unused) { return m_mockView.createMockProxy(); }));
     ON_CALL(*this, getMetadata()).WillByDefault(Invoke([this] { return m_mockMetadata.createMockProxy(); }));
     ON_CALL(Const(*this), getMetadata()).WillByDefault(Invoke([this] { return m_mockMetadata.createMockProxy(); }));
 }

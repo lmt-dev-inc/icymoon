@@ -42,6 +42,7 @@ public:
     ~MockImage() override;
 
     MOCK_METHOD(std::unique_ptr<IImageView>, createView, (), (const, override));
+    MOCK_METHOD(std::unique_ptr<IImageView>, createView, (VkFormat vkFormat), (const, override));
 
     MOCK_METHOD(VkImage, getVkImage, (), (const, override));
     MOCK_METHOD(VkExtent2D, getVkExtent, (), (const, override));
