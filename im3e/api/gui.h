@@ -43,7 +43,7 @@ public:
         Left,
         Right
     };
-    virtual void addPanel(Location location, std::shared_ptr<IGuiPanel> pPanel, float fraction = 0.3F) = 0;
+    virtual void addPanel(Location location, std::shared_ptr<IGuiPanel> pPanel, float fraction = 0.25F) = 0;
 };
 
 enum class MouseButton : uint32_t
