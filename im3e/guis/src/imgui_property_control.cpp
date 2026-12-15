@@ -165,7 +165,7 @@ public:
         }
         else
         {
-            if (ImGui::DragInt(m_inputId.c_str(), &m_value); ImGui::IsItemDeactivatedAfterEdit())
+            if (ImGui::DragInt(m_inputId.c_str(), &m_value))
             {
                 property.setAnyValue(static_cast<int32_t>(m_value));
             }
@@ -208,7 +208,7 @@ public:
         }
         else
         {
-            if (ImGui::DragInt(m_inputId.c_str(), &m_value); ImGui::IsItemDeactivatedAfterEdit())
+            if (ImGui::DragInt(m_inputId.c_str(), &m_value))
             {
                 m_value = std::max(m_value, 0);
                 property.setAnyValue(static_cast<uint32_t>(m_value));
@@ -252,8 +252,7 @@ public:
         }
         else
         {
-            if (ImGui::DragFloat(m_inputId.c_str(), &m_value, 0.1F, 0.0F, 0.0F, "%.3f");
-                ImGui::IsItemDeactivatedAfterEdit())
+            if (ImGui::DragFloat(m_inputId.c_str(), &m_value, 0.1F, 0.0F, 0.0F, "%.3f"))
             {
                 property.setAnyValue(m_value);
             }
