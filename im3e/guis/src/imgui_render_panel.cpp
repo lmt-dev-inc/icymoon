@@ -198,7 +198,8 @@ void ImguiRenderPanel::onWindowResized(const VkExtent2D& rVkWindowSize, VkFormat
         .vkExtent = rVkWindowSize,
         .vkFormat = vkFormat,
         .vkUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
-        .vkCreateFlags = (vkViewFormat != vkFormat) ? VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT : VkImageCreateFlags{},
+        .vkCreateFlags = (vkViewFormat != vkFormat) ? VkImageCreateFlags{VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT}
+                                                    : VkImageCreateFlags{},
     });
     m_pRenderOutputView = m_pRenderOutput->createView(vkViewFormat);
     m_vkRenderOutputSet = VkUniquePtr<VkDescriptorSet>(
