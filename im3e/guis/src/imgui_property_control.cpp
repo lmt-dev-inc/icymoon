@@ -1,5 +1,7 @@
 #include "imgui_property_control.h"
 
+#include <im3e/utils/core/color.h>
+#include <im3e/utils/core/color_utils.h>
 #include <im3e/utils/core/throw_utils.h>
 #include <im3e/utils/core/types.h>
 #include <im3e/utils/imgui_utils.h>
@@ -163,7 +165,7 @@ public:
         }
         else
         {
-            if (ImGui::InputInt(m_inputId.c_str(), &m_value); ImGui::IsItemDeactivatedAfterEdit())
+            if (ImGui::DragInt(m_inputId.c_str(), &m_value))
             {
                 property.setAnyValue(static_cast<int32_t>(m_value));
             }
@@ -206,7 +208,7 @@ public:
         }
         else
         {
-            if (ImGui::InputInt(m_inputId.c_str(), &m_value); ImGui::IsItemDeactivatedAfterEdit())
+            if (ImGui::DragInt(m_inputId.c_str(), &m_value))
             {
                 m_value = std::max(m_value, 0);
                 property.setAnyValue(static_cast<uint32_t>(m_value));
@@ -250,7 +252,7 @@ public:
         }
         else
         {
-            if (ImGui::InputFloat(m_inputId.c_str(), &m_value, 0.0F, 0.0F, "%.3f"); ImGui::IsItemDeactivatedAfterEdit())
+            if (ImGui::DragFloat(m_inputId.c_str(), &m_value, 0.1F, 0.0F, 0.0F, "%.3f"))
             {
                 property.setAnyValue(m_value);
             }
@@ -368,6 +370,31 @@ private:
     glm::vec3 m_eulerAngles;
 };
 
+/// Colors are linear, but ImGui expects and shows sRGB-encoded values: the control edits the encoded color.
+class ImguiColorPropertyControl : public ImguiBasePropertyControl
+{
+public:
+    ImguiColorPropertyControl(const std::shared_ptr<IPropertyAccessor>& property)
+      : ImguiBasePropertyControl(property)
+      , m_srgbValue(color::convertLinearToSrgb(std::any_cast<Color>(property->getAnyValue())))
+    {
+    }
+
+    void drawControl(IPropertyAccessor& property) override
+    {
+        auto readOnlyScope = createReadOnlyScope(property);
+        const auto flags = ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_Float;
+        if (ImGui::ColorEdit4(m_inputId.c_str(), glm::value_ptr(m_srgbValue), flags))
+        {
+            property.setAnyValue(color::convertSrgbToLinear(m_srgbValue));
+        }
+        m_srgbValue = color::convertLinearToSrgb(std::any_cast<Color>(property.getAnyValue()));
+    }
+
+private:
+    glm::vec4 m_srgbValue;
+};
+
 using ControlFactoryFct =
     std::function<std::unique_ptr<IImguiPropertyControl>(const std::shared_ptr<IPropertyAccessor>&)>;
 
@@ -395,6 +422,7 @@ auto im3e::createImguiPropertyControl(std::weak_ptr<IPropertyAccessor> property)
         createControlFactory<glm::vec3, ImguiVec3PropertyControl>(),
         createControlFactory<glm::vec4, ImguiVec4PropertyControl>(),
         createControlFactory<glm::quat, ImguiQuatPropertyControl>(),
+        createControlFactory<Color, ImguiColorPropertyControl>(),
     };
 
     auto itFind = typeToValueControlFactory.find(lockedProperty->getType());

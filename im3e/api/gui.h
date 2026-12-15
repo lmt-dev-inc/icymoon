@@ -19,7 +19,9 @@ public:
 
     /// @brief Called whenever the window this panel belongs to is resized.
     /// @param[in] rWindowSize New window size
-    /// @param[in] vkFormat Format of the window
+    /// @param[in] vkFormat Format of the image the workspace composes its panels in. Panels create the images they
+    /// display with this format, so that they are sampled in the same encoding: for an `_SRGB` format, through a view
+    /// with the matching `_UNORM` format (see getUnormFormat).
     /// @param[in] frameInFlightCount Number of frames that can be in flight for rendering at a time.
     virtual void onWindowResized([[maybe_unused]] const VkExtent2D& rWindowSize, [[maybe_unused]] VkFormat vkFormat,
                                  [[maybe_unused]] uint32_t frameInFlightCount)
@@ -27,6 +29,13 @@ public:
     }
 
     virtual auto getName() const -> std::string = 0;
+
+    /// @brief Determine whether the panel should be rendered with padding inside.
+    /// @details The GUI system creates panels with padding inside by default. However, some panels may want to render
+    /// inside the entire usable area without padding (e.g. render panel). The function allows the panel to request no
+    /// padding to the GUI system.
+    /// @return True if the panel wants padding, false otherwise.
+    virtual auto hasPadding() const -> bool { return true; }
 };
 
 class IGuiWorkspace : public IGuiPanel

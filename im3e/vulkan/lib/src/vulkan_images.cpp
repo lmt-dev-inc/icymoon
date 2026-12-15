@@ -120,14 +120,14 @@ auto getAspectMaskFromImageUsage(VkImageUsageFlags vkImageUsage) -> VkImageAspec
 class VulkanImageView : public IImageView
 {
 public:
-    VulkanImageView(std::shared_ptr<const VulkanImageBuffer> pImageBuffer)
-      : m_pImageBuffer(throwIfArgNull(std::move(pImageBuffer), "Cannot create a Vulkan image view without an image"))
+    VulkanImageView(std::shared_ptr<const VulkanImageBuffer> imageBuffer, VkFormat vkFormat)
+      : m_pImageBuffer(throwIfArgNull(std::move(imageBuffer), "Cannot create a Vulkan image view without an image"))
     {
         VkImageViewCreateInfo vkCreateInfo{
             .sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
             .image = m_pImageBuffer->m_vkImage,
             .viewType = VK_IMAGE_VIEW_TYPE_2D,
-            .format = m_pImageBuffer->m_config.vkFormat,
+            .format = vkFormat,
             .subresourceRange{
                 .aspectMask = getAspectMaskFromImageUsage(m_pImageBuffer->m_config.vkUsage),
                 .levelCount = 1U,
@@ -187,7 +187,11 @@ public:
 
     auto createView() const -> std::unique_ptr<IImageView> override
     {
-        return std::make_unique<VulkanImageView>(m_pImageBuffer);
+        return std::make_unique<VulkanImageView>(m_pImageBuffer, m_pImageBuffer->m_config.vkFormat);
+    }
+    auto createView(VkFormat vkFormat) const -> std::unique_ptr<IImageView> override
+    {
+        return std::make_unique<VulkanImageView>(m_pImageBuffer, vkFormat);
     }
 
     auto getVkImage() const -> VkImage override { return m_pImageBuffer->m_vkImage; }
@@ -298,7 +302,11 @@ public:
 
     auto createView() const -> std::unique_ptr<IImageView> override
     {
-        return std::make_unique<VulkanImageView>(m_pImageBuffer);
+        return std::make_unique<VulkanImageView>(m_pImageBuffer, m_pImageBuffer->m_config.vkFormat);
+    }
+    auto createView(VkFormat vkFormat) const -> std::unique_ptr<IImageView> override
+    {
+        return std::make_unique<VulkanImageView>(m_pImageBuffer, vkFormat);
     }
 
     auto map() -> std::unique_ptr<IMapping> override
@@ -336,7 +344,11 @@ public:
 
     auto createView() const -> std::unique_ptr<IImageView> override
     {
-        return std::make_unique<VulkanImageView>(m_pImageBuffer);
+        return std::make_unique<VulkanImageView>(m_pImageBuffer, m_pImageBuffer->m_config.vkFormat);
+    }
+    auto createView(VkFormat vkFormat) const -> std::unique_ptr<IImageView> override
+    {
+        return std::make_unique<VulkanImageView>(m_pImageBuffer, vkFormat);
     }
 
     auto getVkImage() const -> VkImage override { return m_pImageBuffer->m_vkImage; }

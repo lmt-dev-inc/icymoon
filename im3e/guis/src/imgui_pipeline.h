@@ -33,12 +33,12 @@ private:
     std::shared_ptr<const IDevice> m_pDevice;
     std::unique_ptr<ILogger> m_pLogger;
     GLFWwindow* m_pGlfwWindow;
-    std::shared_ptr<ImguiWorkspace> m_pWorkspace;
     std::optional<std::string> m_iniFilename;
 
     std::unique_ptr<ImguiContext> m_pContext;
     std::shared_ptr<IImage> m_pFrame;
     std::unique_ptr<ImguiVulkanBackend> m_pBackend;
+    std::shared_ptr<ImguiWorkspace> m_pWorkspace;
 };
 
 }  // namespace im3e

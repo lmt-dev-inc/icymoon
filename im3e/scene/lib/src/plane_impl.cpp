@@ -33,6 +33,7 @@ public:
                 m_position.getAccessor(),
                 m_size.getAccessor(),
                 m_orientation.getAccessor(),
+                m_color.getAccessor(),
             },
         }
     {
@@ -58,11 +59,13 @@ public:
         // The columns of the rotation matrix are the local axes expressed in world space
         m_orientation.setValue(glm::normalize(glm::quat_cast(glm::mat3{xAxis, yAxis, zAxis})));
     }
+    void setColor(const Color& color) override { m_color.setValue(color); }
 
     auto getPosition() const -> glm::vec3 override { return m_position.getValue(); }
     auto getSize() const -> glm::vec2 override { return m_size.getValue(); }
     auto getNormal() const -> glm::vec3 override { return m_orientation.getValue() * ReferenceNormal; }
     auto getTangent() const -> glm::vec3 override { return m_orientation.getValue() * ReferenceTangent; }
+    auto getColor() const -> Color override { return m_color.getValue(); }
     auto getTransformMatrix() const -> glm::mat4 override
     {
         const auto& size = m_size.getValue();
@@ -90,6 +93,11 @@ private:
         .name = "Orientation",
         .description = "Orientation of the plane with identity facing along +Y",
         .defaultValue = glm::identity<glm::quat>(),
+    }};
+    Property<Color> m_color{{
+        .name = "Color",
+        .description = "Color of the plane",
+        .defaultValue = Color{.r = 0.161F, .g = 0.275F, .b = 0.357F, .a = 1.0F},
     }};
     PropertyGroup m_properties;
 };

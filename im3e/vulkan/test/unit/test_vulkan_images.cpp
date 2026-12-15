@@ -169,3 +169,70 @@ TEST_F(ImageFactoryTest, createHostVisibleImage)
 
     EXPECT_CALL(*m_pMockAllocator, destroyImage(Eq(vkImage), Eq(vmaAllocation)));
 }
+
+struct ImageViewTest : public ImageFactoryTest
+{
+    ImageViewTest()
+    {
+        EXPECT_CALL(m_rMockFcts, vkSetDebugUtilsObjectNameEXT(_, _)).Times(AnyNumber());
+        EXPECT_CALL(*m_pMockAllocator, createImage(NotNull(), NotNull(), NotNull(), NotNull(), NotNull()))
+            .WillOnce(Invoke([this](Unused, Unused, VkImage* vkImage, VmaAllocation* vmaAllocation, Unused) {
+                *vkImage = m_vkImage;
+                *vmaAllocation = m_vmaAllocation;
+                return VK_SUCCESS;
+            }));
+        EXPECT_CALL(*m_pMockAllocator, destroyImage(Eq(m_vkImage), Eq(m_vmaAllocation)));
+
+        m_image = createFactory()->createImage(ImageConfig{
+            .name = "testImage",
+            .vkExtent{.width = 64U, .height = 32U},
+            .vkFormat = ImageFormat,
+            .vkUsage = VK_IMAGE_USAGE_SAMPLED_BIT,
+            .vkCreateFlags = VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT,
+        });
+    }
+
+    void expectViewCreated(VkFormat vkExpectedFormat)
+    {
+        EXPECT_CALL(m_rMockFcts, vkCreateImageView(m_mockVkDevice, NotNull(), _, NotNull()))
+            .WillOnce(Invoke(
+                [this, vkExpectedFormat](Unused, const VkImageViewCreateInfo* createInfo, Unused, VkImageView* view) {
+                    EXPECT_THAT(createInfo->sType, Eq(VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO));
+                    EXPECT_THAT(createInfo->image, Eq(m_vkImage));
+                    EXPECT_THAT(createInfo->viewType, Eq(VK_IMAGE_VIEW_TYPE_2D));
+                    EXPECT_THAT(createInfo->format, Eq(vkExpectedFormat));
+                    EXPECT_THAT(createInfo->subresourceRange.aspectMask, Eq(VK_IMAGE_ASPECT_COLOR_BIT));
+                    *view = m_vkImageView;
+                    return VK_SUCCESS;
+                }));
+        EXPECT_CALL(m_rMockFcts, vkDestroyImageView(m_mockVkDevice, m_vkImageView, _));
+    }
+
+    static constexpr VkFormat ImageFormat = VK_FORMAT_R8G8B8A8_SRGB;
+
+    const VkImage m_vkImage = reinterpret_cast<VkImage>(0x3e8a51c2);
+    const VmaAllocation m_vmaAllocation = reinterpret_cast<VmaAllocation>(0x7b24d9e0);
+    const VkImageView m_vkImageView = reinterpret_cast<VkImageView>(0x5c19f3a7);
+    std::unique_ptr<IImage> m_image;
+};
+
+TEST_F(ImageViewTest, createView)
+{
+    expectViewCreated(ImageFormat);
+
+    auto view = m_image->createView();
+    ASSERT_THAT(view, NotNull());
+    EXPECT_THAT(view->getVkImageView(), Eq(m_vkImageView));
+    EXPECT_THAT(view->getVkImage(), Eq(m_vkImage));
+}
+
+TEST_F(ImageViewTest, createView_withOtherFormat)
+{
+    constexpr VkFormat ViewFormat = VK_FORMAT_R8G8B8A8_UNORM;
+    expectViewCreated(ViewFormat);
+
+    auto view = m_image->createView(ViewFormat);
+    ASSERT_THAT(view, NotNull());
+    EXPECT_THAT(view->getVkImageView(), Eq(m_vkImageView));
+    EXPECT_THAT(view->getVkImage(), Eq(m_vkImage));
+}

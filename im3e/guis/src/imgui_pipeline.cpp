@@ -1,16 +1,28 @@
 #include "imgui_pipeline.h"
 
+#include "imgui_theme.h"
+
 #include <im3e/resources/resources.h>
 #include <im3e/utils/core/path_utils.h>
 #include <im3e/utils/core/throw_utils.h>
+#include <im3e/vulkan/utils.h>
 
 #include <fmt/format.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_vulkan.h>
 
+#include <algorithm>
+#include <iterator>
+
 using namespace im3e;
 
 namespace {
+
+// ImGui colors and blending are designed for sRGB-encoded values. ImGui renders to an sRGB image through a UNORM view
+// (see getUnormFormat), which stores its colors as they are and blends them in sRGB space. Blitting the image to the
+// output decodes it to linear, as the output of any frame pipeline, and the output image encodes it again if its
+// format is sRGB. Panels receive this format, to display their images in the same encoding.
+constexpr VkFormat FrameFormat = VK_FORMAT_R8G8B8A8_SRGB;
 
 auto getUiScale(const ILogger& rLogger, GLFWwindow* pGlfwWindow)
 {
@@ -34,33 +46,25 @@ void loadFont(ImGuiIO& rIo, float uiScale)
     rIo.FontGlobalScale = uiScale;
 }
 
-auto convertSrgbToLinear(ImVec4* pColor, size_t colourCount)
-{
-    for (size_t i = 0U; i < colourCount; i++)
-    {
-        auto& rColor = *(pColor + i);
-        rColor.x = std::pow(rColor.x, 2.2F);
-        rColor.y = std::pow(rColor.y, 2.2F);
-        rColor.z = std::pow(rColor.z, 2.2F);
-    }
-}
-
 void initializeImguiStyle(float uiScale)
 {
     auto& rStyle = ImGui::GetStyle();
     rStyle.IndentSpacing = 10.0F;
-    rStyle.FramePadding.x = 5.6F;
-    rStyle.FramePadding.y = 4.4F;
-    rStyle.CellPadding.x = 3.6F;
-    rStyle.CellPadding.y = 1.6F;
-    rStyle.FrameBorderSize = 2.0F;
-    rStyle.WindowBorderSize = 2.0F;
-    rStyle.ChildBorderSize = 2.0F;
-    rStyle.PopupBorderSize = 2.0F;
+    rStyle.FramePadding.x = 8.0F;
+    rStyle.FramePadding.y = 6.0F;
+    rStyle.ItemSpacing.y = 3.0F;
+    rStyle.CellPadding.x = 6.0F;
+    rStyle.CellPadding.y = 3.0F;
+    rStyle.FrameBorderSize = 1.0F;
+    rStyle.WindowBorderSize = 1.0F;
+    rStyle.ChildBorderSize = 1.0F;
+    rStyle.PopupBorderSize = 1.0F;
+    rStyle.DockingSeparatorSize = 1.0F;
+    rStyle.FrameRounding = 4.0F;
+    rStyle.GrabRounding = 4.0F;
     rStyle.ScaleAllSizes(uiScale);
 
-    convertSrgbToLinear(&rStyle.Colors[0], ImGuiCol_COUNT);
-    rStyle.Colors[ImGuiCol_WindowBg] = ImVec4(0.0F / 255.0F, 1.0F / 255.0F, 3.0F / 255.0F, 240.0F / 255.0F);
+    std::ranges::copy(createImguiColors(createDefaultImguiThemeConfig()), std::begin(rStyle.Colors));
 }
 
 inline void blitToOutputImage(const VulkanDeviceFcts& rFcts, VkCommandBuffer vkCommandBuffer, const IImage& rSrcImage,
@@ -95,10 +99,9 @@ ImguiPipeline::ImguiPipeline(std::shared_ptr<const IDevice> pDevice, GLFWwindow*
   : m_pDevice(throwIfArgNull(std::move(pDevice), "ImGui Pipeline requires a device"))
   , m_pLogger(m_pDevice->createLogger("ImGui Pipeline"))
   , m_pGlfwWindow(pGlfwWindow)
-  , m_pWorkspace(throwIfArgNull(std::move(pWorkspace), "ImGui Pipeline requires a workspace"))
   , m_iniFilename(iniFilename)
-
   , m_pContext(std::make_unique<ImguiContext>())
+  , m_pWorkspace(throwIfArgNull(std::move(pWorkspace), "ImGui Pipeline requires a workspace"))
 {
     auto pContextGuard = m_pContext->makeCurrent();
 
@@ -117,7 +120,10 @@ ImguiPipeline::ImguiPipeline(std::shared_ptr<const IDevice> pDevice, GLFWwindow*
 
 ImguiPipeline::~ImguiPipeline()
 {
+    // The backend requires the context to be active while destroying it:
     auto pContextGuard = m_pContext->makeCurrent();
+    // The workspace depends on the backend so it should be destroyed before the backend is destroyed:
+    m_pWorkspace.reset();
     m_pBackend.reset();
 }
 
@@ -164,17 +170,17 @@ void ImguiPipeline::resize(const VkExtent2D& rVkExtent, uint32_t frameInFlightCo
 {
     auto pContextGuard = m_pContext->makeCurrent();
 
-    constexpr VkFormat OutputFormat = VK_FORMAT_R16G16B16A16_SFLOAT;
-
     m_pFrame = m_pDevice->getImageFactory()->createImage(ImageConfig{
         .name = "ImguiPipelineImage",
         .vkExtent = rVkExtent,
-        .vkFormat = OutputFormat,
-        .vkUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+        .vkFormat = FrameFormat,
+        .vkUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+        .vkCreateFlags = VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT,
     });
 
     m_pBackend.reset();  // reset first, to avoid having more than one backend at a time
-    m_pBackend = std::make_unique<ImguiVulkanBackend>(m_pDevice, m_pFrame, frameInFlightCount, m_pGlfwWindow);
+    m_pBackend = std::make_unique<ImguiVulkanBackend>(m_pDevice, m_pFrame, getUnormFormat(FrameFormat),
+                                                      frameInFlightCount, m_pGlfwWindow);
 
-    m_pWorkspace->onWindowResized(rVkExtent, OutputFormat, frameInFlightCount);
+    m_pWorkspace->onWindowResized(rVkExtent, FrameFormat, frameInFlightCount);
 }

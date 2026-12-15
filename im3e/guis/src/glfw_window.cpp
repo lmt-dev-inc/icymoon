@@ -72,7 +72,6 @@ auto createVkSurface(const IDevice& rDevice, GLFWwindow* pWindow)
 GlfwWindow::GlfwWindow(std::shared_ptr<IDevice> pDevice, Config config, std::shared_ptr<ImguiWorkspace> pWorkspace)
   : m_pDevice(throwIfArgNull(std::move(pDevice), "Glfw window requires a device"))
   , m_config(std::move(config))
-  , m_pWorkspace(throwIfArgNull(std::move(pWorkspace), "Glfw window requires a workspace"))
   , m_pLogger(m_pDevice->createLogger(m_config.name))
   , m_pCallbacks([&] {
       auto pCallbacks = std::make_unique<GlfwWindowCallbacks>();
@@ -84,7 +83,7 @@ GlfwWindow::GlfwWindow(std::shared_ptr<IDevice> pDevice, Config config, std::sha
   , m_pVkSurface(createVkSurface(*m_pDevice, m_pWindow.get()))
   , m_pPresenter(std::make_unique<Presenter>(
         m_pDevice, m_pVkSurface.get(),
-        std::make_unique<ImguiPipeline>(m_pDevice, m_pWindow.get(), m_pWorkspace, m_config.iniFilename)))
+        std::make_unique<ImguiPipeline>(m_pDevice, m_pWindow.get(), std::move(pWorkspace), m_config.iniFilename)))
 {
 }
 
