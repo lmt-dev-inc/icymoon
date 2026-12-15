@@ -34,6 +34,11 @@ auto convertOklabToOklch(const color::OklabColor& oklab) -> color::OklchColor
     {
         hue += 360.0F;
     }
+    // Adding 360 to a tiny negative angle rounds to 360 in float, outside of [0, 360).
+    if (hue >= 360.0F)
+    {
+        hue = 0.0F;
+    }
     return color::OklchColor{.l = oklab.l, .c = chroma, .h = hue};
 }
 
