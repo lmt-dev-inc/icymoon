@@ -53,9 +53,9 @@ auto getRootGroupHeaderColor() -> ImU32
     return ImGui::GetColorU32(ImGuiCol_Header, 0.5F);
 }
 
-/// @brief Draws a horizontal line at the bottom of a group's header, from the left edge of its arrow to the right edge
-/// of the table.
-/// @param[in] startX Horizontal position of the left edge of the header's arrow.
+/// @brief Draws a horizontal line at the bottom of a group's header, from the given x position to the right edge of the
+/// table.
+/// @param[in] startX Horizontal position of the left edge of the underline.
 void drawHeaderUnderline(float startX)
 {
     const auto headerMax = ImGui::GetItemRectMax();
@@ -118,13 +118,14 @@ void drawPropertyGroup(IPropertyGroupAccessor& propertyGroup, uint32_t depth,
     const auto treeNodeId = fmt::format("{}##header", name);
     const auto treeNodeFlags = ImGuiTreeNodeFlags_SpanAllColumns | ImGuiTreeNodeFlags_DefaultOpen |
                                ImGuiTreeNodeFlags_FramePadding;
+    const auto treeStartX = ImGui::GetCursorScreenPos().x;
     ImguiScope treeNode(ImGui::TreeNodeEx(treeNodeId.c_str(), treeNodeFlags, "%s", name.c_str()), &ImGui::TreePop);
     ImGui::PopStyleVar();
 
     setNodeTooltip(name, propertyGroup.getDescription(), false);
 
     // Draw underline:
-    const auto underlineStart = isRootGroup ? 0.0F : ImGui::GetCursorScreenPos().x;
+    const auto underlineStart = isRootGroup ? ImGui::GetWindowPos().x : treeStartX + style.IndentSpacing;
     drawHeaderUnderline(underlineStart);
 
     if (treeNode.isOpen())

@@ -99,17 +99,15 @@ ImguiPipeline::ImguiPipeline(std::shared_ptr<const IDevice> pDevice, GLFWwindow*
   : m_pDevice(throwIfArgNull(std::move(pDevice), "ImGui Pipeline requires a device"))
   , m_pLogger(m_pDevice->createLogger("ImGui Pipeline"))
   , m_pGlfwWindow(pGlfwWindow)
-  , m_pWorkspace(throwIfArgNull(std::move(pWorkspace), "ImGui Pipeline requires a workspace"))
   , m_iniFilename(iniFilename)
-
   , m_pContext(std::make_unique<ImguiContext>())
+  , m_pWorkspace(throwIfArgNull(std::move(pWorkspace), "ImGui Pipeline requires a workspace"))
 {
     auto pContextGuard = m_pContext->makeCurrent();
 
     auto& rIo = ImGui::GetIO();
     rIo.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
     rIo.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-    rIo.ConfigDebugIsDebuggerPresent = true;
 
     rIo.IniFilename = iniFilename.has_value() ? m_iniFilename.value().c_str() : nullptr;
 
@@ -122,7 +120,10 @@ ImguiPipeline::ImguiPipeline(std::shared_ptr<const IDevice> pDevice, GLFWwindow*
 
 ImguiPipeline::~ImguiPipeline()
 {
+    // The backend requires the context to be active while destroying it:
     auto pContextGuard = m_pContext->makeCurrent();
+    // The workspace depends on the backend so it should be destroyed before the backend is destroyed:
+    m_pWorkspace.reset();
     m_pBackend.reset();
 }
 

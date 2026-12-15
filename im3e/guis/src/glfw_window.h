@@ -40,7 +40,6 @@ private:
 
     std::shared_ptr<IDevice> m_pDevice;
     const Config m_config;
-    std::shared_ptr<ImguiWorkspace> m_pWorkspace;
     std::unique_ptr<ILogger> m_pLogger;
 
     std::unique_ptr<GlfwWindowCallbacks> m_pCallbacks;
