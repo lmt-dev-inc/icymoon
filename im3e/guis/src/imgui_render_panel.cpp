@@ -173,7 +173,7 @@ void ImguiRenderPanel::draw(const ICommandBuffer& rCommandBuffer)
     };
 
     ImGui::SetNextItemAllowOverlap();
-    ImGui::Image(reinterpret_cast<ImTextureID>(m_vkRenderOutputSet.get()), imViewportSize, ImVec2{}, maxUV);
+    ImGui::Image(reinterpret_cast<ImTextureID>(m_vkRenderOutputSet), imViewportSize, ImVec2{}, maxUV);
     ImGui::SetCursorScreenPos(imagePos);
     ImGui::InvisibleButton(fmt::format("{}_mouseArea", m_name).c_str(), imViewportSize,
                            ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle);
@@ -202,11 +202,12 @@ void ImguiRenderPanel::onWindowResized(const VkExtent2D& rVkWindowSize, VkFormat
                                                     : VkImageCreateFlags{},
     });
     m_pRenderOutputView = m_pRenderOutput->createView(vkViewFormat);
-    m_vkRenderOutputSet = VkUniquePtr<VkDescriptorSet>(
-        ImGui_ImplVulkan_AddTexture(m_pRenderOutputSampler.get(), m_pRenderOutputView->getVkImageView(),
-                                    RenderOutputFinalLayout),
 
-        &ImGui_ImplVulkan_RemoveTexture);
+    // The descriptor set is allocated from the descriptor pool of the ImGui Vulkan backend, and is never released here:
+    // ImguiPipeline recreates the backend, and its pool, before every resize, and destroying the previous pool frees
+    // all the sets allocated from it.
+    m_vkRenderOutputSet = ImGui_ImplVulkan_AddTexture(m_pRenderOutputSampler.get(),
+                                                      m_pRenderOutputView->getVkImageView(), RenderOutputFinalLayout);
 }
 
 auto im3e::createImguiRenderPanel(std::string_view name, std::unique_ptr<IFramePipeline> pFramePipeline,
