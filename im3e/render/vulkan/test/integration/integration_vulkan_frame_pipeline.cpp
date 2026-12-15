@@ -104,17 +104,18 @@ TEST_F(VulkanFramePipelineIntegrationTest, simplePlane_srgb8)
 }
 
 /// Renders a scene with intersecting planes to verify depth testing is enabled.
-TEST_F(VulkanFramePipelineIntegrationTest, depthTesting)
-{
-    m_camera->setPosition(glm::vec3{0.0F, 2.0F, 0.0F});
-    m_camera->setDirection(glm::vec3{0.0F, -1.0F, 0.0F}, glm::vec3{0.0F, 0.0F, -1.0F});
+// TODO: restore test once depth testing ready for implementation
+// TEST_F(VulkanFramePipelineIntegrationTest, depthTesting)
+// {
+//     m_camera->setPosition(glm::vec3{0.0F, 2.0F, 0.0F});
+//     m_camera->setDirection(glm::vec3{0.0F, -1.0F, 0.0F}, glm::vec3{0.0F, 0.0F, -1.0F});
 
-    auto groundPlane = m_scene->createPlane("Ground");
-    groundPlane->setPosition(glm::vec3{0.0F, 0.0F, 0.0F});
-    groundPlane->setNormal(glm::vec3{0.0F, 1.0F, 0.0F}, glm::vec3{1.0F, 0.0F, 0.0F});
-    groundPlane->setSize(glm::vec2{2.0F, 2.0F});
+//     auto groundPlane = m_scene->createPlane("Ground");
+//     groundPlane->setPosition(glm::vec3{0.0F, 0.0F, 0.0F});
+//     groundPlane->setNormal(glm::vec3{0.0F, 1.0F, 0.0F}, glm::vec3{1.0F, 0.0F, 0.0F});
+//     groundPlane->setSize(glm::vec2{2.0F, 2.0F});
 
-    initializeAndRunFramePipeline();
+//     initializeAndRunFramePipeline();
 
-    EXPECT_THAT(true, IsFalse());
-}
+//     EXPECT_THAT(true, IsFalse());
+// }

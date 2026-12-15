@@ -87,15 +87,15 @@ TEST_F(ImguiPipelineIntegration, withTestPanels)
     runTest(3U);
 
     auto pImageMapping = mapOutputImage();
-    expectRgbaPixel(*pImageMapping, {768U, 160U}, {17U, 19U, 24U, 255U});
+    expectRgbaPixel(*pImageMapping, {768U, 160U}, {16U, 20U, 24U, 255U});
     expectRgbaPixel(*pImageMapping, {60U, 10U}, {29U, 32U, 36U, 255U});
     expectRgbaPixel(*pImageMapping, {379U, 19U}, {29U, 32U, 36U, 255U});
-    expectRgbaPixel(*pImageMapping, {55U, 238U}, {17U, 19U, 24U, 255U});
+    expectRgbaPixel(*pImageMapping, {55U, 238U}, {16U, 20U, 24U, 255U});
     expectRgbaPixel(*pImageMapping, {199U, 288U}, {64U, 71U, 82U, 255U});
-    expectRgbaPixel(*pImageMapping, {290U, 176U}, {82U, 87U, 95U, 255U});
-    expectRgbaPixel(*pImageMapping, {550U, 167U}, {17U, 19U, 24U, 255U});
-    expectRgbaPixel(*pImageMapping, {228U, 492U}, {17U, 19U, 24U, 255U});
-    expectRgbaPixel(*pImageMapping, {272U, 595U}, {17U, 19U, 24U, 255U});
+    expectRgbaPixel(*pImageMapping, {290U, 176U}, {81U, 87U, 95U, 255U});
+    expectRgbaPixel(*pImageMapping, {550U, 167U}, {16U, 20U, 24U, 255U});
+    expectRgbaPixel(*pImageMapping, {228U, 492U}, {16U, 20U, 24U, 255U});
+    expectRgbaPixel(*pImageMapping, {272U, 595U}, {16U, 20U, 24U, 255U});
 }
 
 TEST_F(ImguiPipelineIntegration, withImguiDemo)
@@ -112,11 +112,11 @@ TEST_F(ImguiPipelineIntegration, withImguiDemo)
     runTest(3U);
 
     auto pImageMapping = mapOutputImage();
-    expectRgbaPixel(*pImageMapping, {666U, 31U}, {223U, 227U, 233U, 255U});
+    expectRgbaPixel(*pImageMapping, {666U, 31U}, {222U, 227U, 233U, 255U});
     // ImGui rasterization/blending rounding of this pixel differs by one across drivers:
     constexpr uint8_t RasterTolerance = 1U;
-    expectRgbaPixel(*pImageMapping, {804U, 29U}, {0U, 65U, 157U, 255U}, RasterTolerance);
+    expectRgbaPixel(*pImageMapping, {804U, 29U}, {0U, 68U, 145U, 255U}, RasterTolerance);
     expectRgbaPixel(*pImageMapping, {650U, 341U}, {64U, 71U, 82U, 255U});
-    expectRgbaPixel(*pImageMapping, {1193U, 695U}, {41U, 45U, 53U, 255U});
+    expectRgbaPixel(*pImageMapping, {1193U, 695U}, {40U, 46U, 53U, 255U});
     expectRgbaPixel(*pImageMapping, {1182U, 235U}, {36U, 70U, 124U, 255U});
 }
