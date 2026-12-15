@@ -29,6 +29,12 @@ public:
     }
 
     virtual auto getName() const -> std::string = 0;
+
+    /// @brief Determine whether the panel should be rendered with padding inside.
+    /// @details The GUI system creates panels with padding inside by default. However, some panels may want to render
+    /// inside the entire usable area without padding (e.g. render panel). The function allows the panel to request no
+    /// padding to the GUI system.
+    /// @return True if the panel wants padding, false otherwise.
     virtual auto hasPadding() const -> bool { return true; }
 };
 

@@ -376,7 +376,7 @@ class ImguiColorPropertyControl : public ImguiBasePropertyControl
 public:
     ImguiColorPropertyControl(const std::shared_ptr<IPropertyAccessor>& property)
       : ImguiBasePropertyControl(property)
-      , m_srgbValue(color::convertLinearToSrgb(any_cast<Color>(property->getAnyValue())))
+      , m_srgbValue(color::convertLinearToSrgb(std::any_cast<Color>(property->getAnyValue())))
     {
     }
 

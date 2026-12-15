@@ -149,7 +149,7 @@ auto createDarkScheme(const ImguiThemeConfig& config) -> ColorScheme
     };
 }
 
-auto withAlpha(Color color, float alpha) -> Color
+auto createColorWithAlpha(Color color, float alpha) -> Color
 {
     color.a = alpha;
     return color;
@@ -189,7 +189,7 @@ auto im3e::createImguiColors(const ImguiThemeConfig& config) -> std::array<ImVec
     };
 
     set(ImGuiCol_Text, scheme.onSurface);
-    set(ImGuiCol_TextDisabled, withAlpha(scheme.onSurfaceVariant, 0.6F));
+    set(ImGuiCol_TextDisabled, createColorWithAlpha(scheme.onSurfaceVariant, 0.6F));
 
     set(ImGuiCol_WindowBg, scheme.surface);
     set(ImGuiCol_ChildBg, transparent);
@@ -206,7 +206,7 @@ auto im3e::createImguiColors(const ImguiThemeConfig& config) -> std::array<ImVec
     // The title bar of the focused window takes the primary color, to stand out from other windows and the menu bar:
     set(ImGuiCol_TitleBg, scheme.surfaceContainerLow);
     set(ImGuiCol_TitleBgActive, scheme.primaryContainer);
-    set(ImGuiCol_TitleBgCollapsed, withAlpha(scheme.surface, 0.5F));
+    set(ImGuiCol_TitleBgCollapsed, createColorWithAlpha(scheme.surface, 0.5F));
 
     set(ImGuiCol_ScrollbarBg, transparent);
     set(ImGuiCol_ScrollbarGrab, scheme.outlineVariant);
@@ -229,7 +229,7 @@ auto im3e::createImguiColors(const ImguiThemeConfig& config) -> std::array<ImVec
     set(ImGuiCol_SeparatorHovered, scheme.primary);
     set(ImGuiCol_SeparatorActive, scheme.primaryHighlight);
 
-    set(ImGuiCol_ResizeGrip, withAlpha(scheme.outlineVariant, 0.5F));
+    set(ImGuiCol_ResizeGrip, createColorWithAlpha(scheme.outlineVariant, 0.5F));
     set(ImGuiCol_ResizeGripHovered, scheme.primary);
     set(ImGuiCol_ResizeGripActive, scheme.primaryHighlight);
 
@@ -242,7 +242,7 @@ auto im3e::createImguiColors(const ImguiThemeConfig& config) -> std::array<ImVec
     set(ImGuiCol_TabDimmedSelected, scheme.surface);
     set(ImGuiCol_TabDimmedSelectedOverline, scheme.outline);
 
-    set(ImGuiCol_DockingPreview, withAlpha(scheme.primary, 0.7F));
+    set(ImGuiCol_DockingPreview, createColorWithAlpha(scheme.primary, 0.7F));
     set(ImGuiCol_DockingEmptyBg, scheme.surfaceContainerLowest);
 
     set(ImGuiCol_PlotLines, scheme.primary);
@@ -254,15 +254,15 @@ auto im3e::createImguiColors(const ImguiThemeConfig& config) -> std::array<ImVec
     set(ImGuiCol_TableBorderStrong, scheme.outlineVariant);
     set(ImGuiCol_TableBorderLight, scheme.surfaceContainerHighest);
     set(ImGuiCol_TableRowBg, transparent);
-    set(ImGuiCol_TableRowBgAlt, withAlpha(scheme.onSurface, 0.03F));
+    set(ImGuiCol_TableRowBgAlt, createColorWithAlpha(scheme.onSurface, 0.03F));
 
     set(ImGuiCol_TextLink, scheme.primary);
-    set(ImGuiCol_TextSelectedBg, withAlpha(scheme.primary, 0.35F));
+    set(ImGuiCol_TextSelectedBg, createColorWithAlpha(scheme.primary, 0.35F));
     set(ImGuiCol_DragDropTarget, scheme.secondary);
     set(ImGuiCol_NavCursor, scheme.primary);
-    set(ImGuiCol_NavWindowingHighlight, withAlpha(scheme.onSurface, 0.7F));
-    set(ImGuiCol_NavWindowingDimBg, withAlpha(scheme.scrim, 0.2F));
-    set(ImGuiCol_ModalWindowDimBg, withAlpha(scheme.scrim, 0.35F));
+    set(ImGuiCol_NavWindowingHighlight, createColorWithAlpha(scheme.onSurface, 0.7F));
+    set(ImGuiCol_NavWindowingDimBg, createColorWithAlpha(scheme.scrim, 0.2F));
+    set(ImGuiCol_ModalWindowDimBg, createColorWithAlpha(scheme.scrim, 0.35F));
 
     return colors;
 }
