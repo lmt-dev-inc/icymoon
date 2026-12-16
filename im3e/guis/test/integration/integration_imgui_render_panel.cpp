@@ -7,7 +7,7 @@
 
 #include <im3e/test_utils/pipeline_integration_test.h>
 
-#include <array>
+#include <glm/glm.hpp>
 
 using namespace im3e;
 
@@ -49,7 +49,7 @@ TEST_F(ImguiRenderPanelIntegration, toSRgb)
 {
     // Linear values of sRGB {36, 73, 123} / 255:
     constexpr VkClearColorValue ClearColor{.float32 = {0.0176419541F, 0.0666259378F, 0.198069319F, 1.0F}};
-    constexpr std::array<uint8_t, 4U> ExpectedColor{36U, 73U, 123U, 255U};
+    constexpr glm::u8vec4 ExpectedColor{36U, 73U, 123U, 255U};
 
     addRenderPanel(ClearColor);
     runPanelTest(VK_FORMAT_R8G8B8A8_SRGB);
@@ -61,7 +61,7 @@ TEST_F(ImguiRenderPanelIntegration, toSRgb)
 TEST_F(ImguiRenderPanelIntegration, toRgb)
 {
     constexpr VkClearColorValue ClearColor{.float32 = {128.0F / 255.0F, 128.0F / 255.0F, 128.0F / 255.0F, 1.0F}};
-    constexpr std::array<uint8_t, 4U> ExpectedColor{128U, 128U, 128U, 255U};
+    constexpr glm::u8vec4 ExpectedColor{128U, 128U, 128U, 255U};
 
     addRenderPanel(ClearColor);
     runPanelTest(VK_FORMAT_R8G8B8A8_UNORM);

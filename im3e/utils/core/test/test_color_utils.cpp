@@ -1,5 +1,6 @@
 #include <im3e/utils/core/color_utils.h>
 
+#include <im3e/test_utils/glm.h>
 #include <im3e/test_utils/test_utils.h>
 
 #include <glm/vec4.hpp>
@@ -239,4 +240,10 @@ TEST(ColorUtilsTest, convertLinearToSrgb_colorKeepsAlpha)
     EXPECT_THAT(srgb.y, FloatNear(1.0F, Tolerance));
     EXPECT_THAT(srgb.z, FloatEq(0.0F));
     EXPECT_THAT(srgb.w, FloatEq(0.25F));
+}
+
+TEST(ColorUtilsTest, quantizeToU8)
+{
+    EXPECT_THAT(color::quantizeToU8(glm::vec4{1.0F, 0.0F, 0.0F, 1.0F}), Eq(glm::u8vec4{255U, 0U, 0U, 255U}));
+    EXPECT_THAT(color::quantizeToU8(glm::vec4{0.5F, 0.25F, 0.75F, 0.4F}), Eq(glm::u8vec4{128U, 64U, 191U, 102U}));
 }

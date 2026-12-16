@@ -1,5 +1,9 @@
 #include "pipeline_integration_test.h"
 
+#include <im3e/test_utils/glm.h>
+#include <im3e/utils/core/color_utils.h>
+#include <im3e/vulkan/utils.h>
+
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 #include <fmt/std.h>
@@ -8,27 +12,14 @@
 
 using namespace im3e;
 
-namespace {
-
-// Matches a (actual, expected) pair whose values differ by at most tolerance.
-MATCHER_P(IsWithin, tolerance, fmt::format("is within {} of", tolerance))
-{
-    const auto actual = std::get<0>(arg);
-    const auto expected = std::get<1>(arg);
-    const auto absDiff = (actual > expected) ? actual - expected : expected - actual;
-    return absDiff <= tolerance;
-}
-
-}  // namespace
-
 void PipelineIntegrationTest::TearDown()
 {
     if (Test::HasFailure())
     {
         const auto outputFilePath = generateTestOutputFilePath(getSuiteName(), getName(), "png");
-        if (m_pHostVisibleOutputImage)
+        if (m_hostVisibleOutputImage)
         {
-            auto pImageMapping = m_pHostVisibleOutputImage->mapReadOnly();
+            auto pImageMapping = m_hostVisibleOutputImage->mapReadOnly();
             pImageMapping->save(outputFilePath);
         }
         ADD_FAILURE() << fmt::format(R"(Saved pipeline output to : "{}")", outputFilePath);
@@ -39,45 +30,64 @@ void PipelineIntegrationTest::TearDown()
 
 auto PipelineIntegrationTest::mapOutputImage() const -> std::unique_ptr<const IHostVisibleImage::IMapping>
 {
-    return m_pHostVisibleOutputImage->mapReadOnly();
+    return m_hostVisibleOutputImage->mapReadOnly();
 }
 
-void PipelineIntegrationTest::expectRgbaPixel(const IHostVisibleImage::IMapping& rMapping,
-                                              const std::array<uint32_t, 2U>& rPos,
-                                              const std::array<uint8_t, 4U>& rExpected, uint8_t tolerance)
+void PipelineIntegrationTest::expectRgbaPixel(const IHostVisibleImage::IMapping& mapping,
+                                              const std::array<uint32_t, 2U>& pos, const glm::u8vec4& expected,
+                                              uint8_t tolerance)
 {
-    const auto& rRgbaPixel = *reinterpret_cast<const std::array<uint8_t, 4U>*>(rMapping.getPixel(rPos[0], rPos[1]));
-    EXPECT_THAT(rRgbaPixel, Pointwise(IsWithin(tolerance), rExpected))
-        << fmt::format("Pixel at [{}; {}]", rPos[0], rPos[1]);
+    const auto& rgbaPixel = *reinterpret_cast<const glm::u8vec4*>(mapping.getPixel(pos[0], pos[1]));
+    EXPECT_THAT(rgbaPixel, Near(expected, tolerance)) << fmt::format("Pixel at [{}; {}]", pos[0], pos[1]);
 }
 
-void PipelineIntegrationTest::expectRgbaPixelRegion(const IHostVisibleImage::IMapping& rMapping,
-                                                    const std::array<uint32_t, 2U>& rMinPos,
-                                                    const std::array<uint32_t, 2U>& rMaxPos,
-                                                    const std::array<uint8_t, 4U>& rExpected, uint8_t tolerance)
+void PipelineIntegrationTest::expectRgbaPixel(const IHostVisibleImage::IMapping& mapping,
+                                              const std::array<uint32_t, 2U>& pos, const Color& expected,
+                                              uint8_t tolerance)
 {
-    for (uint32_t y = rMinPos[1]; y < rMaxPos[1]; y++)
+    const auto vec4Expected = isSrgb(m_config.vkOutputFormat) ? color::convertLinearToSrgb(expected)
+                                                              : expected.toVec4();
+    return expectRgbaPixel(mapping, pos, color::quantizeToU8(vec4Expected), tolerance);
+}
+
+void PipelineIntegrationTest::expectRgbaPixelRegion(const IHostVisibleImage::IMapping& mapping,
+                                                    const std::array<uint32_t, 2U>& minPos,
+                                                    const std::array<uint32_t, 2U>& maxPos, const glm::u8vec4& expected,
+                                                    uint8_t tolerance)
+{
+    for (uint32_t y = minPos[1]; y < maxPos[1]; y++)
     {
-        auto* pIt = reinterpret_cast<const std::array<uint8_t, 4U>*>(rMapping.getPixel(rMinPos[0], y));
-        for (uint32_t x = rMinPos[0]; x < rMaxPos[0]; x++)
+        auto* itPixels = reinterpret_cast<const glm::u8vec4*>(mapping.getPixel(minPos[0], y));
+        for (uint32_t x = minPos[0]; x < maxPos[0]; x++)
         {
-            // This function can be used with large regions. If we were to use EXPECT_THAT here, a failing test could
-            // take a very long time to run. Instead, we use ASSERT_THAT so that only the first failure is reported:
-            ASSERT_THAT(*pIt, Pointwise(IsWithin(tolerance), rExpected)) << fmt::format("Pixel at [{}; {}]", x, y);
-            pIt++;
+            // This function can be used with large regions. If we were to use EXPECT_THAT here, a failing test
+            // could take a very long time to run. Instead, we use ASSERT_THAT so that only the first failure is
+            // reported:
+            ASSERT_THAT(*itPixels, Near(expected, tolerance)) << fmt::format("Pixel at [{}; {}]", x, y);
+            itPixels++;
         }
     }
 }
 
-void PipelineIntegrationTest::initialize(Config config, std::unique_ptr<IFramePipeline> pFramePipeline)
+void PipelineIntegrationTest::expectRgbaPixelRegion(const IHostVisibleImage::IMapping& mapping,
+                                                    const std::array<uint32_t, 2U>& minPos,
+                                                    const std::array<uint32_t, 2U>& maxPos, const Color& expected,
+                                                    uint8_t tolerance)
 {
-    throwIfArgNull(pFramePipeline.get(), "Cannot initialize pipeline integration test without a pipeline");
+    const auto vec4Expected = isSrgb(m_config.vkOutputFormat) ? color::convertLinearToSrgb(expected)
+                                                              : expected.toVec4();
+    return expectRgbaPixelRegion(mapping, minPos, maxPos, color::quantizeToU8(vec4Expected), tolerance);
+}
 
-    std::shared_ptr<IFramePipeline> pSharedPipeline(std::move(pFramePipeline));
+void PipelineIntegrationTest::initialize(Config config, std::unique_ptr<IFramePipeline> framePipeline)
+{
+    throwIfArgNull(framePipeline.get(), "Cannot initialize pipeline integration test without a pipeline");
+
+    std::shared_ptr<IFramePipeline> pSharedPipeline(std::move(framePipeline));
     pSharedPipeline->resize(config.vkOutputExtent, config.frameInFlightCount);
     initialize(std::move(config),
-               [pSharedPipeline, vkViewportSize = config.vkOutputExtent](auto& rCommandBuffer, auto pImage) {
-                   pSharedPipeline->prepareExecution(rCommandBuffer, vkViewportSize, std::move(pImage));
+               [pSharedPipeline, vkViewportSize = config.vkOutputExtent](auto& commandBuffer, auto image) {
+                   pSharedPipeline->prepareExecution(commandBuffer, vkViewportSize, std::move(image));
                });
 }
 
@@ -87,14 +97,14 @@ void PipelineIntegrationTest::initialize(Config config, PipelineFct pipelineFct)
     m_pipelineFct = throwIfArgNull(std::move(pipelineFct),
                                    "Cannot initialize pipeline integration test without a pipeline function");
 
-    auto pImageFactory = getDevice()->getImageFactory();
-    m_pOutputImage = pImageFactory->createImage(ImageConfig{
+    auto imageFactory = getDevice()->getImageFactory();
+    m_outputImage = imageFactory->createImage(ImageConfig{
         .name = "PipelineTestOutputImage",
         .vkExtent = m_config.vkOutputExtent,
         .vkFormat = m_config.vkOutputFormat,
         .vkUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
     });
-    m_pHostVisibleOutputImage = pImageFactory->createHostVisibleImage(ImageConfig{
+    m_hostVisibleOutputImage = imageFactory->createHostVisibleImage(ImageConfig{
         .name = "PipelineTestOutputImage",
         .vkExtent = m_config.vkOutputExtent,
         .vkFormat = m_config.vkOutputFormat,
@@ -104,39 +114,39 @@ void PipelineIntegrationTest::initialize(Config config, PipelineFct pipelineFct)
 
 void PipelineIntegrationTest::runTest(uint32_t iterationCount)
 {
-    auto pCommandQueue = getDevice()->getCommandQueue();
+    auto commandQueue = getDevice()->getCommandQueue();
 
     for (uint32_t iteration = 0U; iteration < iterationCount; iteration++)
     {
-        auto pCommandBuffer = pCommandQueue->startScopedCommand(fmt::format("PipelineTestCommand{}", iteration),
-                                                                CommandExecutionType::Async);
-        m_pipelineFct(*pCommandBuffer, m_pOutputImage);
+        auto commandBuffer = commandQueue->startScopedCommand(fmt::format("PipelineTestCommand{}", iteration),
+                                                              CommandExecutionType::Async);
+        m_pipelineFct(*commandBuffer, m_outputImage);
     }
 
     {
-        auto pCommandBuffer = pCommandQueue->startScopedCommand("PipelineTestBlitToHostVisible",
-                                                                CommandExecutionType::Sync);
+        auto commandBuffer = commandQueue->startScopedCommand("PipelineTestBlitToHostVisible",
+                                                              CommandExecutionType::Sync);
         {
-            auto pBarrierRecorder = pCommandBuffer->startScopedBarrier("prepareHostVisibleOutput");
-            pBarrierRecorder->addImageBarrier(*m_pOutputImage, ImageBarrierConfig{
-                                                                   .vkDstStageMask = VK_PIPELINE_STAGE_2_COPY_BIT,
-                                                                   .vkDstAccessMask = VK_ACCESS_2_TRANSFER_READ_BIT,
-                                                                   .vkLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                                                               });
-            pBarrierRecorder->addImageBarrier(*m_pHostVisibleOutputImage,
-                                              ImageBarrierConfig{
-                                                  .vkDstStageMask = VK_PIPELINE_STAGE_2_COPY_BIT,
-                                                  .vkDstAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT,
-                                                  .vkLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                              });
+            auto barrierRecorder = commandBuffer->startScopedBarrier("prepareHostVisibleOutput");
+            barrierRecorder->addImageBarrier(*m_outputImage, ImageBarrierConfig{
+                                                                 .vkDstStageMask = VK_PIPELINE_STAGE_2_COPY_BIT,
+                                                                 .vkDstAccessMask = VK_ACCESS_2_TRANSFER_READ_BIT,
+                                                                 .vkLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                                             });
+            barrierRecorder->addImageBarrier(*m_hostVisibleOutputImage,
+                                             ImageBarrierConfig{
+                                                 .vkDstStageMask = VK_PIPELINE_STAGE_2_COPY_BIT,
+                                                 .vkDstAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT,
+                                                 .vkLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                                             });
         }
         VkImageCopy vkRegion{
-            .srcSubresource = m_pOutputImage->getVkSubresourceLayers(),
-            .dstSubresource = m_pHostVisibleOutputImage->getVkSubresourceLayers(),
-            .extent = toVkExtent3D(m_pOutputImage->getVkExtent()),
+            .srcSubresource = m_outputImage->getVkSubresourceLayers(),
+            .dstSubresource = m_hostVisibleOutputImage->getVkSubresourceLayers(),
+            .extent = toVkExtent3D(m_outputImage->getVkExtent()),
         };
         getDevice()->getFcts().vkCmdCopyImage(
-            pCommandBuffer->getVkCommandBuffer(), m_pOutputImage->getVkImage(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-            m_pHostVisibleOutputImage->getVkImage(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1U, &vkRegion);
+            commandBuffer->getVkCommandBuffer(), m_outputImage->getVkImage(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+            m_hostVisibleOutputImage->getVkImage(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1U, &vkRegion);
     }
 }

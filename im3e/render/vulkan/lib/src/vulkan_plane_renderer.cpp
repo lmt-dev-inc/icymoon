@@ -13,8 +13,8 @@ namespace {
 
 struct PushConstants
 {
-    glm::mat4 viewProjectionMatrix;
-    glm::mat4 transformMatrix;
+    glm::mat4 modelViewProjectionMatrix;
+    glm::vec4 color;
 };
 
 class VulkanPlaneRenderer : public IVulkanPlaneRenderer
@@ -44,11 +44,12 @@ public:
         const auto& pushConstantsReflection = reflection.pushConstants.value();
         const auto vkShaderStages = convertToVkShaderStageFlags(pushConstantsReflection.shaderStages);
 
-        PushConstants pushConstants{.viewProjectionMatrix = context.viewProjectionMatrix};
+        PushConstants pushConstants{};
 
         for (auto& plane : planes)
         {
-            pushConstants.transformMatrix = plane->getTransformMatrix();
+            pushConstants.modelViewProjectionMatrix = context.viewProjectionMatrix * plane->getTransformMatrix();
+            pushConstants.color = plane->getColor().toVec4();
 
             fcts.vkCmdPushConstants(vkCommandBuffer, m_vkPipelineLayout.get(), vkShaderStages,
                                     pushConstantsReflection.offset, pushConstantsReflection.size, &pushConstants);

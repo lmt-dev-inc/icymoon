@@ -1,6 +1,7 @@
 #include "vulkan_plane_renderer.h"
 
 #include <im3e/scene/mock_plane.h>
+#include <im3e/test_utils/glm.h>
 #include <im3e/test_utils/test_utils.h>
 #include <im3e/test_utils/vk.h>
 #include <im3e/vulkan/mock_command_buffer.h>
@@ -71,28 +72,32 @@ TEST_F(VulkanPlaneRendererTest, prepareExecution)
 
     const IVulkanPlaneRenderer::Context context{.viewProjectionMatrix = glm::mat4(2.0F)};
     const std::vector<glm::mat4> transformMatrices{glm::mat4(3.0F), glm::mat4(4.0F)};
+    const std::vector<Color> colors{Color{.r = 1.0F}, Color{.g = 1.0F}};
 
     std::vector<std::shared_ptr<IPlane>> planes;
-    for (const auto& transformMatrix : transformMatrices)
+    for (size_t i = 0U; i < transformMatrices.size(); i++)
     {
         auto mockPlane = std::make_shared<NiceMock<MockPlane>>();
-        ON_CALL(*mockPlane, getTransformMatrix()).WillByDefault(Return(transformMatrix));
+        ON_CALL(*mockPlane, getTransformMatrix()).WillByDefault(Return(transformMatrices[i]));
+        ON_CALL(*mockPlane, getColor()).WillByDefault(Return(colors[i]));
         planes.push_back(std::move(mockPlane));
     }
 
     {
         InSequence s;
         EXPECT_CALL(m_mockFcts, vkCmdBindPipeline(vkCommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, vkPipeline));
-        for (const auto& transformMatrix : transformMatrices)
+        for (size_t i = 0U; i < transformMatrices.size(); i++)
         {
             EXPECT_CALL(m_mockFcts, vkCmdPushConstants(
                                         vkCommandBuffer, vkPipelineLayout,
                                         VkShaderStageFlags{VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT},
-                                        0U, uint32_t{2U * sizeof(glm::mat4)}, NotNull()))
-                .WillOnce(Invoke([&](Unused, Unused, Unused, Unused, Unused, const void* pValues) {
-                    const auto* matrices = static_cast<const glm::mat4*>(pValues);
-                    EXPECT_THAT(matrices[0], Eq(context.viewProjectionMatrix));
-                    EXPECT_THAT(matrices[1], Eq(transformMatrix));
+                                        0U, uint32_t{sizeof(glm::mat4) + sizeof(glm::vec4)}, NotNull()))
+                .WillOnce(Invoke([i, &transformMatrices, &colors, &context](Unused, Unused, Unused, Unused, Unused,
+                                                                            const void* pValues) {
+                    const auto* mvpMatrix = static_cast<const glm::mat4*>(pValues);
+                    const auto* color = reinterpret_cast<const glm::vec4*>(mvpMatrix + 1U);
+                    EXPECT_THAT(*mvpMatrix, FloatEq(context.viewProjectionMatrix * transformMatrices[i]));
+                    EXPECT_THAT(*color, FloatEq(colors[i].toVec4()));
                 }));
             EXPECT_CALL(m_mockFcts, vkCmdDraw(vkCommandBuffer, 4U, 1U, 0U, 0U));
         }

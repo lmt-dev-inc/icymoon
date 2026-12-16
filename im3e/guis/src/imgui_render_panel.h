@@ -29,7 +29,7 @@ private:
     std::shared_ptr<IImage> m_pRenderOutput;
     std::shared_ptr<IImageView> m_pRenderOutputView;
     VkUniquePtr<VkSampler> m_pRenderOutputSampler;
-    VkUniquePtr<VkDescriptorSet> m_vkRenderOutputSet;
+    VkDescriptorSet m_vkRenderOutputSet{};
 
     std::shared_ptr<IGuiEventListener> m_pEventListener;
 };
