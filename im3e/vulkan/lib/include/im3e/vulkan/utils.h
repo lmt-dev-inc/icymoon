@@ -90,6 +90,9 @@ auto getFormatProperties(VkFormat vkFormat) -> FormatProperties;
 /// `VK_FORMAT_R8G8B8A8_SRGB`, and `vkFormat` itself for any other format.
 auto getUnormFormat(VkFormat vkFormat) -> VkFormat;
 
+auto isUnorm(VkFormat vkFormat) -> bool;
+auto isSrgb(VkFormat vkFormat) -> bool;
+
 inline auto toVkExtent3D(const VkExtent2D& rVkExtent2d)
 {
     return VkExtent3D{

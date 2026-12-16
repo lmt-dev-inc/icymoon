@@ -4,6 +4,8 @@
 
 #include <glm/vec4.hpp>
 
+#include <algorithm>
+
 // Color conversions and measures, for colors with linear sRGB components (Color).
 namespace im3e::color {
 
@@ -85,5 +87,11 @@ auto convertSrgbToLinear(const glm::vec4& srgb) -> Color;
 /// @param linear Linear color.
 /// @return Red, green, blue and alpha in x, y, z and w. Red, green and blue are sRGB-encoded, alpha is unchanged.
 auto convertLinearToSrgb(const Color& linear) -> glm::vec4;
+
+constexpr auto quantizeToU8(const glm::vec4& input) -> glm::u8vec4
+{
+    auto toU8 = [](float value) { return static_cast<uint8_t>(std::clamp(value, 0.0F, 1.0F) * 255.0F + 0.5F); };
+    return {toU8(input.x), toU8(input.y), toU8(input.z), toU8(input.w)};
+}
 
 }  // namespace im3e::color

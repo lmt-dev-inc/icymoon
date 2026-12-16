@@ -4,8 +4,8 @@
 #include <im3e/scene/scene.h>
 #include <im3e/test_utils/pipeline_integration_test.h>
 
-#include <array>
-#include <cstdint>
+#include <glm/glm.hpp>
+
 #include <memory>
 
 using namespace im3e;
@@ -63,8 +63,8 @@ TEST_F(VulkanFramePipelineIntegrationTest, simplePlane_rgb8)
 
     runTest();
 
-    constexpr auto PlaneColor = std::to_array<uint8_t>({41U, 70U, 91U, 255U});
-    constexpr auto BackgroundColor = std::to_array<uint8_t>({0U, 0U, 0U, 0U});
+    constexpr glm::u8vec4 PlaneColor{41U, 70U, 91U, 255U};
+    constexpr glm::u8vec4 BackgroundColor{0U, 0U, 0U, 0U};
     constexpr auto Tolerance = 1U;  // we add a tolerance because of rounding of the triangle color (1.0, 0.5, 0.0)
 
     auto imageMapping = mapOutputImage();
@@ -91,8 +91,8 @@ TEST_F(VulkanFramePipelineIntegrationTest, simplePlane_srgb8)
 
     initializeAndRunFramePipeline();
 
-    constexpr auto PlaneColor = std::to_array<uint8_t>({112U, 143U, 161U, 255U});
-    constexpr auto BackgroundColor = std::to_array<uint8_t>({0U, 0U, 0U, 0U});
+    constexpr glm::u8vec4 PlaneColor{112U, 143U, 161U, 255U};
+    constexpr glm::u8vec4 BackgroundColor{0U, 0U, 0U, 0U};
     constexpr auto Tolerance = 1U;  // we add a tolerance because of rounding of the triangle color (1.0, 0.5, 0.0)
 
     auto imageMapping = mapOutputImage();

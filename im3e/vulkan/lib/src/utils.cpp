@@ -2,6 +2,8 @@
 
 #include <fmt/format.h>
 
+#include <array>
+
 using namespace im3e;
 
 auto im3e::getFormatProperties(VkFormat vkFormat) -> FormatProperties
@@ -42,21 +44,41 @@ auto im3e::getUnormFormat(VkFormat vkFormat) -> VkFormat
 {
     switch (vkFormat)
     {
-        case VK_FORMAT_R8_SRGB:
-            return VK_FORMAT_R8_UNORM;
-        case VK_FORMAT_R8G8_SRGB:
-            return VK_FORMAT_R8G8_UNORM;
-        case VK_FORMAT_R8G8B8_SRGB:
-            return VK_FORMAT_R8G8B8_UNORM;
-        case VK_FORMAT_B8G8R8_SRGB:
-            return VK_FORMAT_B8G8R8_UNORM;
-        case VK_FORMAT_R8G8B8A8_SRGB:
-            return VK_FORMAT_R8G8B8A8_UNORM;
-        case VK_FORMAT_B8G8R8A8_SRGB:
-            return VK_FORMAT_B8G8R8A8_UNORM;
-        case VK_FORMAT_A8B8G8R8_SRGB_PACK32:
-            return VK_FORMAT_A8B8G8R8_UNORM_PACK32;
-        default:
-            return vkFormat;
+        case VK_FORMAT_R8_SRGB: return VK_FORMAT_R8_UNORM;
+        case VK_FORMAT_R8G8_SRGB: return VK_FORMAT_R8G8_UNORM;
+        case VK_FORMAT_R8G8B8_SRGB: return VK_FORMAT_R8G8B8_UNORM;
+        case VK_FORMAT_B8G8R8_SRGB: return VK_FORMAT_B8G8R8_UNORM;
+        case VK_FORMAT_R8G8B8A8_SRGB: return VK_FORMAT_R8G8B8A8_UNORM;
+        case VK_FORMAT_B8G8R8A8_SRGB: return VK_FORMAT_B8G8R8A8_UNORM;
+        case VK_FORMAT_A8B8G8R8_SRGB_PACK32: return VK_FORMAT_A8B8G8R8_UNORM_PACK32;
+        default: return vkFormat;
     }
+}
+
+auto im3e::isUnorm(VkFormat vkFormat) -> bool
+{
+    constexpr auto UnormFormats = std::to_array<VkFormat>({
+        VK_FORMAT_R8_UNORM,
+        VK_FORMAT_R8G8_UNORM,
+        VK_FORMAT_R8G8B8_UNORM,
+        VK_FORMAT_B8G8R8_UNORM,
+        VK_FORMAT_R8G8B8A8_UNORM,
+        VK_FORMAT_B8G8R8A8_UNORM,
+        VK_FORMAT_A8B8G8R8_UNORM_PACK32,
+    });
+    return std::ranges::find(UnormFormats, vkFormat) != UnormFormats.end();
+}
+
+auto im3e::isSrgb(VkFormat vkFormat) -> bool
+{
+    constexpr auto SrgbFormats = std::to_array<VkFormat>({
+        VK_FORMAT_R8_SRGB,
+        VK_FORMAT_R8G8_SRGB,
+        VK_FORMAT_R8G8B8_SRGB,
+        VK_FORMAT_B8G8R8_SRGB,
+        VK_FORMAT_R8G8B8A8_SRGB,
+        VK_FORMAT_B8G8R8A8_SRGB,
+        VK_FORMAT_A8B8G8R8_SRGB_PACK32,
+    });
+    return std::ranges::find(SrgbFormats, vkFormat) != SrgbFormats.end();
 }

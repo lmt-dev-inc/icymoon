@@ -10,8 +10,6 @@
 
 #include <glm/glm.hpp>
 
-#include <array>
-#include <cstdint>
 #include <memory>
 
 using namespace im3e;
@@ -152,23 +150,22 @@ TEST_F(VulkanPlaneRendererIntegrationTest, prepareExecution_colorPerPlane)
     m_camera->setPosition(glm::vec3{0.0F, 1.0F, 0.0F});
     m_camera->setDirection(glm::vec3{0.0F, -1.0F, 0.0F}, glm::vec3{0.0F, 0.0F, -1.0F});
 
+    constexpr auto LeftColor = Color::Red;
+    constexpr auto RightColor = Color{.r = 0.2F, .g = 0.4F, .b = 0.6F};
+
     auto leftPlane = m_scene->createPlane("Left");
     leftPlane->setPosition(glm::vec3{-2.5F, 0.0F, 0.0F});
     leftPlane->setSize(glm::vec2{5.0F, 10.0F});
-    leftPlane->setColor(Color::Red);
+    leftPlane->setColor(LeftColor);
 
     auto rightPlane = m_scene->createPlane("Right");
     rightPlane->setPosition(glm::vec3{2.5F, 0.0F, 0.0F});
     rightPlane->setSize(glm::vec2{5.0F, 10.0F});
-    rightPlane->setColor(Color{.r = 0.2F, .g = 0.4F, .b = 0.6F});
+    rightPlane->setColor(RightColor);
 
     initializeAndRunRenderer();
 
-    constexpr auto LeftColor = std::to_array<uint8_t>({255U, 0U, 0U, 255U});
-    constexpr auto RightColor = std::to_array<uint8_t>({51U, 102U, 153U, 255U});
-    constexpr auto Tolerance = 1U;  // Rounding of the colors to 8 bits
-
     auto imageMapping = mapOutputImage();
-    expectRgbaPixelRegion(*imageMapping, {0U, 0U}, {390U, 600U}, LeftColor, Tolerance);
-    expectRgbaPixelRegion(*imageMapping, {410U, 0U}, {800U, 600U}, RightColor, Tolerance);
+    expectRgbaPixelRegion(*imageMapping, {0U, 0U}, {390U, 600U}, LeftColor);
+    expectRgbaPixelRegion(*imageMapping, {410U, 0U}, {800U, 600U}, RightColor);
 }

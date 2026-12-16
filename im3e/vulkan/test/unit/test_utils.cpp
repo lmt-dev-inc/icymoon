@@ -151,6 +151,42 @@ TEST(VkUtilsTest, getUnormFormat_otherFormatsUnchanged)
     EXPECT_THAT(getUnormFormat(VK_FORMAT_UNDEFINED), Eq(VK_FORMAT_UNDEFINED));
 }
 
+TEST(VkUtilsTest, isUnorm)
+{
+    EXPECT_THAT(isUnorm(VK_FORMAT_R8_UNORM), IsTrue());
+    EXPECT_THAT(isUnorm(VK_FORMAT_R8G8_UNORM), IsTrue());
+    EXPECT_THAT(isUnorm(VK_FORMAT_R8G8B8_UNORM), IsTrue());
+    EXPECT_THAT(isUnorm(VK_FORMAT_B8G8R8_UNORM), IsTrue());
+    EXPECT_THAT(isUnorm(VK_FORMAT_R8G8B8A8_UNORM), IsTrue());
+    EXPECT_THAT(isUnorm(VK_FORMAT_B8G8R8A8_UNORM), IsTrue());
+    EXPECT_THAT(isUnorm(VK_FORMAT_A8B8G8R8_UNORM_PACK32), IsTrue());
+    EXPECT_THAT(isUnorm(VK_FORMAT_R8_SRGB), IsFalse());
+    EXPECT_THAT(isUnorm(VK_FORMAT_R8G8_SRGB), IsFalse());
+    EXPECT_THAT(isUnorm(VK_FORMAT_R8G8B8_SRGB), IsFalse());
+    EXPECT_THAT(isUnorm(VK_FORMAT_B8G8R8_SRGB), IsFalse());
+    EXPECT_THAT(isUnorm(VK_FORMAT_R8G8B8A8_SRGB), IsFalse());
+    EXPECT_THAT(isUnorm(VK_FORMAT_B8G8R8A8_SRGB), IsFalse());
+    EXPECT_THAT(isUnorm(VK_FORMAT_A8B8G8R8_SRGB_PACK32), IsFalse());
+}
+
+TEST(VkUtilsTest, isSrgb)
+{
+    EXPECT_THAT(isSrgb(VK_FORMAT_R8_UNORM), IsFalse());
+    EXPECT_THAT(isSrgb(VK_FORMAT_R8G8_UNORM), IsFalse());
+    EXPECT_THAT(isSrgb(VK_FORMAT_R8G8B8_UNORM), IsFalse());
+    EXPECT_THAT(isSrgb(VK_FORMAT_B8G8R8_UNORM), IsFalse());
+    EXPECT_THAT(isSrgb(VK_FORMAT_R8G8B8A8_UNORM), IsFalse());
+    EXPECT_THAT(isSrgb(VK_FORMAT_B8G8R8A8_UNORM), IsFalse());
+    EXPECT_THAT(isSrgb(VK_FORMAT_A8B8G8R8_UNORM_PACK32), IsFalse());
+    EXPECT_THAT(isSrgb(VK_FORMAT_R8_SRGB), IsTrue());
+    EXPECT_THAT(isSrgb(VK_FORMAT_R8G8_SRGB), IsTrue());
+    EXPECT_THAT(isSrgb(VK_FORMAT_R8G8B8_SRGB), IsTrue());
+    EXPECT_THAT(isSrgb(VK_FORMAT_B8G8R8_SRGB), IsTrue());
+    EXPECT_THAT(isSrgb(VK_FORMAT_R8G8B8A8_SRGB), IsTrue());
+    EXPECT_THAT(isSrgb(VK_FORMAT_B8G8R8A8_SRGB), IsTrue());
+    EXPECT_THAT(isSrgb(VK_FORMAT_A8B8G8R8_SRGB_PACK32), IsTrue());
+}
+
 TEST(VkUtilsTest, toVkExtent3D)
 {
     VkExtent2D vkExtent2d{.width = 800U, .height = 600U};

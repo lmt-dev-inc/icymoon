@@ -23,6 +23,28 @@ void PrintTo(const glm::mat4& mat, std::ostream* stream);
 
 namespace im3e {
 
+inline auto Eq(const glm::u8vec4& vec)
+{
+    return testing::AllOf(
+        testing::Field(&glm::u8vec4::x, testing::Eq(vec.x)), testing::Field(&glm::u8vec4::y, testing::Eq(vec.y)),
+        testing::Field(&glm::u8vec4::z, testing::Eq(vec.z)), testing::Field(&glm::u8vec4::w, testing::Eq(vec.w)));
+}
+
+inline auto Near(uint8_t value, uint8_t maxAbsError)
+{
+    const auto min = static_cast<uint8_t>(std::max(int32_t{value} - int32_t{maxAbsError}, 0));
+    const auto max = static_cast<uint8_t>(std::min(int32_t{value} + int32_t{maxAbsError}, 255));
+    return testing::AllOf(testing::Ge(min), testing::Le(max));
+}
+
+inline auto Near(const glm::u8vec4& vec, uint8_t maxAbsError)
+{
+    return testing::AllOf(testing::Field(&glm::u8vec4::x, Near(vec.x, maxAbsError)),
+                          testing::Field(&glm::u8vec4::y, Near(vec.y, maxAbsError)),
+                          testing::Field(&glm::u8vec4::z, Near(vec.z, maxAbsError)),
+                          testing::Field(&glm::u8vec4::w, Near(vec.w, maxAbsError)));
+}
+
 inline auto FloatEq(const glm::vec2& vec)
 {
     return testing::AllOf(testing::Field(&glm::vec2::x, testing::FloatEq(vec.x)),
@@ -38,10 +60,9 @@ inline auto FloatEq(const glm::vec3& vec)
 
 inline auto FloatEq(const glm::vec4& vec)
 {
-    return testing::AllOf(testing::Field(&glm::vec4::x, testing::FloatEq(vec.x)),
-                          testing::Field(&glm::vec4::y, testing::FloatEq(vec.y)),
-                          testing::Field(&glm::vec4::z, testing::FloatEq(vec.z)),
-                          testing::Field(&glm::vec4::w, testing::FloatEq(vec.w)));
+    return testing::AllOf(
+        testing::Field(&glm::vec4::x, testing::FloatEq(vec.x)), testing::Field(&glm::vec4::y, testing::FloatEq(vec.y)),
+        testing::Field(&glm::vec4::z, testing::FloatEq(vec.z)), testing::Field(&glm::vec4::w, testing::FloatEq(vec.w)));
 }
 
 inline auto FloatEq(const glm::quat& quat)

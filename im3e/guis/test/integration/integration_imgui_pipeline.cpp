@@ -6,8 +6,7 @@
 #include <im3e/utils/imgui_utils.h>
 
 #include <fmt/format.h>
-
-#include <array>
+#include <glm/glm.hpp>
 
 using namespace im3e;
 
@@ -62,11 +61,11 @@ TEST_F(ImguiPipelineIntegration, emptyWorkspace)
     runTest(3U);
 
     auto pImageMapping = mapOutputImage();
-    expectRgbaPixel(*pImageMapping, {137U, 158U}, {0U, 0U, 0U, 0U});
-    expectRgbaPixel(*pImageMapping, {376U, 253U}, {0U, 0U, 0U, 0U});
-    expectRgbaPixel(*pImageMapping, {766U, 19U}, {29U, 32U, 36U, 255U});
-    expectRgbaPixel(*pImageMapping, {745U, 20U}, {29U, 32U, 36U, 255U});
-    expectRgbaPixel(*pImageMapping, {589, 5U}, {29U, 32U, 36U, 255U});
+    expectRgbaPixel(*pImageMapping, {137U, 158U}, glm::u8vec4{0U, 0U, 0U, 0U});
+    expectRgbaPixel(*pImageMapping, {376U, 253U}, glm::u8vec4{0U, 0U, 0U, 0U});
+    expectRgbaPixel(*pImageMapping, {766U, 19U}, glm::u8vec4{29U, 32U, 36U, 255U});
+    expectRgbaPixel(*pImageMapping, {745U, 20U}, glm::u8vec4{29U, 32U, 36U, 255U});
+    expectRgbaPixel(*pImageMapping, {589, 5U}, glm::u8vec4{29U, 32U, 36U, 255U});
 }
 
 TEST_F(ImguiPipelineIntegration, withTestPanels)
@@ -87,15 +86,15 @@ TEST_F(ImguiPipelineIntegration, withTestPanels)
     runTest(3U);
 
     auto pImageMapping = mapOutputImage();
-    expectRgbaPixel(*pImageMapping, {768U, 160U}, {16U, 20U, 24U, 255U});
-    expectRgbaPixel(*pImageMapping, {60U, 10U}, {29U, 32U, 36U, 255U});
-    expectRgbaPixel(*pImageMapping, {379U, 19U}, {29U, 32U, 36U, 255U});
-    expectRgbaPixel(*pImageMapping, {55U, 238U}, {16U, 20U, 24U, 255U});
-    expectRgbaPixel(*pImageMapping, {199U, 288U}, {64U, 71U, 82U, 255U});
-    expectRgbaPixel(*pImageMapping, {290U, 176U}, {81U, 87U, 95U, 255U});
-    expectRgbaPixel(*pImageMapping, {550U, 167U}, {16U, 20U, 24U, 255U});
-    expectRgbaPixel(*pImageMapping, {228U, 492U}, {16U, 20U, 24U, 255U});
-    expectRgbaPixel(*pImageMapping, {272U, 595U}, {16U, 20U, 24U, 255U});
+    expectRgbaPixel(*pImageMapping, {768U, 160U}, glm::u8vec4{16U, 20U, 24U, 255U});
+    expectRgbaPixel(*pImageMapping, {60U, 10U}, glm::u8vec4{29U, 32U, 36U, 255U});
+    expectRgbaPixel(*pImageMapping, {379U, 19U}, glm::u8vec4{29U, 32U, 36U, 255U});
+    expectRgbaPixel(*pImageMapping, {55U, 238U}, glm::u8vec4{16U, 20U, 24U, 255U});
+    expectRgbaPixel(*pImageMapping, {199U, 288U}, glm::u8vec4{64U, 71U, 82U, 255U});
+    expectRgbaPixel(*pImageMapping, {290U, 176U}, glm::u8vec4{81U, 87U, 95U, 255U});
+    expectRgbaPixel(*pImageMapping, {550U, 167U}, glm::u8vec4{16U, 20U, 24U, 255U});
+    expectRgbaPixel(*pImageMapping, {228U, 492U}, glm::u8vec4{16U, 20U, 24U, 255U});
+    expectRgbaPixel(*pImageMapping, {272U, 595U}, glm::u8vec4{16U, 20U, 24U, 255U});
 }
 
 TEST_F(ImguiPipelineIntegration, withImguiDemo)
@@ -112,11 +111,11 @@ TEST_F(ImguiPipelineIntegration, withImguiDemo)
     runTest(3U);
 
     auto pImageMapping = mapOutputImage();
-    expectRgbaPixel(*pImageMapping, {666U, 31U}, {222U, 227U, 233U, 255U});
+    expectRgbaPixel(*pImageMapping, {666U, 31U}, glm::u8vec4{222U, 227U, 233U, 255U});
     // ImGui rasterization/blending rounding of this pixel differs by one across drivers:
     constexpr uint8_t RasterTolerance = 1U;
-    expectRgbaPixel(*pImageMapping, {804U, 29U}, {0U, 68U, 145U, 255U}, RasterTolerance);
-    expectRgbaPixel(*pImageMapping, {650U, 341U}, {64U, 71U, 82U, 255U});
-    expectRgbaPixel(*pImageMapping, {1193U, 695U}, {40U, 46U, 53U, 255U});
-    expectRgbaPixel(*pImageMapping, {1182U, 235U}, {36U, 70U, 124U, 255U});
+    expectRgbaPixel(*pImageMapping, {804U, 29U}, glm::u8vec4{0U, 68U, 145U, 255U}, RasterTolerance);
+    expectRgbaPixel(*pImageMapping, {650U, 341U}, glm::u8vec4{64U, 71U, 82U, 255U});
+    expectRgbaPixel(*pImageMapping, {1193U, 695U}, glm::u8vec4{40U, 46U, 53U, 255U});
+    expectRgbaPixel(*pImageMapping, {1182U, 235U}, glm::u8vec4{36U, 70U, 124U, 255U});
 }
