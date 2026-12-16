@@ -90,7 +90,10 @@ auto getFormatProperties(VkFormat vkFormat) -> FormatProperties;
 /// `VK_FORMAT_R8G8B8A8_SRGB`, and `vkFormat` itself for any other format.
 auto getUnormFormat(VkFormat vkFormat) -> VkFormat;
 
-auto isUnorm(VkFormat vkFormat) -> bool;
+/// @brief Check whether a format stores its color components with the sRGB transfer function.
+/// @param vkFormat Any format.
+/// @return `true` for every `_SRGB` format of Vulkan 1.3 and its extensions (8-bit, BC, ETC2, ASTC and PVRTC),
+/// `false` for any other format.
 auto isSrgb(VkFormat vkFormat) -> bool;
 
 inline auto toVkExtent3D(const VkExtent2D& rVkExtent2d)
