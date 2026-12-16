@@ -2,6 +2,7 @@
 
 #include <im3e/test_utils/glm.h>
 #include <im3e/utils/core/color_utils.h>
+#include <im3e/vulkan/utils.h>
 
 #include <fmt/format.h>
 #include <fmt/ranges.h>
@@ -56,14 +57,14 @@ void PipelineIntegrationTest::expectRgbaPixelRegion(const IHostVisibleImage::IMa
 {
     for (uint32_t y = minPos[1]; y < maxPos[1]; y++)
     {
-        auto* pIt = reinterpret_cast<const glm::u8vec4*>(mapping.getPixel(minPos[0], y));
+        auto* itPixels = reinterpret_cast<const glm::u8vec4*>(mapping.getPixel(minPos[0], y));
         for (uint32_t x = minPos[0]; x < maxPos[0]; x++)
         {
             // This function can be used with large regions. If we were to use EXPECT_THAT here, a failing test
             // could take a very long time to run. Instead, we use ASSERT_THAT so that only the first failure is
             // reported:
-            ASSERT_THAT(*pIt, Near(expected, tolerance)) << fmt::format("Pixel at [{}; {}]", x, y);
-            pIt++;
+            ASSERT_THAT(*itPixels, Near(expected, tolerance)) << fmt::format("Pixel at [{}; {}]", x, y);
+            itPixels++;
         }
     }
 }

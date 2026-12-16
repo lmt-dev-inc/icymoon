@@ -2,9 +2,11 @@
 
 #include <im3e/utils/core/color.h>
 
+#include <glm/ext/vector_uint4_sized.hpp>
 #include <glm/vec4.hpp>
 
 #include <algorithm>
+#include <cstdint>
 
 // Color conversions and measures, for colors with linear sRGB components (Color).
 namespace im3e::color {
