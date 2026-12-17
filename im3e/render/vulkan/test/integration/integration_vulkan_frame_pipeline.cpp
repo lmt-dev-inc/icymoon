@@ -104,18 +104,28 @@ TEST_F(VulkanFramePipelineIntegrationTest, simplePlane_srgb8)
 }
 
 /// Renders a scene with intersecting planes to verify depth testing is enabled.
-// TODO: restore test once depth testing ready for implementation
-// TEST_F(VulkanFramePipelineIntegrationTest, depthTesting)
-// {
-//     m_camera->setPosition(glm::vec3{0.0F, 2.0F, 0.0F});
-//     m_camera->setDirection(glm::vec3{0.0F, -1.0F, 0.0F}, glm::vec3{0.0F, 0.0F, -1.0F});
+TEST_F(VulkanFramePipelineIntegrationTest, depthTesting)
+{
+    m_camera->setPosition(glm::vec3{0.0F, 2.0F, 0.0F});
+    m_camera->setDirection(glm::vec3{0.0F, -1.0F, 0.0F}, glm::vec3{0.0F, 0.0F, -1.0F});
 
-//     auto groundPlane = m_scene->createPlane("Ground");
-//     groundPlane->setPosition(glm::vec3{0.0F, 0.0F, 0.0F});
-//     groundPlane->setNormal(glm::vec3{0.0F, 1.0F, 0.0F}, glm::vec3{1.0F, 0.0F, 0.0F});
-//     groundPlane->setSize(glm::vec2{2.0F, 2.0F});
+    // Important: the order of declaration of planes matter as it can give different results when depth testing is off:
 
-//     initializeAndRunFramePipeline();
+    auto tiltedPlane1 = m_scene->createPlane("Tilted 1");
+    tiltedPlane1->setColor(Color::Red);
+    tiltedPlane1->setPosition(glm::vec3{-1.0F, 0.0F, 0.0F});
+    tiltedPlane1->setNormal(glm::vec3{-1.0F, 1.0F, 0.0F}, glm::vec3{1.0F, 1.0F, 0.0F});
 
-//     EXPECT_THAT(true, IsFalse());
-// }
+    auto ground = m_scene->createPlane("Ground");
+    ground->setColor(Color::Blue);
+    ground->setSize(glm::vec2{4.0F, 1.0F});
+
+    auto tiltedPlane2 = m_scene->createPlane("Tilted 2");
+    tiltedPlane2->setColor(Color::Green);
+    tiltedPlane2->setPosition(glm::vec3{1.0F, 0.0F, 0.0F});
+    tiltedPlane2->setNormal(glm::vec3{1.0F, 1.0F, 0.0F}, glm::vec3{1.0F, -1.0F, 0.0F});
+
+    initializeAndRunFramePipeline();
+
+    EXPECT_THAT(true, IsFalse());
+}
