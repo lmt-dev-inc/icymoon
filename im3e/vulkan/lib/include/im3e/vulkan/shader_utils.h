@@ -32,6 +32,10 @@ struct GraphicsPipelineConfig
     /// image view given to vkCmdBeginRendering.
     VkFormat vkColorFormat{};
 
+    /// Format of the depth buffer the pipeline renders with. Must match the format of the image view given to
+    /// vkCmdBeginRendering.
+    VkFormat vkDepthFormat = VK_FORMAT_D32_SFLOAT;
+
     /// Type of primitives sent to the pipeline:
     VkPrimitiveTopology vkPrimitiveTopology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
 };

@@ -20,6 +20,7 @@ using namespace im3e;
 namespace {
 
 constexpr auto ColorVkFormat = VK_FORMAT_R8G8B8A8_UNORM;
+constexpr auto DepthVkFormat = VK_FORMAT_D32_SFLOAT;
 
 auto calculateViewProjectionMatrix(const VkExtent2D& vkViewportSize, const ICamera& camera)
 {
@@ -64,7 +65,7 @@ public:
       , m_logger(m_device->createLogger("VulkanFramePipeline"))
       , m_scene(throwIfArgNull(std::move(scene), "Vulkan frame pipeline requires a scene"))
       , m_camera(throwIfArgNull(std::move(camera), "Vulkan frame pipeline requires a camera"))
-      , m_planeRenderer(createVulkanPlaneRenderer(m_device, ColorVkFormat))
+      , m_planeRenderer(createVulkanPlaneRenderer(m_device, ColorVkFormat, DepthVkFormat))
     {
     }
 
@@ -78,6 +79,14 @@ public:
                                                    .vkDstAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
                                                    .vkLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                                                });
+            barrier->addImageBarrier(*m_depthBuffer,
+                                     ImageBarrierConfig{
+                                         .vkDstStageMask = VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT |
+                                                           VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT,
+                                         .vkDstAccessMask = VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT |
+                                                            VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+                                         .vkLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
+                                     });
         }
 
         const auto vkCommandBuffer = commandBuffer.getVkCommandBuffer();
@@ -91,12 +100,21 @@ public:
                 .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
                 .clearValue = VkClearValue{},
             };
+            const VkRenderingAttachmentInfo vkDepthAttachmentInfo{
+                .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+                .imageView = m_depthBufferView->getVkImageView(),
+                .imageLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
+                .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+                .storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+                .clearValue = VkClearValue{.depthStencil{.depth = 0.0F}},
+            };
             const VkRenderingInfo vkRenderingInfo{
                 .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
                 .renderArea = VkRect2D{.extent = vkViewportSize},
                 .layerCount = 1U,
                 .colorAttachmentCount = 1U,
                 .pColorAttachments = &vkColorAttachmentInfo,
+                .pDepthAttachment = &vkDepthAttachmentInfo,
             };
             fcts.vkCmdBeginRendering(vkCommandBuffer, &vkRenderingInfo);
 
@@ -138,13 +156,23 @@ public:
 
     void resize(const VkExtent2D& vkExtent, [[maybe_unused]] uint32_t frameInFlightCount) override
     {
-        m_image = m_device->getImageFactory()->createImage(ImageConfig{
+        auto imageFactory = m_device->getImageFactory();
+
+        m_image = imageFactory->createImage(ImageConfig{
             .name = "VulkanPipelineImage",
             .vkExtent = vkExtent,
             .vkFormat = ColorVkFormat,
             .vkUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
         });
         m_imageView = m_image->createView();
+
+        m_depthBuffer = imageFactory->createImage(ImageConfig{
+            .name = "VulkanPipelineDepthBuffer",
+            .vkExtent = vkExtent,
+            .vkFormat = DepthVkFormat,
+            .vkUsage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+        });
+        m_depthBufferView = m_depthBuffer->createView();
     }
 
     auto getDevice() const -> std::shared_ptr<const IDevice> override { return m_device; }
@@ -160,6 +188,9 @@ private:
 
     std::unique_ptr<IImage> m_image;
     std::unique_ptr<IImageView> m_imageView;
+
+    std::unique_ptr<IImage> m_depthBuffer;
+    std::unique_ptr<IImageView> m_depthBufferView;
 };
 
 }  // namespace

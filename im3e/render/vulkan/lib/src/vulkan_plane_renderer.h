@@ -24,7 +24,7 @@ public:
                                   const std::vector<std::shared_ptr<IPlane>>& planes) = 0;
 };
 
-[[nodiscard]] auto createVulkanPlaneRenderer(std::shared_ptr<IDevice> device, VkFormat vkColorFormat)
-    -> std::unique_ptr<IVulkanPlaneRenderer>;
+[[nodiscard]] auto createVulkanPlaneRenderer(std::shared_ptr<IDevice> device, VkFormat vkColorFormat,
+                                             VkFormat vkDepthFormat) -> std::unique_ptr<IVulkanPlaneRenderer>;
 
 }  // namespace im3e

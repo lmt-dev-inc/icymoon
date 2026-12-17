@@ -22,10 +22,11 @@ namespace {
 struct VulkanPlaneRendererIntegrationTest : public PipelineIntegrationTest
 {
     static constexpr auto ColorVkFormat = VK_FORMAT_R8G8B8A8_UNORM;
+    static constexpr auto DepthVkFormat = VK_FORMAT_D32_SFLOAT;
     static constexpr VkExtent2D OutputVkExtent{.width = 800U, .height = 600U};
 
     VulkanPlaneRendererIntegrationTest()
-      : m_renderer(createVulkanPlaneRenderer(getDevice(), ColorVkFormat))
+      : m_renderer(createVulkanPlaneRenderer(getDevice(), ColorVkFormat, DepthVkFormat))
       , m_camera(createCamera())
       , m_scene(createScene("Test Scene"))
       , m_colorImage(getDevice()->getImageFactory()->createImage(ImageConfig{

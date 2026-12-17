@@ -28,6 +28,7 @@ struct VulkanPlaneRendererTest : public Test
 TEST_F(VulkanPlaneRendererTest, constructor)
 {
     constexpr auto ColorFormat = VK_FORMAT_R8G8B8A8_SRGB;
+    constexpr auto DepthFormat = VK_FORMAT_D32_SFLOAT;
     {
         InSequence s;
         EXPECT_CALL(m_mockFcts, vkCreatePipelineLayout(m_mockVkDevice, NotNull(), IsNull(), NotNull()));
@@ -42,17 +43,19 @@ TEST_F(VulkanPlaneRendererTest, constructor)
                     vkCreateInfo->pNext);
                 EXPECT_THAT(vkRenderingCreateInfo.colorAttachmentCount, Eq(1U));
                 EXPECT_THAT(*vkRenderingCreateInfo.pColorAttachmentFormats, Eq(ColorFormat));
+
                 return VK_SUCCESS;
             }));
     }
 
-    auto renderer = createVulkanPlaneRenderer(m_mockDevice, ColorFormat);
+    auto renderer = createVulkanPlaneRenderer(m_mockDevice, ColorFormat, DepthFormat);
     ASSERT_THAT(renderer, NotNull());
 }
 
 TEST_F(VulkanPlaneRendererTest, constructor_withNullDevice)
 {
-    EXPECT_THROW([[maybe_unused]] auto renderer = createVulkanPlaneRenderer(nullptr, VK_FORMAT_R8G8B8_SNORM),
+    EXPECT_THROW([[maybe_unused]] auto renderer = createVulkanPlaneRenderer(nullptr, VK_FORMAT_R8G8B8_SNORM,
+                                                                            VK_FORMAT_D16_UNORM),
                  std::invalid_argument);
 }
 
@@ -65,7 +68,7 @@ TEST_F(VulkanPlaneRendererTest, prepareExecution)
     ON_CALL(m_mockFcts, vkCreateGraphicsPipelines(_, _, _, _, _, _))
         .WillByDefault(DoAll(SetArgPointee<5>(vkPipeline), Return(VK_SUCCESS)));
 
-    auto renderer = createVulkanPlaneRenderer(m_mockDevice, VK_FORMAT_R8G8B8A8_SRGB);
+    auto renderer = createVulkanPlaneRenderer(m_mockDevice, VK_FORMAT_R8G8B8A8_SRGB, VK_FORMAT_D32_SFLOAT);
 
     NiceMock<MockCommandBuffer> mockCommandBuffer;
     const auto vkCommandBuffer = mockCommandBuffer.getMockVkCommandBuffer();
