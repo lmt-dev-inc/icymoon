@@ -127,5 +127,13 @@ TEST_F(VulkanFramePipelineIntegrationTest, depthTesting)
 
     initializeAndRunFramePipeline();
 
-    EXPECT_THAT(true, IsFalse());
+    auto imageMapping = mapOutputImage();
+    expectRgbaPixel(*imageMapping, {139U, 224U}, Color::Blue);
+    expectRgbaPixel(*imageMapping, {140U, 209U}, Color::Red);
+    expectRgbaPixel(*imageMapping, {195U, 173U}, Color::Red);
+    expectRgbaPixel(*imageMapping, {196U, 428U}, Color::Blue);
+    expectRgbaPixel(*imageMapping, {603U, 296U}, Color::Blue);
+    expectRgbaPixel(*imageMapping, {604U, 351U}, Color::Green);
+    expectRgbaPixel(*imageMapping, {659U, 342U}, Color::Green);
+    expectRgbaPixel(*imageMapping, {660U, 364U}, Color::Blue);
 }
