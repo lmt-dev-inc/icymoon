@@ -29,6 +29,15 @@ void setVkObjectDebugName(const IDevice& rDevice, VkObjectType vkObjectType, voi
                     fmt::format("Failed to set debug name to image \"{}\"", name));
 }
 
+auto getAspectMaskFromImageUsage(VkImageUsageFlags vkImageUsage) -> VkImageAspectFlags
+{
+    if (vkFlagsContain(vkImageUsage, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT))
+    {
+        return VK_IMAGE_ASPECT_DEPTH_BIT;
+    }
+    return VK_IMAGE_ASPECT_COLOR_BIT;
+}
+
 struct VulkanImageBuffer
 {
     VulkanImageBuffer(std::shared_ptr<const IDevice> pDevice, VkImage vkImage, ImageConfig config)
@@ -94,7 +103,7 @@ struct VulkanImageBuffer
     auto getVkSubresourceLayers() const
     {
         return VkImageSubresourceLayers{
-            .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+            .aspectMask = getAspectMaskFromImageUsage(m_config.vkUsage),
             .layerCount = 1U,
         };
     }
@@ -107,15 +116,6 @@ struct VulkanImageBuffer
     VmaAllocation m_vmaAllocation{};
     VmaAllocationInfo m_vmaAllocationInfo{};
 };
-
-auto getAspectMaskFromImageUsage(VkImageUsageFlags vkImageUsage) -> VkImageAspectFlags
-{
-    if (vkFlagsContain(vkImageUsage, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT))
-    {
-        return VK_IMAGE_ASPECT_DEPTH_BIT;
-    }
-    return VK_IMAGE_ASPECT_COLOR_BIT;
-}
 
 class VulkanImageView : public IImageView
 {

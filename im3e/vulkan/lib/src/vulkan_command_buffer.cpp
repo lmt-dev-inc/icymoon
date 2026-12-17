@@ -83,6 +83,7 @@ public:
     void addImageBarrier(IImage& image, ImageBarrierConfig config) override
     {
         auto metadata = image.getMetadata();
+        const auto vkSubresourceLayers = image.getVkSubresourceLayers();
 
         m_vkImageBarriers.emplace_back(VkImageMemoryBarrier2{
             .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
@@ -96,9 +97,9 @@ public:
             .dstQueueFamilyIndex = metadata->getQueueFamilyIndex(),
             .image = image.getVkImage(),
             .subresourceRange{
-                .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                .aspectMask = vkSubresourceLayers.aspectMask,
                 .levelCount = 1U,
-                .layerCount = 1U,
+                .layerCount = vkSubresourceLayers.layerCount,
             },
         });
 
