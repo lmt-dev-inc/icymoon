@@ -17,7 +17,7 @@ TEST(CameraTest, constructor)
     auto camera = createCamera();
     EXPECT_THAT(camera->getFovY(), FloatEq(60.0_fdeg));
     EXPECT_THAT(camera->getNear(), FloatEq(0.1F));
-    EXPECT_THAT(camera->getFar(), FloatEq(10'000.0F));
+    EXPECT_THAT(camera->getFar(), FloatEq(1'000'000.0F));
     EXPECT_THAT(camera->getPosition(), FloatEq(glm::vec3{0.0F, 0.0F, 0.0F}));
     EXPECT_THAT(camera->getOrientation(), FloatEq(glm::identity<glm::quat>()));
     EXPECT_THAT(camera->getViewMatrix(), glm::identity<glm::mat4>());
@@ -164,7 +164,8 @@ TEST(CameraTest, calculatePerspectiveProjection)
 
     const auto projection = calculatePerspectiveProjection(*camera, TestAspectRatio);
 
-    auto expectedProjection = glm::perspective(TestFovY, TestAspectRatio, TestNear, TestFar);
+    // We expect to pass to glm near as far and far as near so that our z is reversed (1 for near and 0 for far):
+    auto expectedProjection = glm::perspective(TestFovY, TestAspectRatio, TestFar, TestNear);
     expectedProjection[1][1] *= -1.0F;
     EXPECT_THAT(projection, FloatEq(expectedProjection));
 }

@@ -5,6 +5,7 @@ Conventions that C++ code and shaders must share: coordinate spaces, their axes,
 - [Math Conventions](#math-conventions)
   - [World and object axes](#world-and-object-axes)
   - [Clip space and normalized device coordinates](#clip-space-and-normalized-device-coordinates)
+    - [Reversed depth](#reversed-depth)
     - [Use in GUI events](#use-in-gui-events)
   - [Projection matrices](#projection-matrices)
   - [Matrices](#matrices)
@@ -31,7 +32,7 @@ View space is the local space of the camera (see [World and object axes](#world-
 | ---- | ------------ | --------------------------------------------------------- |
 | x    | [-1, 1]      | -1 is the left edge of the viewport, +1 the right edge    |
 | y    | [-1, 1]      | **positive down**: -1 is the top edge, +1 the bottom edge |
-| z    | [0, 1]       | 0 is the near plane, 1 the far plane                      |
+| z    | [0, 1]       | **reversed**: 1 is the near plane, 0 the far plane        |
 
 Projection matrices therefore map y pointing up in view space to y pointing down in NDC: a point at the top of the field of view lands at y = -1 (see [Projection matrices](#projection-matrices)). From clip space on, everything agrees on y pointing down:
 
@@ -39,15 +40,29 @@ Projection matrices therefore map y pointing up in view space to y pointing down
 - **Images**: row 0 is the top row, in Vulkan images as in ImGui textures.
 - **ImGui and window pixels**: the origin is at the top-left corner, in pixels. Converting to NDC is a scale and an offset (see below).
 
+### Reversed depth
+
+Depth is reversed ("reversed-Z"): 1 at the near plane, 0 at the far plane. Scenes range from centimetres to hundreds of kilometres, and reversed depth keeps distant surfaces apart where the usual direction would make them z-fight.
+
+A perspective projection stores depth along a 1/distance curve, which spends most of the [0, 1] range just past the near plane. With 0 at near, distant geometry is squeezed into values close to 1. Floats are coarsest there, so distant surfaces up to tens of metres apart can't be told apart. With 1 at near, distant geometry gets values close to 0, where floats are finest. The two effects then roughly cancel: the smallest resolvable distance is about `1.2e-7 × distance`, e.g. about 1 mm at 10 km, whatever the near distance.
+
+This only works with a float depth format:
+
+- **Depth buffers are `VK_FORMAT_D32_SFLOAT`.** Integer formats, such as `D24_UNORM`, have equal steps everywhere, so reversing gains nothing.
+- **Depth is cleared to 0**, the far plane, and tested with `VK_COMPARE_OP_GREATER` (or `GREATER_OR_EQUAL`): closer is greater.
+- **The projection matrix reverses depth**
 ### Use in GUI events
 
 `IGuiEventListener` (`im3e/api/gui.h`) receives mouse movements in NDC units rather than in pixels, with y pointing down. Listeners therefore do not depend on the GUI library, the panel size or the display scaling. They can also map positions straight into the scene by casting a view ray through them (`ICamera::createViewRayFromNdc`), which is how `MapCameraController::pan` keeps the ground point under the cursor (see [Camera](../architecture/camera.md#navigation)).
 
 ## Projection matrices
 
-Projection matrices produce the clip space described above, with y pointing down. They are only built by our own functions, which return them ready to use: callers never flip y.
+Projection matrices produce the clip space described above, with y pointing down and reversed depth. They are only built by our own functions, which return them ready to use: callers never flip y or depth.
 
-Internally, these functions use GLM, whose projection functions (`glm::perspective`, `glm::ortho`, `glm::frustum`, `glm::infinitePerspective`...) produce OpenGL's clip space, where y points **up**. GLM's depth range is already [0, 1], as the root `CMakeLists.txt` defines `GLM_FORCE_DEPTH_ZERO_TO_ONE`, but GLM has no option for the direction of y. So each of our functions flips y in GLM's result: `matrix[1][1] *= -1.0F`.
+Internally, these functions use GLM, whose projection functions (`glm::perspective`, `glm::ortho`, `glm::frustum`, `glm::infinitePerspective`...) produce OpenGL's clip space, where y points **up**. GLM's depth range is already [0, 1], as the root `CMakeLists.txt` defines `GLM_FORCE_DEPTH_ZERO_TO_ONE`, but GLM has no option for the direction of y, nor for reversed depth. So each of our functions:
+
+- flips y in GLM's result: `matrix[1][1] *= -1.0F`;
+- passes the near and far distances to GLM swapped, e.g. `glm::perspective(fovY, aspectRatio, far, near)`, which produces reversed depth.
 
 - **Don't call GLM's projection functions directly** outside our projection functions: their result doesn't follow our convention.
 - **Don't use `glm::project` and `glm::unProject`**: they expect OpenGL window coordinates, whose origin is at the bottom-left corner.
