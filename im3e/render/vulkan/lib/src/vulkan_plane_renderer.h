@@ -1,5 +1,7 @@
 #pragma once
 
+#include "vulkan_render_target_format.h"
+
 #include <im3e/scene/plane.h>
 #include <im3e/vulkan/command_buffer.h>
 #include <im3e/vulkan/device.h>
@@ -24,7 +26,7 @@ public:
                                   const std::vector<std::shared_ptr<IPlane>>& planes) = 0;
 };
 
-[[nodiscard]] auto createVulkanPlaneRenderer(std::shared_ptr<IDevice> device, VkFormat vkColorFormat,
-                                             VkFormat vkDepthFormat) -> std::unique_ptr<IVulkanPlaneRenderer>;
+[[nodiscard]] auto createVulkanPlaneRenderer(std::shared_ptr<IDevice> device, const VulkanRenderTargetFormat& format)
+    -> std::unique_ptr<IVulkanPlaneRenderer>;
 
 }  // namespace im3e

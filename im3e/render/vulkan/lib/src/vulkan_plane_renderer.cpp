@@ -20,14 +20,14 @@ struct PushConstants
 class VulkanPlaneRenderer : public IVulkanPlaneRenderer
 {
 public:
-    VulkanPlaneRenderer(std::shared_ptr<IDevice> device, VkFormat vkColorFormat, VkFormat vkDepthFormat)
+    VulkanPlaneRenderer(std::shared_ptr<IDevice> device, const VulkanRenderTargetFormat& format)
       : m_device(throwIfArgNull(std::move(device), "Vulkan plane renderer requires a device"))
       , m_shader(shaders::getPlaneShader())
       , m_vkPipelineLayout(createVkPipelineLayout(*m_device, m_shader))
       , m_vkPipeline(createVkGraphicsPipeline(*m_device, m_vkPipelineLayout.get(), m_shader,
                                               GraphicsPipelineConfig{
-                                                  .vkColorFormat = vkColorFormat,
-                                                  .vkDepthFormat = vkDepthFormat,
+                                                  .vkColorFormat = format.vkColorFormat,
+                                                  .vkDepthFormat = format.vkDepthFormat,
                                                   .vkPrimitiveTopology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN,
                                               }))
     {
@@ -68,8 +68,8 @@ private:
 
 }  // namespace
 
-auto im3e::createVulkanPlaneRenderer(std::shared_ptr<IDevice> device, VkFormat vkColorFormat, VkFormat vkDepthFormat)
+auto im3e::createVulkanPlaneRenderer(std::shared_ptr<IDevice> device, const VulkanRenderTargetFormat& format)
     -> std::unique_ptr<IVulkanPlaneRenderer>
 {
-    return std::make_unique<VulkanPlaneRenderer>(std::move(device), vkColorFormat, vkDepthFormat);
+    return std::make_unique<VulkanPlaneRenderer>(std::move(device), format);
 }
