@@ -41,8 +41,15 @@ struct GraphicsPipelineConfig
 };
 
 /// @brief Create a graphics pipeline for dynamic rendering, without render pass objects.
-/// @details The pipeline draws triangle lists without vertex input, with a dynamic viewport and scissor, no culling,
-/// a single sample, and writes all the channels of one color attachment without blending.
+/// @details The pipeline draws the primitives of config.vkPrimitiveTopology without vertex input, with a dynamic
+/// viewport and scissor, no culling, a single sample, and writes all the channels of one color attachment without
+/// blending.
+///
+/// Depth testing is always enabled, for reversed depth (see docs/standards/math_conventions.md): fragments pass when
+/// their depth is greater than or equal to the stored depth, and write their depth. The depth buffer must be cleared
+/// to 0, the far plane.
+/// @pre Rendering with the pipeline begins with a depth attachment of format config.vkDepthFormat, in addition to the
+/// color attachment of format config.vkColorFormat.
 /// @throws std::runtime_error if Vulkan fails to create the pipeline.
 [[nodiscard]] auto createVkGraphicsPipeline(const IDevice& device, VkPipelineLayout vkPipelineLayout,
                                             const CompiledShader& shader, const GraphicsPipelineConfig& config)

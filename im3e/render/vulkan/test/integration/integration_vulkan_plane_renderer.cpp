@@ -19,8 +19,7 @@ using namespace im3e;
 namespace {
 
 /// Renders the planes of a scene with the plane renderer alone, without a frame pipeline, so that the tests check the
-/// output of this renderer. It records the rendering pass that a frame pipeline gives its renderers: a color
-/// attachment cleared to zero, with a viewport and scissor covering it, then copies the attachment to the output image.
+/// output of this renderer.
 struct VulkanPlaneRendererIntegrationTest : public PipelineIntegrationTest
 {
     static constexpr VulkanRenderTargetFormat RenderFormat{

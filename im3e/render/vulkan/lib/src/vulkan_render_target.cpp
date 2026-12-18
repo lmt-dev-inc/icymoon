@@ -3,11 +3,15 @@
 #include <im3e/utils/core/throw_utils.h>
 #include <im3e/vulkan/image.h>
 
+#include <cstdint>
+#include <stdexcept>
+#include <utility>
+
 using namespace im3e;
 
 namespace {
 
-auto throwIfFormatInvalid(VulkanRenderTargetFormat format)
+auto throwIfFormatInvalid(VulkanRenderTargetFormat format) -> VulkanRenderTargetFormat
 {
     throwIfFalse<std::invalid_argument>(format.vkColorFormat != VK_FORMAT_UNDEFINED,
                                         "Vulkan render target requires a defined color format");
@@ -63,7 +67,7 @@ void beginRendering(VkCommandBuffer vkCommandBuffer, const VulkanDeviceFcts& fct
     fcts.vkCmdBeginRendering(vkCommandBuffer, &vkRenderingInfo);
 }
 
-auto createViewportFromExtent(const VkExtent2D& vkViewportSize)
+auto createViewportFromExtent(const VkExtent2D& vkViewportSize) -> VkViewport
 {
     return VkViewport{
         .width = static_cast<float>(vkViewportSize.width),
@@ -73,7 +77,7 @@ auto createViewportFromExtent(const VkExtent2D& vkViewportSize)
     };
 }
 
-auto setupPreBlitBarriers(const ICommandBuffer& commandBuffer, IImage& image, IImage& outputImage)
+void setupPreBlitBarriers(const ICommandBuffer& commandBuffer, IImage& image, IImage& outputImage)
 {
     auto barrier = commandBuffer.startScopedBarrier("barrierAfterRendering");
     barrier->addImageBarrier(image, ImageBarrierConfig{
@@ -89,6 +93,7 @@ auto setupPreBlitBarriers(const ICommandBuffer& commandBuffer, IImage& image, II
 }
 
 auto createImageBlitRegion(const VkExtent2D& vkViewportSize, const IImage& srcImage, const IImage& dstImage)
+    -> VkImageBlit
 {
     const VkOffset3D vkEndOffset{
         .x = static_cast<int32_t>(vkViewportSize.width),

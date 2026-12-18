@@ -50,7 +50,8 @@ This only works with a float depth format:
 
 - **Depth buffers are `VK_FORMAT_D32_SFLOAT`.** Integer formats, such as `D24_UNORM`, have equal steps everywhere, so reversing gains nothing.
 - **Depth is cleared to 0**, the far plane, and tested with `VK_COMPARE_OP_GREATER` (or `GREATER_OR_EQUAL`): closer is greater.
-- **The projection matrix reverses depth**
+- **The projection matrix reverses depth**.
+
 ### Use in GUI events
 
 `IGuiEventListener` (`im3e/api/gui.h`) receives mouse movements in NDC units rather than in pixels, with y pointing down. Listeners therefore do not depend on the GUI library, the panel size or the display scaling. They can also map positions straight into the scene by casting a view ray through them (`ICamera::createViewRayFromNdc`), which is how `MapCameraController::pan` keeps the ground point under the cursor (see [Camera](../architecture/camera.md#navigation)).

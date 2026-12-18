@@ -78,7 +78,7 @@ public:
 };
 
 /// @brief Creates a camera at the origin, looking along the world's -Z axis with +Y up, with a vertical field of view
-/// of 60°, a near distance of 0.1 and a far distance of 10,000.
+/// of 60°, a near distance of 0.1 and a far distance of 1,000,000.
 auto createCamera() -> std::shared_ptr<ICamera>;
 
 /// @brief Calculate a perspective projection matrix from the given camera and aspect ratio.

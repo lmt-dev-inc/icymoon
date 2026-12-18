@@ -1,10 +1,10 @@
 #pragma once
 
-#include "vulkan_render_context.h"
 #include "vulkan_render_target_format.h"
 
 #include <im3e/utils/core/types.h>
 #include <im3e/vulkan/command_buffer.h>
+#include <im3e/vulkan/device.h>
 
 #include <memory>
 
