@@ -6,6 +6,7 @@
 #include <im3e/vulkan/mock_vulkan_functions.h>
 
 #include <memory>
+#include <stdexcept>
 
 using namespace im3e;
 
@@ -22,6 +23,13 @@ struct VulkanCommandBarrierRecorderTest : public Test
     NiceMock<MockCommandBuffer> m_mockCommandBuffer;
     const VkCommandBuffer m_mockVkCommandBuffer = m_mockCommandBuffer.getMockVkCommandBuffer();
 };
+
+TEST_F(VulkanCommandBarrierRecorderTest, constructor_withNullCommandBuffer)
+{
+    EXPECT_THROW([[maybe_unused]] auto barrierRecorder = createVulkanCommandBarrierRecorder("barrier", nullptr,
+                                                                                            m_mockFcts.getDeviceFcts()),
+                 std::invalid_argument);
+}
 
 TEST_F(VulkanCommandBarrierRecorderTest, destructor_withNoBarrier)
 {
@@ -85,6 +93,82 @@ TEST_F(VulkanCommandBarrierRecorderTest, addImageBarrier)
             EXPECT_THAT(imageBarrier.subresourceRange.levelCount, Eq(1U));
             EXPECT_THAT(imageBarrier.subresourceRange.baseArrayLayer, Eq(0U));
             EXPECT_THAT(imageBarrier.subresourceRange.layerCount, Eq(1U));
+        }));
+    barrierRecorder.reset();
+}
+
+/// The barrier covers the aspect and layers of the image, e.g. the depth aspect of a depth buffer, rather than
+/// always the color aspect.
+TEST_F(VulkanCommandBarrierRecorderTest, addImageBarrier_withImageSubresource)
+{
+    NiceMock<MockImage> mockImage;
+    EXPECT_CALL(mockImage, getVkSubresourceLayers())
+        .WillRepeatedly(Return(VkImageSubresourceLayers{
+            .aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT,
+            .layerCount = 2U,
+        }));
+
+    auto barrierRecorder = createBarrierRecorder();
+    barrierRecorder->addImageBarrier(mockImage, ImageBarrierConfig{
+                                                    .vkLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
+                                                });
+
+    EXPECT_CALL(m_mockDeviceFcts, vkCmdPipelineBarrier2(m_mockVkCommandBuffer, NotNull()))
+        .WillOnce(Invoke([](Unused, auto* pDependencyInfo) {
+            ASSERT_THAT(pDependencyInfo->imageMemoryBarrierCount, Eq(1U));
+            const auto& imageBarrier = *pDependencyInfo->pImageMemoryBarriers;
+            EXPECT_THAT(imageBarrier.subresourceRange.aspectMask, Eq(VK_IMAGE_ASPECT_DEPTH_BIT));
+            EXPECT_THAT(imageBarrier.subresourceRange.layerCount, Eq(2U));
+        }));
+    barrierRecorder.reset();
+}
+
+/// Without a layout in the config, the barrier only synchronizes: the image keeps its layout.
+TEST_F(VulkanCommandBarrierRecorderTest, addImageBarrier_withoutLayout)
+{
+    constexpr auto VkCurrentLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
+
+    NiceMock<MockImage> mockImage;
+    auto& mockMetadata = mockImage.getMockMetadata();
+    EXPECT_CALL(mockMetadata, getLayout()).WillRepeatedly(Return(VkCurrentLayout));
+    EXPECT_CALL(mockMetadata, setLayout(_)).Times(0);
+
+    auto barrierRecorder = createBarrierRecorder();
+    barrierRecorder->addImageBarrier(mockImage, ImageBarrierConfig{
+                                                    .vkDstStageMask = VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT,
+                                                    .vkDstAccessMask = VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
+                                                });
+
+    EXPECT_CALL(m_mockDeviceFcts, vkCmdPipelineBarrier2(m_mockVkCommandBuffer, NotNull()))
+        .WillOnce(Invoke([](Unused, auto* pDependencyInfo) {
+            ASSERT_THAT(pDependencyInfo->imageMemoryBarrierCount, Eq(1U));
+            const auto& imageBarrier = *pDependencyInfo->pImageMemoryBarriers;
+            EXPECT_THAT(imageBarrier.oldLayout, Eq(VkCurrentLayout));
+            EXPECT_THAT(imageBarrier.newLayout, Eq(VkCurrentLayout));
+        }));
+    barrierRecorder.reset();
+}
+
+/// The barriers of several images are recorded together, in one call, in the order they were added.
+TEST_F(VulkanCommandBarrierRecorderTest, addImageBarrier_withSeveralImages)
+{
+    const auto mockVkImage1 = reinterpret_cast<VkImage>(0x5e1a3c);
+    NiceMock<MockImage> mockImage1;
+    ON_CALL(mockImage1, getVkImage()).WillByDefault(Return(mockVkImage1));
+
+    const auto mockVkImage2 = reinterpret_cast<VkImage>(0x7b2d4e);
+    NiceMock<MockImage> mockImage2;
+    ON_CALL(mockImage2, getVkImage()).WillByDefault(Return(mockVkImage2));
+
+    auto barrierRecorder = createBarrierRecorder();
+    barrierRecorder->addImageBarrier(mockImage1);
+    barrierRecorder->addImageBarrier(mockImage2);
+
+    EXPECT_CALL(m_mockDeviceFcts, vkCmdPipelineBarrier2(m_mockVkCommandBuffer, NotNull()))
+        .WillOnce(Invoke([&](Unused, auto* pDependencyInfo) {
+            ASSERT_THAT(pDependencyInfo->imageMemoryBarrierCount, Eq(2U));
+            EXPECT_THAT(pDependencyInfo->pImageMemoryBarriers[0].image, Eq(mockVkImage1));
+            EXPECT_THAT(pDependencyInfo->pImageMemoryBarriers[1].image, Eq(mockVkImage2));
         }));
     barrierRecorder.reset();
 }
