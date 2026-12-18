@@ -163,6 +163,16 @@ TEST(CameraTest, calculatePerspectiveProjection)
     camera->setFar(TestFar);
 
     const auto projection = calculatePerspectiveProjection(*camera, TestAspectRatio);
+    auto toNdcSpace = [&projection](const glm::vec3& point) {
+        const auto clipSpace = projection * glm::vec4(point, 1.0F);
+        return glm::vec3{
+            clipSpace.x / clipSpace.w,
+            clipSpace.y / clipSpace.w,
+            clipSpace.z / clipSpace.w,
+        };
+    };
+    EXPECT_THAT(toNdcSpace(glm::vec3{0.0F, 0.0F, -TestNear}), FloatEq(glm::vec3{0.0F, 0.0F, 1.0F}));
+    EXPECT_THAT(toNdcSpace(glm::vec3{0.0F, 0.0F, -TestFar}), FloatEq(glm::vec3{0.0F, 0.0F, 0.0F}));
 
     // We expect to pass to glm near as far and far as near so that our z is reversed (1 for near and 0 for far):
     auto expectedProjection = glm::perspective(TestFovY, TestAspectRatio, TestFar, TestNear);
