@@ -1,5 +1,7 @@
 #include "vulkan_plane_renderer.h"
 
+#include "vulkan_render_target.h"
+
 #include <im3e/scene/camera.h>
 #include <im3e/scene/scene.h>
 #include <im3e/test_utils/pipeline_integration_test.h>
@@ -17,24 +19,20 @@ using namespace im3e;
 namespace {
 
 /// Renders the planes of a scene with the plane renderer alone, without a frame pipeline, so that the tests check the
-/// output of this renderer. It records the rendering pass that a frame pipeline gives its renderers: a color
-/// attachment cleared to zero, with a viewport and scissor covering it, then copies the attachment to the output image.
+/// output of this renderer.
 struct VulkanPlaneRendererIntegrationTest : public PipelineIntegrationTest
 {
-    static constexpr auto ColorVkFormat = VK_FORMAT_R8G8B8A8_UNORM;
+    static constexpr VulkanRenderTargetFormat RenderFormat{
+        .vkColorFormat = VK_FORMAT_R8G8B8A8_UNORM,
+        .vkDepthFormat = VK_FORMAT_D32_SFLOAT,
+    };
     static constexpr VkExtent2D OutputVkExtent{.width = 800U, .height = 600U};
 
     VulkanPlaneRendererIntegrationTest()
-      : m_renderer(createVulkanPlaneRenderer(getDevice(), ColorVkFormat))
+      : m_renderer(createVulkanPlaneRenderer(getDevice(), RenderFormat))
       , m_camera(createCamera())
       , m_scene(createScene("Test Scene"))
-      , m_colorImage(getDevice()->getImageFactory()->createImage(ImageConfig{
-            .name = "PlaneRendererTestColorImage",
-            .vkExtent = OutputVkExtent,
-            .vkFormat = ColorVkFormat,
-            .vkUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
-        }))
-      , m_colorImageView(m_colorImage->createView())
+      , m_renderTarget(createVulkanRenderTarget(getDevice(), RenderFormat, OutputVkExtent))
     {
     }
 
@@ -43,89 +41,25 @@ struct VulkanPlaneRendererIntegrationTest : public PipelineIntegrationTest
         initialize(
             PipelineIntegrationTest::Config{
                 .vkOutputExtent = OutputVkExtent,
-                .vkOutputFormat = ColorVkFormat,
+                .vkOutputFormat = RenderFormat.vkColorFormat,
                 .frameInFlightCount = 1U,
             },
             [this](ICommandBuffer& commandBuffer, std::shared_ptr<IImage> outputImage) {
-                recordRendering(commandBuffer, *outputImage);
+                recordRendering(commandBuffer, std::move(outputImage));
             });
 
         runTest();
     }
 
-    void recordRendering(const ICommandBuffer& commandBuffer, IImage& outputImage)
+    void recordRendering(const ICommandBuffer& commandBuffer, std::shared_ptr<IImage> outputImage)
     {
-        {
-            auto barrier = commandBuffer.startScopedBarrier("barrierBeforeRendering");
-            barrier->addImageBarrier(*m_colorImage,
-                                     ImageBarrierConfig{
-                                         .vkDstStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-                                         .vkDstAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
-                                         .vkLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                                     });
-        }
+        auto scopedRendering = m_renderTarget->startScopedRendering(commandBuffer, OutputVkExtent, outputImage);
 
-        const auto vkCommandBuffer = commandBuffer.getVkCommandBuffer();
-        const auto& fcts = getDevice()->getFcts();
-        {
-            const VkRenderingAttachmentInfo vkColorAttachmentInfo{
-                .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-                .imageView = m_colorImageView->getVkImageView(),
-                .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
-                .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-                .clearValue = VkClearValue{},
-            };
-            const VkRenderingInfo vkRenderingInfo{
-                .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
-                .renderArea = VkRect2D{.extent = OutputVkExtent},
-                .layerCount = 1U,
-                .colorAttachmentCount = 1U,
-                .pColorAttachments = &vkColorAttachmentInfo,
-            };
-            fcts.vkCmdBeginRendering(vkCommandBuffer, &vkRenderingInfo);
-
-            const VkViewport vkViewport{
-                .width = static_cast<float>(OutputVkExtent.width),
-                .height = static_cast<float>(OutputVkExtent.height),
-                .minDepth = 0.0F,
-                .maxDepth = 1.0F,
-            };
-            fcts.vkCmdSetViewport(vkCommandBuffer, 0U, 1U, &vkViewport);
-
-            const VkRect2D vkScissor{.extent = OutputVkExtent};
-            fcts.vkCmdSetScissor(vkCommandBuffer, 0U, 1U, &vkScissor);
-
-            m_renderer->prepareExecution(commandBuffer,
-                                         IVulkanPlaneRenderer::Context{
-                                             .viewProjectionMatrix = calculateViewProjectionMatrix(),
-                                         },
-                                         m_scene->getPlanes());
-
-            fcts.vkCmdEndRendering(vkCommandBuffer);
-        }
-
-        {
-            auto barrier = commandBuffer.startScopedBarrier("barrierAfterRendering");
-            barrier->addImageBarrier(*m_colorImage, ImageBarrierConfig{
-                                                        .vkDstStageMask = VK_PIPELINE_STAGE_2_COPY_BIT,
-                                                        .vkDstAccessMask = VK_ACCESS_2_TRANSFER_READ_BIT,
-                                                        .vkLayout = VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                                                    });
-            barrier->addImageBarrier(outputImage, ImageBarrierConfig{
-                                                      .vkDstStageMask = VK_PIPELINE_STAGE_2_COPY_BIT,
-                                                      .vkDstAccessMask = VK_ACCESS_2_TRANSFER_WRITE_BIT,
-                                                      .vkLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                                                  });
-        }
-
-        const VkImageCopy vkRegion{
-            .srcSubresource = m_colorImage->getVkSubresourceLayers(),
-            .dstSubresource = outputImage.getVkSubresourceLayers(),
-            .extent = toVkExtent3D(OutputVkExtent),
-        };
-        fcts.vkCmdCopyImage(vkCommandBuffer, m_colorImage->getVkImage(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                            outputImage.getVkImage(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1U, &vkRegion);
+        m_renderer->prepareExecution(commandBuffer,
+                                     IVulkanPlaneRenderer::Context{
+                                         .viewProjectionMatrix = calculateViewProjectionMatrix(),
+                                     },
+                                     m_scene->getPlanes());
     }
 
     auto calculateViewProjectionMatrix() const -> glm::mat4
@@ -137,8 +71,7 @@ struct VulkanPlaneRendererIntegrationTest : public PipelineIntegrationTest
     std::unique_ptr<IVulkanPlaneRenderer> m_renderer;
     std::shared_ptr<ICamera> m_camera;
     std::shared_ptr<IScene> m_scene;
-    std::unique_ptr<IImage> m_colorImage;
-    std::unique_ptr<IImageView> m_colorImageView;
+    std::unique_ptr<IVulkanRenderTarget> m_renderTarget;
 };
 
 }  // namespace

@@ -10,6 +10,9 @@ im3e_add_library(
     src/vulkan_render_context.cpp
     src/vulkan_render_context.h
     src/vulkan_render_engine.cpp
+    src/vulkan_render_target_format.h
+    src/vulkan_render_target.cpp
+    src/vulkan_render_target.h
   SHADERS
     src/plane.slang
 )

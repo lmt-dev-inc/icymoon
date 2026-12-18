@@ -80,7 +80,7 @@ private:
         {
             .name = "Far",
             .description = "Distance from the eye to the far plane of the camera",
-            .defaultValue = 10'000.0F,
+            .defaultValue = 1'000'000.0F,
             .minValue = std::numeric_limits<float>::epsilon(),
         },
         [this](auto farValue) {
@@ -131,9 +131,11 @@ auto im3e::calculatePerspectiveProjection(const ICamera& camera, float aspectRat
     throwIfFalse<std::invalid_argument>(
         aspectRatio > 0.0F, "Cannot calculate perspective projection: aspect ratio must be greater than zero");
 
+    // GLM produces perspective projection going from 0 (near) to 1 (far). We instead use reversed-z i.e. from 1 (near)
+    // to 0 (far) (see math_conventions.md for more detail). To obtain this reversed depth, we swap near and far:
+    auto matrix = glm::perspective(camera.getFovY(), aspectRatio, far, near);
     // GLM builds OpenGL's clip space, where y points up. Flipping y gives Vulkan's, which is the project's convention
     // (see "Projection matrices" in docs/standards/math_conventions.md).
-    auto matrix = glm::perspective(camera.getFovY(), aspectRatio, near, far);
     matrix[1][1] *= -1.0F;
     return matrix;
 }

@@ -108,11 +108,24 @@ auto main(int argc, char* argv[]) -> int
         auto device = app->getDevice();
 
         auto camera = createCamera();
-        camera->setPosition(glm::vec3{0.0F, 1.0F, 0.0F});
+        camera->setPosition(glm::vec3{0.0F, 2.0F, 0.0F});
         camera->setDirection(glm::vec3{0.0F, -1.0F, 0.0F}, glm::vec3{0.0F, 0.0F, -1.0F});
 
         auto scene = createScene("World");
-        auto plane = scene->createPlane("Ground");
+
+        auto tiltedPlane1 = scene->createPlane("Tilted 1");
+        tiltedPlane1->setColor(Color::Red);
+        tiltedPlane1->setPosition(glm::vec3{-1.0F, 0.0F, 0.0F});
+        tiltedPlane1->setNormal(glm::vec3{-1.0F, 1.0F, 0.0F}, glm::vec3{1.0F, 1.0F, 0.0F});
+
+        auto ground = scene->createPlane("Ground");
+        ground->setColor(Color::Blue);
+        ground->setSize(glm::vec2{4.0F, 1.0F});
+
+        auto tiltedPlane2 = scene->createPlane("Tilted 2");
+        tiltedPlane2->setColor(Color::Green);
+        tiltedPlane2->setPosition(glm::vec3{1.0F, 0.0F, 0.0F});
+        tiltedPlane2->setNormal(glm::vec3{1.0F, 1.0F, 0.0F}, glm::vec3{1.0F, -1.0F, 0.0F});
 
         auto renderEngine = createVulkanRenderEngine(device);
         auto renderPipeline = renderEngine->createFramePipeline(scene, camera);

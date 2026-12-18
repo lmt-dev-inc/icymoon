@@ -5,6 +5,7 @@ im3e_add_unit_tests_executable(
     test_shader_utils.cpp
     test_sync_utils.cpp
     test_utils.cpp
+    test_vulkan_command_barrier_recorder.cpp
     test_vulkan_command_buffer.cpp
     test_vulkan_command_queue.cpp
     test_vulkan_debug_message_handler.cpp

@@ -87,6 +87,60 @@ TEST_F(ImageFactoryTest, createImage)
     EXPECT_THAT(pImage->getVkExtent(), Eq(imageConfig.vkExtent));
     EXPECT_THAT(pImage->getVkFormat(), Eq(imageConfig.vkFormat));
 
+    auto vkSubresourceLayers = pImage->getVkSubresourceLayers();
+    EXPECT_THAT(vkSubresourceLayers.aspectMask, Eq(VK_IMAGE_ASPECT_COLOR_BIT));
+    EXPECT_THAT(vkSubresourceLayers.mipLevel, Eq(0U));
+    EXPECT_THAT(vkSubresourceLayers.baseArrayLayer, Eq(0U));
+    EXPECT_THAT(vkSubresourceLayers.layerCount, Eq(1U));
+
+    EXPECT_CALL(*m_pMockAllocator, destroyImage(Eq(vkImage), Eq(vmaAllocation)));
+}
+
+TEST_F(ImageFactoryTest, createImage_depthBuffer)
+{
+    auto pFactory = createFactory();
+
+    const ImageConfig imageConfig{
+        .name = "depthBuffer",
+        .vkExtent{.width = 800U, .height = 600U},
+        .vkFormat = VK_FORMAT_D32_SFLOAT,
+        .vkUsage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+    };
+    const auto vkImage = reinterpret_cast<VkImage>(0x2345f);
+    const auto vmaAllocation = reinterpret_cast<VmaAllocation>(0xafd3e4);
+
+    EXPECT_CALL(*m_pMockAllocator, createImage(NotNull(), NotNull(), NotNull(), NotNull(), NotNull()))
+        .WillOnce(Invoke([&](const VkImageCreateInfo* pVkCreateInfo, const VmaAllocationCreateInfo*, VkImage* pVkImage,
+                             VmaAllocation* pVmaAllocation, VmaAllocationInfo*) {
+            EXPECT_THAT(pVkCreateInfo->sType, Eq(VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO));
+            EXPECT_THAT(pVkCreateInfo->format, Eq(imageConfig.vkFormat));
+            EXPECT_THAT(pVkCreateInfo->extent.width, Eq(imageConfig.vkExtent.width));
+            EXPECT_THAT(pVkCreateInfo->extent.height, Eq(imageConfig.vkExtent.height));
+            EXPECT_THAT(pVkCreateInfo->extent.depth, Eq(1U));
+            EXPECT_THAT(pVkCreateInfo->mipLevels, Eq(1U));
+            EXPECT_THAT(pVkCreateInfo->arrayLayers, Eq(1U));
+            EXPECT_THAT(pVkCreateInfo->samples, Eq(VK_SAMPLE_COUNT_1_BIT));
+            EXPECT_THAT(pVkCreateInfo->tiling, Eq(VK_IMAGE_TILING_OPTIMAL));
+            EXPECT_THAT(pVkCreateInfo->usage, Eq(imageConfig.vkUsage));
+
+            *pVkImage = vkImage;
+            *pVmaAllocation = vmaAllocation;
+            return VK_SUCCESS;
+        }));
+    expectDebugNameSet(VK_OBJECT_TYPE_IMAGE, vkImage, "Im3eImage.depthBuffer");
+
+    auto pImage = pFactory->createImage(imageConfig);
+    ASSERT_THAT(pImage, NotNull());
+    EXPECT_THAT(pImage->getVkImage(), Eq(vkImage));
+    EXPECT_THAT(pImage->getVkExtent(), Eq(imageConfig.vkExtent));
+    EXPECT_THAT(pImage->getVkFormat(), Eq(imageConfig.vkFormat));
+
+    auto vkSubresourceLayers = pImage->getVkSubresourceLayers();
+    EXPECT_THAT(vkSubresourceLayers.aspectMask, Eq(VK_IMAGE_ASPECT_DEPTH_BIT));
+    EXPECT_THAT(vkSubresourceLayers.mipLevel, Eq(0U));
+    EXPECT_THAT(vkSubresourceLayers.baseArrayLayer, Eq(0U));
+    EXPECT_THAT(vkSubresourceLayers.layerCount, Eq(1U));
+
     EXPECT_CALL(*m_pMockAllocator, destroyImage(Eq(vkImage), Eq(vmaAllocation)));
 }
 

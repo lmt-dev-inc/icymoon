@@ -6,6 +6,7 @@ im3e_add_unit_tests_executable(
     test_vulkan_plane_renderer.cpp
     test_vulkan_render_context.cpp
     test_vulkan_render_engine.cpp
+    test_vulkan_render_target.cpp
 )
 
 target_link_libraries(test_im3e_render_vulkan

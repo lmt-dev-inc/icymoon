@@ -124,6 +124,7 @@ auto im3e::createVkGraphicsPipeline(const IDevice& device, VkPipelineLayout vkPi
         .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
         .colorAttachmentCount = 1U,
         .pColorAttachmentFormats = &config.vkColorFormat,
+        .depthAttachmentFormat = config.vkDepthFormat,
     };
 
     std::vector<VkPipelineShaderStageCreateInfo> vkStageCreateInfos;
@@ -160,6 +161,15 @@ auto im3e::createVkGraphicsPipeline(const IDevice& device, VkPipelineLayout vkPi
         .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT,
     };
 
+    const VkPipelineDepthStencilStateCreateInfo vkDepthStencilStateCreateInfo{
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
+        .depthTestEnable = VK_TRUE,
+        .depthWriteEnable = VK_TRUE,
+        .depthCompareOp = VK_COMPARE_OP_GREATER_OR_EQUAL,
+        .depthBoundsTestEnable = VK_FALSE,
+        .stencilTestEnable = VK_FALSE,
+    };
+
     const VkPipelineColorBlendAttachmentState vkColorBlendAttachment{
         .blendEnable = VK_FALSE,
         .colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT |
@@ -192,6 +202,7 @@ auto im3e::createVkGraphicsPipeline(const IDevice& device, VkPipelineLayout vkPi
         .pViewportState = &vkViewportStateCreateInfo,
         .pRasterizationState = &vkRasterizationStateCreateInfo,
         .pMultisampleState = &vkMultisampleStateCreateInfo,
+        .pDepthStencilState = &vkDepthStencilStateCreateInfo,
         .pColorBlendState = &vkColorBlendStateCreateInfo,
         .pDynamicState = &vkDynamicStateCreateInfo,
         .layout = vkPipelineLayout,
