@@ -13,6 +13,8 @@ im3e_add_library(
     src/shader_utils.cpp
     src/sync_utils.cpp
     src/utils.cpp
+    src/vulkan_command_barrier_recorder.cpp
+    src/vulkan_command_barrier_recorder.h
     src/vulkan_command_buffer.cpp
     src/vulkan_command_buffer.h
     src/vulkan_command_queue.cpp

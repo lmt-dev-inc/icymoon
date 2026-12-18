@@ -3,6 +3,7 @@
 #include <im3e/test_utils/test_utils.h>
 #include <im3e/vulkan/mock_command_buffer.h>
 #include <im3e/vulkan/mock_device.h>
+#include <im3e/vulkan/mock_image.h>
 
 using namespace im3e;
 
@@ -59,6 +60,20 @@ TEST_F(VulkanCommandBufferTest, constructor)
     VulkanCommandBuffer buffer(m_mockQueue, m_mockDevice, m_mockVkPool, "buffer");
 
     EXPECT_THAT(buffer.getVkCommandBuffer(), Eq(mockVkBuffer));
+}
+
+TEST_F(VulkanCommandBufferTest, startScopedBarrier)
+{
+    auto commandBuffer = createCommandBuffer();
+    auto barrierRecorder = commandBuffer->startScopedBarrier("barrier");
+    ASSERT_THAT(barrierRecorder, NotNull());
+
+    // The barriers are recorded to this command buffer:
+    NiceMock<MockImage> mockImage;
+    barrierRecorder->addImageBarrier(mockImage);
+
+    EXPECT_CALL(m_rMockFcts, vkCmdPipelineBarrier2(m_mockVkCommandBuffer, NotNull()));
+    barrierRecorder.reset();
 }
 
 TEST_F(VulkanCommandBufferTest, setVkSignalSemaphore)

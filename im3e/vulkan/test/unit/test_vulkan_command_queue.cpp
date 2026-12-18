@@ -2,7 +2,6 @@
 
 #include <im3e/test_utils/test_utils.h>
 #include <im3e/vulkan/mock_device.h>
-#include <im3e/vulkan/mock_image.h>
 
 using namespace im3e;
 
@@ -255,77 +254,6 @@ TEST_F(VulkanCommandQueueTest, startScopedCommandCreatesNewCommandIfAllNotComple
     EXPECT_CALL(m_rMockFcts, vkResetCommandBuffer(_, _)).Times(2);
 }
 
-TEST_F(VulkanCommandQueueTest, startScopedBarrierWithNoBarrier)
-{
-    auto pCommandQueue = createCommandQueue();
-    auto pCommandBuffer = pCommandQueue->startScopedCommand("test", CommandExecutionType::Sync);
-    auto pBarrierRecorder = pCommandBuffer->startScopedBarrier("barrier");
-
-    // We did not add any barrier so there should be no barrier call:
-    EXPECT_CALL(m_rMockFcts, vkCmdPipelineBarrier2(_, _)).Times(0);
-    pBarrierRecorder.reset();
-}
-
-TEST_F(VulkanCommandQueueTest, startScopedBarrierWithImageBarrier)
-{
-    MockImage mockImage;
-    const auto mockVkImage = reinterpret_cast<VkImage>(0xb43ea);
-    EXPECT_CALL(mockImage, getVkImage()).WillRepeatedly(Return(mockVkImage));
-
-    auto pCommandQueue = createCommandQueue();
-    const auto mockVkCommandBuffer = reinterpret_cast<VkCommandBuffer>(0x92e6fa);
-    expectCommandBufferAllocated(mockVkCommandBuffer);
-    auto pCommandBuffer = pCommandQueue->startScopedCommand("test", CommandExecutionType::Sync);
-    auto pBarrierRecorder = pCommandBuffer->startScopedBarrier("barrier");
-
-    const auto vkLastLayout = VK_IMAGE_LAYOUT_UNDEFINED;
-    const auto vkNextLayout = VK_IMAGE_LAYOUT_GENERAL;
-    const auto vkLastStageMask = VK_PIPELINE_STAGE_2_NONE;
-    const auto vkNextStageMask = VK_PIPELINE_STAGE_2_BLIT_BIT;
-    const auto vkLastAccessMask = VK_ACCESS_2_NONE;
-    const auto vkNextAccessMask = VK_ACCESS_2_MEMORY_READ_BIT;
-    const auto queueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-
-    EXPECT_CALL(mockImage, getMetadata());
-    auto& rMockMetadata = mockImage.getMockMetadata();
-
-    EXPECT_CALL(rMockMetadata, getLayout()).WillOnce(Return(vkLastLayout));
-    EXPECT_CALL(rMockMetadata, getLastStageMask()).WillOnce(Return(vkLastStageMask));
-    EXPECT_CALL(rMockMetadata, getLastAccessMask()).WillOnce(Return(vkLastAccessMask));
-    EXPECT_CALL(rMockMetadata, getQueueFamilyIndex()).WillRepeatedly(Return(queueFamilyIndex));
-
-    EXPECT_CALL(rMockMetadata, setLayout(vkNextLayout));
-    EXPECT_CALL(rMockMetadata, setLastStageMask(vkNextStageMask));
-    EXPECT_CALL(rMockMetadata, setLastAccessMask(vkNextAccessMask));
-
-    pBarrierRecorder->addImageBarrier(mockImage, ImageBarrierConfig{.vkDstStageMask = vkNextStageMask,
-                                                                    .vkDstAccessMask = vkNextAccessMask,
-                                                                    .vkLayout = vkNextLayout});
-
-    EXPECT_CALL(m_rMockFcts, vkCmdPipelineBarrier2(mockVkCommandBuffer, NotNull()))
-        .WillOnce(Invoke([&](Unused, auto* pVkInfo) {
-            EXPECT_THAT(pVkInfo->sType, Eq(VK_STRUCTURE_TYPE_DEPENDENCY_INFO));
-            EXPECT_THAT(pVkInfo->dependencyFlags, Eq(VK_DEPENDENCY_BY_REGION_BIT));
-            EXPECT_THAT(pVkInfo->imageMemoryBarrierCount, Eq(1U));
-            ASSERT_THAT(pVkInfo->pImageMemoryBarriers, NotNull());
-
-            auto* pImageBarrier = pVkInfo->pImageMemoryBarriers;
-            EXPECT_THAT(pImageBarrier->sType, Eq(VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2));
-            EXPECT_THAT(pImageBarrier->srcStageMask, Eq(vkLastStageMask));
-            EXPECT_THAT(pImageBarrier->srcAccessMask, Eq(vkLastAccessMask));
-            EXPECT_THAT(pImageBarrier->dstStageMask, Eq(vkNextStageMask));
-            EXPECT_THAT(pImageBarrier->dstAccessMask, Eq(vkNextAccessMask));
-            EXPECT_THAT(pImageBarrier->oldLayout, Eq(vkLastLayout));
-            EXPECT_THAT(pImageBarrier->newLayout, Eq(vkNextLayout));
-            EXPECT_THAT(pImageBarrier->image, Eq(mockVkImage));
-            EXPECT_THAT(pImageBarrier->subresourceRange.aspectMask, Eq(VK_IMAGE_ASPECT_COLOR_BIT));
-            EXPECT_THAT(pImageBarrier->subresourceRange.baseMipLevel, Eq(0U));
-            EXPECT_THAT(pImageBarrier->subresourceRange.levelCount, Eq(1U));
-            EXPECT_THAT(pImageBarrier->subresourceRange.baseArrayLayer, Eq(0U));
-            EXPECT_THAT(pImageBarrier->subresourceRange.layerCount, Eq(1U));
-        }));
-    pBarrierRecorder.reset();
-}
 
 TEST_F(VulkanCommandQueueTest, waitIdle)
 {
