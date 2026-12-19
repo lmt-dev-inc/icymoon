@@ -280,7 +280,7 @@ void Presenter::reset()
     m_commandFutures.resize(m_images.size());
     m_commandIndex = {};
 
-    m_framePipeline->resize(m_vkExtent, static_cast<uint32_t>(m_images.size()));
+    m_framePipeline->resize(m_vkExtent, vkCreateInfo.imageFormat, static_cast<uint32_t>(m_images.size()));
 
     m_isOutOfDate = false;
     m_logger->debug(fmt::format("Successfully initialized swapchain with {} images", m_images.size()));

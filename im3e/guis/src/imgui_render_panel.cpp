@@ -187,7 +187,7 @@ void ImguiRenderPanel::draw(const ICommandBuffer& rCommandBuffer)
 
 void ImguiRenderPanel::onWindowResized(const VkExtent2D& rVkWindowSize, VkFormat vkFormat, uint32_t frameInFlightCount)
 {
-    m_pFramePipeline->resize(rVkWindowSize, frameInFlightCount);
+    m_pFramePipeline->resize(rVkWindowSize, vkFormat, frameInFlightCount);
 
     // The render output has the format ImGui composes in. The frame pipeline blits its linear output to it, which
     // encodes it if the format is sRGB, and ImGui samples it through a UNORM view, which reads the encoded values as

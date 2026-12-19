@@ -41,7 +41,7 @@ public:
                                    VK_IMAGE_LAYOUT_GENERAL, &m_vkClearColor, 1U, &vkRange);
     }
 
-    void resize(const VkExtent2D&, uint32_t) override {}
+    void resize(const VkExtent2D&, VkFormat, uint32_t) override {}
 
     auto getDevice() const -> std::shared_ptr<const IDevice> override { return m_pDevice; }
 

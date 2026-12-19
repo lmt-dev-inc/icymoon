@@ -187,7 +187,7 @@ void AnariFramePipeline::prepareExecution(const ICommandBuffer& rCommandBuffer, 
     m_renderingFrame = true;
 }
 
-void AnariFramePipeline::resize(const VkExtent2D& rVkExtent, uint32_t)
+void AnariFramePipeline::resize(const VkExtent2D& rVkExtent, VkFormat, uint32_t)
 {
     m_pAnFrame.reset();
     m_pImage.reset();

@@ -21,10 +21,7 @@ using namespace im3e;
 
 namespace {
 
-constexpr VulkanRenderTargetFormat RenderFormat{
-    .vkColorFormat = VK_FORMAT_R8G8B8A8_UNORM,
-    .vkDepthFormat = VK_FORMAT_D32_SFLOAT,
-};
+constexpr VkFormat DepthFormat = VK_FORMAT_D32_SFLOAT;
 
 auto calculateViewProjectionMatrix(const VkExtent2D& vkViewportSize, const ICamera& camera)
 {
@@ -44,7 +41,6 @@ public:
       , m_logger(m_device->createLogger("VulkanFramePipeline"))
       , m_scene(throwIfArgNull(std::move(scene), "Vulkan frame pipeline requires a scene"))
       , m_camera(throwIfArgNull(std::move(camera), "Vulkan frame pipeline requires a camera"))
-      , m_planeRenderer(createVulkanPlaneRenderer(m_device, RenderFormat))
     {
     }
 
@@ -61,9 +57,21 @@ public:
                                           m_scene->getPlanes());
     }
 
-    void resize(const VkExtent2D& vkExtent, [[maybe_unused]] uint32_t frameInFlightCount) override
+    void resize(const VkExtent2D& vkExtent, VkFormat vkFormat, [[maybe_unused]] uint32_t frameInFlightCount) override
     {
-        m_renderTarget = createVulkanRenderTarget(m_device, RenderFormat, vkExtent);
+        // The color image has the format of the output image, so that it can later be resolved into it when rendering
+        // with multi-sampling. With an sRGB format, the hardware still blends in linear space.
+        const VulkanRenderTargetFormat format{
+            .vkColorFormat = vkFormat,
+            .vkDepthFormat = DepthFormat,
+        };
+
+        // The graphics pipelines of the renderers depend on the format, not on the extent:
+        if (!m_renderTarget || m_renderTarget->getFormat().vkColorFormat != vkFormat)
+        {
+            m_planeRenderer = createVulkanPlaneRenderer(m_device, format);
+        }
+        m_renderTarget = createVulkanRenderTarget(m_device, format, vkExtent);
     }
 
     auto getDevice() const -> std::shared_ptr<const IDevice> override { return m_device; }

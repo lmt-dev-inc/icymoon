@@ -84,7 +84,7 @@ void PipelineIntegrationTest::initialize(Config config, std::unique_ptr<IFramePi
     throwIfArgNull(framePipeline.get(), "Cannot initialize pipeline integration test without a pipeline");
 
     std::shared_ptr<IFramePipeline> pSharedPipeline(std::move(framePipeline));
-    pSharedPipeline->resize(config.vkOutputExtent, config.frameInFlightCount);
+    pSharedPipeline->resize(config.vkOutputExtent, config.vkOutputFormat, config.frameInFlightCount);
     initialize(std::move(config),
                [pSharedPipeline, vkViewportSize = config.vkOutputExtent](auto& commandBuffer, auto image) {
                    pSharedPipeline->prepareExecution(commandBuffer, vkViewportSize, std::move(image));
