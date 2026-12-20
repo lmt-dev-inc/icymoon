@@ -13,6 +13,7 @@ struct ImageConfig
     VkFormat vkFormat = VK_FORMAT_UNDEFINED;
     VkImageUsageFlags vkUsage{};
     VkImageCreateFlags vkCreateFlags{};
+    VkSampleCountFlagBits vkSampleCount = VK_SAMPLE_COUNT_1_BIT;
 };
 
 class IImageView

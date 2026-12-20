@@ -67,7 +67,7 @@ struct VulkanImageBuffer
             },
             .mipLevels = 1U,
             .arrayLayers = 1U,
-            .samples = VK_SAMPLE_COUNT_1_BIT,
+            .samples = config.vkSampleCount,
             .tiling = vkTiling,
             .usage = m_config.vkUsage,
         };

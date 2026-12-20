@@ -9,42 +9,43 @@ using namespace im3e;
 
 struct ImageFactoryTest : public Test
 {
-    auto createFactory() { return createVulkanImageFactory(m_pMockDevice, m_pMockAllocator); }
-
-    void expectDebugNameSet(VkObjectType vkExpectedType, void* pVkExpectedObject, std::string expectedName)
+    void expectDebugNameSet(VkObjectType vkExpectedType, void* vkExpectedObject, std::string expectedName)
     {
         EXPECT_CALL(m_rMockFcts, vkSetDebugUtilsObjectNameEXT(m_mockVkDevice, NotNull()))
-            .WillOnce(Invoke([vkExpectedType, pVkExpectedObject, expectedName](Unused, auto* pDebugInfo) {
-                EXPECT_THAT(pDebugInfo->sType, Eq(VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT));
-                EXPECT_THAT(pDebugInfo->objectType, Eq(vkExpectedType));
-                EXPECT_THAT(pDebugInfo->objectHandle, Eq(reinterpret_cast<uint64_t>(pVkExpectedObject)));
-                EXPECT_THAT(pDebugInfo->pObjectName, StrEq(expectedName));
+            .WillOnce(Invoke([vkExpectedType, vkExpectedObject, expectedName](Unused, auto* vkDebugInfo) {
+                EXPECT_THAT(vkDebugInfo->sType, Eq(VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT));
+                EXPECT_THAT(vkDebugInfo->objectType, Eq(vkExpectedType));
+                EXPECT_THAT(vkDebugInfo->objectHandle, Eq(reinterpret_cast<uint64_t>(vkExpectedObject)));
+                EXPECT_THAT(vkDebugInfo->pObjectName, StrEq(expectedName));
                 return VK_SUCCESS;
             }));
     }
 
-    std::shared_ptr<MockDevice> m_pMockDevice = std::make_shared<NiceMock<MockDevice>>();
-    std::shared_ptr<MockVulkanMemoryAllocator> m_pMockAllocator = std::make_shared<MockVulkanMemoryAllocator>();
+    std::shared_ptr<MockDevice> m_mockDevice = std::make_shared<NiceMock<MockDevice>>();
+    std::shared_ptr<MockVulkanMemoryAllocator> m_mockAllocator = std::make_shared<MockVulkanMemoryAllocator>();
 
-    VkDevice m_mockVkDevice = m_pMockDevice->getMockVkDevice();
-    MockVulkanDeviceFcts& m_rMockFcts = m_pMockDevice->getMockDeviceFcts();
+    std::unique_ptr<IImageFactory> m_factory = createVulkanImageFactory(m_mockDevice, m_mockAllocator);
+
+    VkDevice m_mockVkDevice = m_mockDevice->getMockVkDevice();
+    MockVulkanDeviceFcts& m_rMockFcts = m_mockDevice->getMockDeviceFcts();
+
+    const VkImage m_mockVkImage = reinterpret_cast<VkImage>(0x42d3e);
+    const VmaAllocation m_mockVmaAllocation = reinterpret_cast<VmaAllocation>(0xbd23a1);
 };
 
 TEST_F(ImageFactoryTest, createVulkanImageFactoryThrowsIfAllocatorNull)
 {
-    EXPECT_THROW(auto pFactory = createVulkanImageFactory(m_pMockDevice, nullptr), std::invalid_argument);
+    EXPECT_THROW(auto factory = createVulkanImageFactory(m_mockDevice, nullptr), std::invalid_argument);
 }
 
 TEST_F(ImageFactoryTest, createVulkanImageFactory)
 {
-    auto pFactory = createFactory();
-    ASSERT_THAT(pFactory, NotNull());
+    auto factory = createVulkanImageFactory(m_mockDevice, m_mockAllocator);
+    ASSERT_THAT(factory, NotNull());
 }
 
 TEST_F(ImageFactoryTest, createImage)
 {
-    auto pFactory = createFactory();
-
     const ImageConfig imageConfig{
         .name = "testImage",
         .vkExtent{.width = 1920U, .height = 1080U},
@@ -52,102 +53,122 @@ TEST_F(ImageFactoryTest, createImage)
         .vkUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
         .vkCreateFlags = VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT,
     };
-    const auto vkImage = reinterpret_cast<VkImage>(0xab34ef56);
-    const auto vmaAllocation = reinterpret_cast<VmaAllocation>(0x542e8ce);
+    const auto mockVkImage = reinterpret_cast<VkImage>(0xab34ef56);
+    const auto mockVmaAllocation = reinterpret_cast<VmaAllocation>(0x542e8ce);
 
-    EXPECT_CALL(*m_pMockAllocator, createImage(NotNull(), NotNull(), NotNull(), NotNull(), NotNull()))
-        .WillOnce(Invoke([&](const VkImageCreateInfo* pVkCreateInfo, const VmaAllocationCreateInfo* pVmaCreateInfo,
-                             VkImage* pVkImage, VmaAllocation* pVmaAllocation, VmaAllocationInfo*) {
-            EXPECT_THAT(pVkCreateInfo->sType, Eq(VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO));
-            EXPECT_THAT(pVkCreateInfo->flags, Eq(imageConfig.vkCreateFlags));
-            EXPECT_THAT(pVkCreateInfo->imageType, Eq(VK_IMAGE_TYPE_2D));
-            EXPECT_THAT(pVkCreateInfo->format, Eq(imageConfig.vkFormat));
-            EXPECT_THAT(pVkCreateInfo->extent.width, Eq(imageConfig.vkExtent.width));
-            EXPECT_THAT(pVkCreateInfo->extent.height, Eq(imageConfig.vkExtent.height));
-            EXPECT_THAT(pVkCreateInfo->extent.depth, Eq(1U));
-            EXPECT_THAT(pVkCreateInfo->mipLevels, Eq(1U));
-            EXPECT_THAT(pVkCreateInfo->arrayLayers, Eq(1U));
-            EXPECT_THAT(pVkCreateInfo->samples, Eq(VK_SAMPLE_COUNT_1_BIT));
-            EXPECT_THAT(pVkCreateInfo->tiling, Eq(VK_IMAGE_TILING_OPTIMAL));
-            EXPECT_THAT(pVkCreateInfo->usage, Eq(imageConfig.vkUsage));
+    EXPECT_CALL(*m_mockAllocator, createImage(NotNull(), NotNull(), NotNull(), NotNull(), NotNull()))
+        .WillOnce(Invoke([&](const VkImageCreateInfo* vkCreateInfo, const VmaAllocationCreateInfo* vmaCreateInfo,
+                             VkImage* vkImage, VmaAllocation* vmaAllocation, VmaAllocationInfo*) {
+            EXPECT_THAT(vkCreateInfo->sType, Eq(VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO));
+            EXPECT_THAT(vkCreateInfo->flags, Eq(imageConfig.vkCreateFlags));
+            EXPECT_THAT(vkCreateInfo->imageType, Eq(VK_IMAGE_TYPE_2D));
+            EXPECT_THAT(vkCreateInfo->format, Eq(imageConfig.vkFormat));
+            EXPECT_THAT(vkCreateInfo->extent.width, Eq(imageConfig.vkExtent.width));
+            EXPECT_THAT(vkCreateInfo->extent.height, Eq(imageConfig.vkExtent.height));
+            EXPECT_THAT(vkCreateInfo->extent.depth, Eq(1U));
+            EXPECT_THAT(vkCreateInfo->mipLevels, Eq(1U));
+            EXPECT_THAT(vkCreateInfo->arrayLayers, Eq(1U));
+            EXPECT_THAT(vkCreateInfo->samples, Eq(VK_SAMPLE_COUNT_1_BIT));
+            EXPECT_THAT(vkCreateInfo->tiling, Eq(VK_IMAGE_TILING_OPTIMAL));
+            EXPECT_THAT(vkCreateInfo->usage, Eq(imageConfig.vkUsage));
 
-            EXPECT_THAT(pVmaCreateInfo->flags, Eq(VMA_ALLOCATION_CREATE_USER_DATA_COPY_STRING_BIT));
-            EXPECT_THAT(pVmaCreateInfo->usage, Eq(VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE));
-            EXPECT_THAT(reinterpret_cast<const char*>(pVmaCreateInfo->pUserData), StrEq(imageConfig.name));
+            EXPECT_THAT(vmaCreateInfo->flags, Eq(VMA_ALLOCATION_CREATE_USER_DATA_COPY_STRING_BIT));
+            EXPECT_THAT(vmaCreateInfo->usage, Eq(VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE));
+            EXPECT_THAT(reinterpret_cast<const char*>(vmaCreateInfo->pUserData), StrEq(imageConfig.name));
 
-            *pVkImage = vkImage;
-            *pVmaAllocation = vmaAllocation;
+            *vkImage = mockVkImage;
+            *vmaAllocation = mockVmaAllocation;
             return VK_SUCCESS;
         }));
-    expectDebugNameSet(VK_OBJECT_TYPE_IMAGE, vkImage, "Im3eImage.testImage");
+    expectDebugNameSet(VK_OBJECT_TYPE_IMAGE, mockVkImage, "Im3eImage.testImage");
 
-    auto pImage = pFactory->createImage(imageConfig);
-    ASSERT_THAT(pImage, NotNull());
-    EXPECT_THAT(pImage->getVkImage(), Eq(vkImage));
-    EXPECT_THAT(pImage->getVkExtent(), Eq(imageConfig.vkExtent));
-    EXPECT_THAT(pImage->getVkFormat(), Eq(imageConfig.vkFormat));
+    auto image = m_factory->createImage(imageConfig);
+    ASSERT_THAT(image, NotNull());
+    EXPECT_THAT(image->getVkImage(), Eq(mockVkImage));
+    EXPECT_THAT(image->getVkExtent(), Eq(imageConfig.vkExtent));
+    EXPECT_THAT(image->getVkFormat(), Eq(imageConfig.vkFormat));
 
-    auto vkSubresourceLayers = pImage->getVkSubresourceLayers();
+    auto vkSubresourceLayers = image->getVkSubresourceLayers();
     EXPECT_THAT(vkSubresourceLayers.aspectMask, Eq(VK_IMAGE_ASPECT_COLOR_BIT));
     EXPECT_THAT(vkSubresourceLayers.mipLevel, Eq(0U));
     EXPECT_THAT(vkSubresourceLayers.baseArrayLayer, Eq(0U));
     EXPECT_THAT(vkSubresourceLayers.layerCount, Eq(1U));
 
-    EXPECT_CALL(*m_pMockAllocator, destroyImage(Eq(vkImage), Eq(vmaAllocation)));
+    EXPECT_CALL(*m_mockAllocator, destroyImage(Eq(mockVkImage), Eq(mockVmaAllocation)));
+}
+
+TEST_F(ImageFactoryTest, createImage_sampleCount)
+{
+    const ImageConfig imageConfig{
+        .name = "testImage",
+        .vkExtent{.width = 1920U, .height = 1080U},
+        .vkFormat = VK_FORMAT_R32G32B32A32_SFLOAT,
+        .vkUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+        .vkCreateFlags = VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT,
+        .vkSampleCount = VK_SAMPLE_COUNT_16_BIT,
+    };
+
+    EXPECT_CALL(*m_mockAllocator, createImage(NotNull(), NotNull(), NotNull(), NotNull(), NotNull()))
+        .WillOnce(Invoke(
+            [&](const VkImageCreateInfo* vkCreateInfo, Unused, VkImage* vkImage, VmaAllocation* vmaAllocation, Unused) {
+                EXPECT_THAT(vkCreateInfo->samples, Eq(imageConfig.vkSampleCount));
+                *vkImage = m_mockVkImage;
+                *vmaAllocation = m_mockVmaAllocation;
+                return VK_SUCCESS;
+            }));
+
+    auto image = m_factory->createImage(imageConfig);
+    EXPECT_THAT(image, NotNull());
 }
 
 TEST_F(ImageFactoryTest, createImage_depthBuffer)
 {
-    auto pFactory = createFactory();
-
     const ImageConfig imageConfig{
         .name = "depthBuffer",
         .vkExtent{.width = 800U, .height = 600U},
         .vkFormat = VK_FORMAT_D32_SFLOAT,
         .vkUsage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
     };
-    const auto vkImage = reinterpret_cast<VkImage>(0x2345f);
-    const auto vmaAllocation = reinterpret_cast<VmaAllocation>(0xafd3e4);
+    const auto mockVkImage = reinterpret_cast<VkImage>(0x2345f);
+    const auto mockVmaAllocation = reinterpret_cast<VmaAllocation>(0xafd3e4);
 
-    EXPECT_CALL(*m_pMockAllocator, createImage(NotNull(), NotNull(), NotNull(), NotNull(), NotNull()))
-        .WillOnce(Invoke([&](const VkImageCreateInfo* pVkCreateInfo, const VmaAllocationCreateInfo*, VkImage* pVkImage,
-                             VmaAllocation* pVmaAllocation, VmaAllocationInfo*) {
-            EXPECT_THAT(pVkCreateInfo->sType, Eq(VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO));
-            EXPECT_THAT(pVkCreateInfo->format, Eq(imageConfig.vkFormat));
-            EXPECT_THAT(pVkCreateInfo->extent.width, Eq(imageConfig.vkExtent.width));
-            EXPECT_THAT(pVkCreateInfo->extent.height, Eq(imageConfig.vkExtent.height));
-            EXPECT_THAT(pVkCreateInfo->extent.depth, Eq(1U));
-            EXPECT_THAT(pVkCreateInfo->mipLevels, Eq(1U));
-            EXPECT_THAT(pVkCreateInfo->arrayLayers, Eq(1U));
-            EXPECT_THAT(pVkCreateInfo->samples, Eq(VK_SAMPLE_COUNT_1_BIT));
-            EXPECT_THAT(pVkCreateInfo->tiling, Eq(VK_IMAGE_TILING_OPTIMAL));
-            EXPECT_THAT(pVkCreateInfo->usage, Eq(imageConfig.vkUsage));
+    EXPECT_CALL(*m_mockAllocator, createImage(NotNull(), NotNull(), NotNull(), NotNull(), NotNull()))
+        .WillOnce(Invoke([&](const VkImageCreateInfo* vkCreateInfo, const VmaAllocationCreateInfo*, VkImage* vkImage,
+                             VmaAllocation* vmaAllocation, VmaAllocationInfo*) {
+            EXPECT_THAT(vkCreateInfo->sType, Eq(VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO));
+            EXPECT_THAT(vkCreateInfo->format, Eq(imageConfig.vkFormat));
+            EXPECT_THAT(vkCreateInfo->extent.width, Eq(imageConfig.vkExtent.width));
+            EXPECT_THAT(vkCreateInfo->extent.height, Eq(imageConfig.vkExtent.height));
+            EXPECT_THAT(vkCreateInfo->extent.depth, Eq(1U));
+            EXPECT_THAT(vkCreateInfo->mipLevels, Eq(1U));
+            EXPECT_THAT(vkCreateInfo->arrayLayers, Eq(1U));
+            EXPECT_THAT(vkCreateInfo->samples, Eq(VK_SAMPLE_COUNT_1_BIT));
+            EXPECT_THAT(vkCreateInfo->tiling, Eq(VK_IMAGE_TILING_OPTIMAL));
+            EXPECT_THAT(vkCreateInfo->usage, Eq(imageConfig.vkUsage));
 
-            *pVkImage = vkImage;
-            *pVmaAllocation = vmaAllocation;
+            *vkImage = mockVkImage;
+            *vmaAllocation = mockVmaAllocation;
             return VK_SUCCESS;
         }));
-    expectDebugNameSet(VK_OBJECT_TYPE_IMAGE, vkImage, "Im3eImage.depthBuffer");
+    expectDebugNameSet(VK_OBJECT_TYPE_IMAGE, mockVkImage, "Im3eImage.depthBuffer");
 
-    auto pImage = pFactory->createImage(imageConfig);
-    ASSERT_THAT(pImage, NotNull());
-    EXPECT_THAT(pImage->getVkImage(), Eq(vkImage));
-    EXPECT_THAT(pImage->getVkExtent(), Eq(imageConfig.vkExtent));
-    EXPECT_THAT(pImage->getVkFormat(), Eq(imageConfig.vkFormat));
+    auto image = m_factory->createImage(imageConfig);
+    ASSERT_THAT(image, NotNull());
+    EXPECT_THAT(image->getVkImage(), Eq(mockVkImage));
+    EXPECT_THAT(image->getVkExtent(), Eq(imageConfig.vkExtent));
+    EXPECT_THAT(image->getVkFormat(), Eq(imageConfig.vkFormat));
 
-    auto vkSubresourceLayers = pImage->getVkSubresourceLayers();
+    auto vkSubresourceLayers = image->getVkSubresourceLayers();
     EXPECT_THAT(vkSubresourceLayers.aspectMask, Eq(VK_IMAGE_ASPECT_DEPTH_BIT));
     EXPECT_THAT(vkSubresourceLayers.mipLevel, Eq(0U));
     EXPECT_THAT(vkSubresourceLayers.baseArrayLayer, Eq(0U));
     EXPECT_THAT(vkSubresourceLayers.layerCount, Eq(1U));
 
-    EXPECT_CALL(*m_pMockAllocator, destroyImage(Eq(vkImage), Eq(vmaAllocation)));
+    EXPECT_CALL(*m_mockAllocator, destroyImage(Eq(mockVkImage), Eq(mockVmaAllocation)));
 }
 
 TEST_F(ImageFactoryTest, createHostVisibleImage)
 {
-    auto pFactory = createFactory();
-
     const ImageConfig imageConfig{
         .name = "testImage",
         .vkExtent{.width = 3840U, .height = 2160U},
@@ -155,62 +176,62 @@ TEST_F(ImageFactoryTest, createHostVisibleImage)
         .vkUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
         .vkCreateFlags = VK_IMAGE_CREATE_EXTENDED_USAGE_BIT,
     };
-    const auto vkImage = reinterpret_cast<VkImage>(0x28e45cad);
-    const auto vmaAllocation = reinterpret_cast<VmaAllocation>(0xd1a2e45f);
-    const auto vkDeviceMemory = reinterpret_cast<VkDeviceMemory>(0x45efac3);
+    const auto mockVkImage = reinterpret_cast<VkImage>(0x28e45cad);
+    const auto mockVmaAllocation = reinterpret_cast<VmaAllocation>(0xd1a2e45f);
+    const auto mockVkDeviceMemory = reinterpret_cast<VkDeviceMemory>(0x45efac3);
     const VkDeviceSize memOffset = 123U;
     const VkDeviceSize memSize = 234U;
     const VkDeviceSize rowPitch = 32U;
 
-    EXPECT_CALL(*m_pMockAllocator, createImage(NotNull(), NotNull(), NotNull(), NotNull(), NotNull()))
-        .WillOnce(Invoke([&](const VkImageCreateInfo* pVkCreateInfo, const VmaAllocationCreateInfo* pVmaCreateInfo,
-                             VkImage* pVkImage, VmaAllocation* pVmaAllocation, VmaAllocationInfo* pVmaAllocationInfo) {
-            EXPECT_THAT(pVkCreateInfo->sType, Eq(VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO));
-            EXPECT_THAT(pVkCreateInfo->flags, Eq(imageConfig.vkCreateFlags));
-            EXPECT_THAT(pVkCreateInfo->imageType, Eq(VK_IMAGE_TYPE_2D));
-            EXPECT_THAT(pVkCreateInfo->format, Eq(imageConfig.vkFormat));
-            EXPECT_THAT(pVkCreateInfo->extent.width, Eq(imageConfig.vkExtent.width));
-            EXPECT_THAT(pVkCreateInfo->extent.height, Eq(imageConfig.vkExtent.height));
-            EXPECT_THAT(pVkCreateInfo->extent.depth, Eq(1U));
-            EXPECT_THAT(pVkCreateInfo->mipLevels, Eq(1U));
-            EXPECT_THAT(pVkCreateInfo->arrayLayers, Eq(1U));
-            EXPECT_THAT(pVkCreateInfo->samples, Eq(VK_SAMPLE_COUNT_1_BIT));
-            EXPECT_THAT(pVkCreateInfo->tiling, Eq(VK_IMAGE_TILING_LINEAR));
-            EXPECT_THAT(pVkCreateInfo->usage, Eq(imageConfig.vkUsage));
+    EXPECT_CALL(*m_mockAllocator, createImage(NotNull(), NotNull(), NotNull(), NotNull(), NotNull()))
+        .WillOnce(Invoke([&](const VkImageCreateInfo* vkCreateInfo, const VmaAllocationCreateInfo* vmaCreateInfo,
+                             VkImage* vkImage, VmaAllocation* vmaAllocation, VmaAllocationInfo* vmaAllocationInfo) {
+            EXPECT_THAT(vkCreateInfo->sType, Eq(VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO));
+            EXPECT_THAT(vkCreateInfo->flags, Eq(imageConfig.vkCreateFlags));
+            EXPECT_THAT(vkCreateInfo->imageType, Eq(VK_IMAGE_TYPE_2D));
+            EXPECT_THAT(vkCreateInfo->format, Eq(imageConfig.vkFormat));
+            EXPECT_THAT(vkCreateInfo->extent.width, Eq(imageConfig.vkExtent.width));
+            EXPECT_THAT(vkCreateInfo->extent.height, Eq(imageConfig.vkExtent.height));
+            EXPECT_THAT(vkCreateInfo->extent.depth, Eq(1U));
+            EXPECT_THAT(vkCreateInfo->mipLevels, Eq(1U));
+            EXPECT_THAT(vkCreateInfo->arrayLayers, Eq(1U));
+            EXPECT_THAT(vkCreateInfo->samples, Eq(VK_SAMPLE_COUNT_1_BIT));
+            EXPECT_THAT(vkCreateInfo->tiling, Eq(VK_IMAGE_TILING_LINEAR));
+            EXPECT_THAT(vkCreateInfo->usage, Eq(imageConfig.vkUsage));
 
-            EXPECT_THAT(pVmaCreateInfo->flags, Eq(VMA_ALLOCATION_CREATE_USER_DATA_COPY_STRING_BIT |
-                                                  VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT));
-            EXPECT_THAT(pVmaCreateInfo->usage, Eq(VMA_MEMORY_USAGE_AUTO_PREFER_HOST));
-            EXPECT_THAT(reinterpret_cast<const char*>(pVmaCreateInfo->pUserData), StrEq(imageConfig.name));
+            EXPECT_THAT(vmaCreateInfo->flags, Eq(VMA_ALLOCATION_CREATE_USER_DATA_COPY_STRING_BIT |
+                                                 VMA_ALLOCATION_CREATE_HOST_ACCESS_RANDOM_BIT));
+            EXPECT_THAT(vmaCreateInfo->usage, Eq(VMA_MEMORY_USAGE_AUTO_PREFER_HOST));
+            EXPECT_THAT(reinterpret_cast<const char*>(vmaCreateInfo->pUserData), StrEq(imageConfig.name));
 
-            *pVkImage = vkImage;
-            *pVmaAllocation = vmaAllocation;
-            pVmaAllocationInfo->deviceMemory = vkDeviceMemory;
-            pVmaAllocationInfo->offset = memOffset;
-            pVmaAllocationInfo->size = memSize;
+            *vkImage = mockVkImage;
+            *vmaAllocation = mockVmaAllocation;
+            vmaAllocationInfo->deviceMemory = mockVkDeviceMemory;
+            vmaAllocationInfo->offset = memOffset;
+            vmaAllocationInfo->size = memSize;
             return VK_SUCCESS;
         }));
-    EXPECT_CALL(m_rMockFcts, vkGetImageSubresourceLayout(m_mockVkDevice, vkImage, NotNull(), NotNull()))
-        .WillOnce(Invoke([&](Unused, Unused, const VkImageSubresource* pVkSubresource, VkSubresourceLayout* pVkLayout) {
-            EXPECT_THAT(pVkSubresource->aspectMask, Eq(VK_IMAGE_ASPECT_COLOR_BIT));
-            EXPECT_THAT(pVkSubresource->mipLevel, Eq(0U));
-            EXPECT_THAT(pVkSubresource->arrayLayer, Eq(0U));
-            pVkLayout->rowPitch = rowPitch;
+    EXPECT_CALL(m_rMockFcts, vkGetImageSubresourceLayout(m_mockVkDevice, mockVkImage, NotNull(), NotNull()))
+        .WillOnce(Invoke([&](Unused, Unused, const VkImageSubresource* vkSubresource, VkSubresourceLayout* vkLayout) {
+            EXPECT_THAT(vkSubresource->aspectMask, Eq(VK_IMAGE_ASPECT_COLOR_BIT));
+            EXPECT_THAT(vkSubresource->mipLevel, Eq(0U));
+            EXPECT_THAT(vkSubresource->arrayLayer, Eq(0U));
+            vkLayout->rowPitch = rowPitch;
         }));
-    expectDebugNameSet(VK_OBJECT_TYPE_IMAGE, vkImage, "Im3eImage.testImage");
+    expectDebugNameSet(VK_OBJECT_TYPE_IMAGE, mockVkImage, "Im3eImage.testImage");
 
-    auto pImage = pFactory->createHostVisibleImage(imageConfig);
-    ASSERT_THAT(pImage, NotNull());
-    EXPECT_THAT(pImage->getVkImage(), Eq(vkImage));
-    EXPECT_THAT(pImage->getVkExtent(), Eq(imageConfig.vkExtent));
-    EXPECT_THAT(pImage->getVkFormat(), Eq(imageConfig.vkFormat));
+    auto image = m_factory->createHostVisibleImage(imageConfig);
+    ASSERT_THAT(image, NotNull());
+    EXPECT_THAT(image->getVkImage(), Eq(mockVkImage));
+    EXPECT_THAT(image->getVkExtent(), Eq(imageConfig.vkExtent));
+    EXPECT_THAT(image->getVkFormat(), Eq(imageConfig.vkFormat));
 
     auto* pData = reinterpret_cast<uint8_t*>(0xb43e2a67cf);
-    EXPECT_CALL(*m_pMockAllocator, mapMemory(vmaAllocation, NotNull())).WillOnce(Invoke([&](Unused, void** ppData) {
+    EXPECT_CALL(*m_mockAllocator, mapMemory(mockVmaAllocation, NotNull())).WillOnce(Invoke([&](Unused, void** ppData) {
         *ppData = pData;
         return VK_SUCCESS;
     }));
-    auto pMapping = pImage->map();
+    auto pMapping = image->map();
 
     ASSERT_THAT(pMapping, NotNull());
     EXPECT_THAT(pMapping->getData(), Eq(pData));
@@ -218,10 +239,10 @@ TEST_F(ImageFactoryTest, createHostVisibleImage)
     EXPECT_THAT(pMapping->getSizeInBytes(), Eq(memSize));
     EXPECT_THAT(pMapping->getRowPitch(), Eq(rowPitch));
 
-    EXPECT_CALL(*m_pMockAllocator, unmapMemory(vmaAllocation));
+    EXPECT_CALL(*m_mockAllocator, unmapMemory(mockVmaAllocation));
     pMapping.reset();
 
-    EXPECT_CALL(*m_pMockAllocator, destroyImage(Eq(vkImage), Eq(vmaAllocation)));
+    EXPECT_CALL(*m_mockAllocator, destroyImage(Eq(mockVkImage), Eq(mockVmaAllocation)));
 }
 
 struct ImageViewTest : public ImageFactoryTest
@@ -229,15 +250,15 @@ struct ImageViewTest : public ImageFactoryTest
     ImageViewTest()
     {
         EXPECT_CALL(m_rMockFcts, vkSetDebugUtilsObjectNameEXT(_, _)).Times(AnyNumber());
-        EXPECT_CALL(*m_pMockAllocator, createImage(NotNull(), NotNull(), NotNull(), NotNull(), NotNull()))
+        EXPECT_CALL(*m_mockAllocator, createImage(NotNull(), NotNull(), NotNull(), NotNull(), NotNull()))
             .WillOnce(Invoke([this](Unused, Unused, VkImage* vkImage, VmaAllocation* vmaAllocation, Unused) {
                 *vkImage = m_vkImage;
                 *vmaAllocation = m_vmaAllocation;
                 return VK_SUCCESS;
             }));
-        EXPECT_CALL(*m_pMockAllocator, destroyImage(Eq(m_vkImage), Eq(m_vmaAllocation)));
+        EXPECT_CALL(*m_mockAllocator, destroyImage(Eq(m_vkImage), Eq(m_vmaAllocation)));
 
-        m_image = createFactory()->createImage(ImageConfig{
+        m_image = m_factory->createImage(ImageConfig{
             .name = "testImage",
             .vkExtent{.width = 64U, .height = 32U},
             .vkFormat = ImageFormat,
