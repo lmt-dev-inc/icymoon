@@ -6,15 +6,14 @@ Done before this list: the render target's color image has the format of the out
 
 ## 1. Multisampled images
 
-- [ ] Add a sample count to `ImageConfig` (`im3e/vulkan/image.h`), `VK_SAMPLE_COUNT_1_BIT` by default.
-- [ ] Use it in `VkImageCreateInfo::samples` in [vulkan_images.cpp](../../im3e/vulkan/lib/src/vulkan_images.cpp), instead of the hard-coded `VK_SAMPLE_COUNT_1_BIT`.
-- [ ] Update the unit tests that check `samples` in [test_vulkan_images.cpp](../../im3e/vulkan/test/unit/test_vulkan_images.cpp), and add one with a sample count other than 1.
-- [ ] Optional: let multisampled attachments use `VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT` with lazily allocated memory, as they are never read after the render pass. It saves memory on tiled GPUs.
+- [x] Add a sample count to `ImageConfig` (`im3e/vulkan/image.h`), `VK_SAMPLE_COUNT_1_BIT` by default.
+- [x] Use it in `VkImageCreateInfo::samples` in [vulkan_images.cpp](../../im3e/vulkan/lib/src/vulkan_images.cpp), instead of the hard-coded `VK_SAMPLE_COUNT_1_BIT`.
+- [x] Update the unit tests that check `samples` in [test_vulkan_images.cpp](../../im3e/vulkan/test/unit/test_vulkan_images.cpp), and add one with a sample count other than 1.
 
 ## 2. Supported sample counts
 
-- [ ] Query the sample counts the device supports for the render target: `framebufferColorSampleCounts & framebufferDepthSampleCounts` from `VkPhysicalDeviceLimits`. MSAA is not a feature to enable at device creation.
-- [ ] Decide where it lives: on `IDevice` (and `MockDevice`), or a helper in `im3e_vulkan` taking the physical device.
+- [x] Query the sample counts the device supports for the render target: `framebufferColorSampleCounts & framebufferDepthSampleCounts` from `VkPhysicalDeviceLimits`. MSAA is not a feature to enable at device creation.
+- [x] Decide where it lives: on `IDevice` (and `MockDevice`), or a helper in `im3e_vulkan` taking the physical device.
 - [ ] Add a helper that picks the highest supported count not above a requested one, e.g. 4 requested on a device supporting 1 and 2 gives 2.
 - [ ] Unit tests for both.
 
