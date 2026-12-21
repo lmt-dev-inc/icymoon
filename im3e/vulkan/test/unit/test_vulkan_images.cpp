@@ -11,14 +11,30 @@ struct ImageFactoryTest : public Test
 {
     void expectDebugNameSet(VkObjectType vkExpectedType, void* vkExpectedObject, std::string expectedName)
     {
-        EXPECT_CALL(m_rMockFcts, vkSetDebugUtilsObjectNameEXT(m_mockVkDevice, NotNull()))
-            .WillOnce(Invoke([vkExpectedType, vkExpectedObject, expectedName](Unused, auto* vkDebugInfo) {
-                EXPECT_THAT(vkDebugInfo->sType, Eq(VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT));
-                EXPECT_THAT(vkDebugInfo->objectType, Eq(vkExpectedType));
-                EXPECT_THAT(vkDebugInfo->objectHandle, Eq(reinterpret_cast<uint64_t>(vkExpectedObject)));
-                EXPECT_THAT(vkDebugInfo->pObjectName, StrEq(expectedName));
-                return VK_SUCCESS;
-            }));
+        using CreateInfoType = VkDebugUtilsObjectNameInfoEXT;
+        const auto createInfoMatcher = Pointee(
+            AllOf(Field(&CreateInfoType::sType, Eq(VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT)),
+                  Field(&CreateInfoType::objectType, Eq(vkExpectedType)),
+                  Field(&CreateInfoType::objectHandle, Eq(reinterpret_cast<uint64_t>(vkExpectedObject))),
+                  Field(&CreateInfoType::pObjectName, StrEq(expectedName))));
+        EXPECT_CALL(m_rMockFcts, vkSetDebugUtilsObjectNameEXT(m_mockVkDevice, createInfoMatcher))
+            .WillOnce(Return(VK_SUCCESS));
+    }
+
+    void expectViewCreated(VkImage vkExpectedImage, VkFormat vkExpectedFormat, VkImageAspectFlags vkExpectedAspectMask,
+                           VkImageView vkImageView)
+    {
+        using CreateInfoType = VkImageViewCreateInfo;
+        const auto createInfoMatcher = Pointee(
+            AllOf(Field(&CreateInfoType::sType, Eq(VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO)),
+                  Field(&CreateInfoType::image, Eq(vkExpectedImage)),
+                  Field(&CreateInfoType::viewType, Eq(VK_IMAGE_VIEW_TYPE_2D)),
+                  Field(&CreateInfoType::format, Eq(vkExpectedFormat)),
+                  Field(&CreateInfoType::subresourceRange,
+                        Field(&VkImageSubresourceRange::aspectMask, Eq(vkExpectedAspectMask)))));
+        EXPECT_CALL(m_rMockFcts, vkCreateImageView(m_mockVkDevice, createInfoMatcher, _, NotNull()))
+            .WillOnce(DoAll(SetArgPointee<3>(vkImageView), Return(VK_SUCCESS)));
+        EXPECT_CALL(m_rMockFcts, vkDestroyImageView(m_mockVkDevice, vkImageView, _));
     }
 
     std::shared_ptr<MockDevice> m_mockDevice = std::make_shared<NiceMock<MockDevice>>();
@@ -55,6 +71,7 @@ TEST_F(ImageFactoryTest, createImage)
     };
     const auto mockVkImage = reinterpret_cast<VkImage>(0xab34ef56);
     const auto mockVmaAllocation = reinterpret_cast<VmaAllocation>(0x542e8ce);
+    const auto mockVkImageView = reinterpret_cast<VkImageView>(0x6d1f2a83);
 
     EXPECT_CALL(*m_mockAllocator, createImage(NotNull(), NotNull(), NotNull(), NotNull(), NotNull()))
         .WillOnce(Invoke([&](const VkImageCreateInfo* vkCreateInfo, const VmaAllocationCreateInfo* vmaCreateInfo,
@@ -82,11 +99,20 @@ TEST_F(ImageFactoryTest, createImage)
         }));
     expectDebugNameSet(VK_OBJECT_TYPE_IMAGE, mockVkImage, "Im3eImage.testImage");
 
+    // A color attachment can have a view, created with the image:
+    expectViewCreated(mockVkImage, imageConfig.vkFormat, VK_IMAGE_ASPECT_COLOR_BIT, mockVkImageView);
+    expectDebugNameSet(VK_OBJECT_TYPE_IMAGE_VIEW, mockVkImageView, "Im3eImageView.testImage");
+
     auto image = m_factory->createImage(imageConfig);
     ASSERT_THAT(image, NotNull());
     EXPECT_THAT(image->getVkImage(), Eq(mockVkImage));
     EXPECT_THAT(image->getVkExtent(), Eq(imageConfig.vkExtent));
     EXPECT_THAT(image->getVkFormat(), Eq(imageConfig.vkFormat));
+
+    auto view = image->getView();
+    ASSERT_THAT(view, NotNull());
+    EXPECT_THAT(view->getVkImageView(), Eq(mockVkImageView));
+    EXPECT_THAT(view->getVkImage(), Eq(mockVkImage));
 
     auto vkSubresourceLayers = image->getVkSubresourceLayers();
     EXPECT_THAT(vkSubresourceLayers.aspectMask, Eq(VK_IMAGE_ASPECT_COLOR_BIT));
@@ -118,7 +144,13 @@ TEST_F(ImageFactoryTest, createImage_sampleCount)
             }));
 
     auto image = m_factory->createImage(imageConfig);
-    EXPECT_THAT(image, NotNull());
+    ASSERT_THAT(image, NotNull());
+
+    const auto& config = image->getConfig();
+    EXPECT_THAT(config.name, StrEq(imageConfig.name));
+    EXPECT_THAT(config.vkUsage, Eq(imageConfig.vkUsage));
+    EXPECT_THAT(config.vkCreateFlags, Eq(imageConfig.vkCreateFlags));
+    EXPECT_THAT(config.vkSampleCount, Eq(imageConfig.vkSampleCount));
 }
 
 TEST_F(ImageFactoryTest, createImage_depthBuffer)
@@ -131,6 +163,7 @@ TEST_F(ImageFactoryTest, createImage_depthBuffer)
     };
     const auto mockVkImage = reinterpret_cast<VkImage>(0x2345f);
     const auto mockVmaAllocation = reinterpret_cast<VmaAllocation>(0xafd3e4);
+    const auto mockVkImageView = reinterpret_cast<VkImageView>(0x91c4b7e2);
 
     EXPECT_CALL(*m_mockAllocator, createImage(NotNull(), NotNull(), NotNull(), NotNull(), NotNull()))
         .WillOnce(Invoke([&](const VkImageCreateInfo* vkCreateInfo, const VmaAllocationCreateInfo*, VkImage* vkImage,
@@ -152,11 +185,19 @@ TEST_F(ImageFactoryTest, createImage_depthBuffer)
         }));
     expectDebugNameSet(VK_OBJECT_TYPE_IMAGE, mockVkImage, "Im3eImage.depthBuffer");
 
+    // The view of a depth buffer covers its depth aspect:
+    expectViewCreated(mockVkImage, imageConfig.vkFormat, VK_IMAGE_ASPECT_DEPTH_BIT, mockVkImageView);
+    expectDebugNameSet(VK_OBJECT_TYPE_IMAGE_VIEW, mockVkImageView, "Im3eImageView.depthBuffer");
+
     auto image = m_factory->createImage(imageConfig);
     ASSERT_THAT(image, NotNull());
     EXPECT_THAT(image->getVkImage(), Eq(mockVkImage));
     EXPECT_THAT(image->getVkExtent(), Eq(imageConfig.vkExtent));
     EXPECT_THAT(image->getVkFormat(), Eq(imageConfig.vkFormat));
+
+    auto view = image->getView();
+    ASSERT_THAT(view, NotNull());
+    EXPECT_THAT(view->getVkImageView(), Eq(mockVkImageView));
 
     auto vkSubresourceLayers = image->getVkSubresourceLayers();
     EXPECT_THAT(vkSubresourceLayers.aspectMask, Eq(VK_IMAGE_ASPECT_DEPTH_BIT));
@@ -220,11 +261,15 @@ TEST_F(ImageFactoryTest, createHostVisibleImage)
         }));
     expectDebugNameSet(VK_OBJECT_TYPE_IMAGE, mockVkImage, "Im3eImage.testImage");
 
+    // Vulkan allows no view of an image with transfer usages only:
+    EXPECT_CALL(m_rMockFcts, vkCreateImageView(_, _, _, _)).Times(0);
+
     auto image = m_factory->createHostVisibleImage(imageConfig);
     ASSERT_THAT(image, NotNull());
     EXPECT_THAT(image->getVkImage(), Eq(mockVkImage));
     EXPECT_THAT(image->getVkExtent(), Eq(imageConfig.vkExtent));
     EXPECT_THAT(image->getVkFormat(), Eq(imageConfig.vkFormat));
+    EXPECT_THAT(image->getView(), IsNull());
 
     auto* pData = reinterpret_cast<uint8_t*>(0xb43e2a67cf);
     EXPECT_CALL(*m_mockAllocator, mapMemory(mockVmaAllocation, NotNull())).WillOnce(Invoke([&](Unused, void** ppData) {
@@ -257,6 +302,7 @@ struct ImageViewTest : public ImageFactoryTest
                 return VK_SUCCESS;
             }));
         EXPECT_CALL(*m_mockAllocator, destroyImage(Eq(m_vkImage), Eq(m_vmaAllocation)));
+        expectViewCreated(m_vkImage, ImageFormat, VK_IMAGE_ASPECT_COLOR_BIT, m_vkDefaultImageView);
 
         m_image = m_factory->createImage(ImageConfig{
             .name = "testImage",
@@ -267,44 +313,30 @@ struct ImageViewTest : public ImageFactoryTest
         });
     }
 
-    void expectViewCreated(VkFormat vkExpectedFormat)
-    {
-        EXPECT_CALL(m_rMockFcts, vkCreateImageView(m_mockVkDevice, NotNull(), _, NotNull()))
-            .WillOnce(Invoke(
-                [this, vkExpectedFormat](Unused, const VkImageViewCreateInfo* createInfo, Unused, VkImageView* view) {
-                    EXPECT_THAT(createInfo->sType, Eq(VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO));
-                    EXPECT_THAT(createInfo->image, Eq(m_vkImage));
-                    EXPECT_THAT(createInfo->viewType, Eq(VK_IMAGE_VIEW_TYPE_2D));
-                    EXPECT_THAT(createInfo->format, Eq(vkExpectedFormat));
-                    EXPECT_THAT(createInfo->subresourceRange.aspectMask, Eq(VK_IMAGE_ASPECT_COLOR_BIT));
-                    *view = m_vkImageView;
-                    return VK_SUCCESS;
-                }));
-        EXPECT_CALL(m_rMockFcts, vkDestroyImageView(m_mockVkDevice, m_vkImageView, _));
-    }
-
     static constexpr VkFormat ImageFormat = VK_FORMAT_R8G8B8A8_SRGB;
 
     const VkImage m_vkImage = reinterpret_cast<VkImage>(0x3e8a51c2);
     const VmaAllocation m_vmaAllocation = reinterpret_cast<VmaAllocation>(0x7b24d9e0);
+    const VkImageView m_vkDefaultImageView = reinterpret_cast<VkImageView>(0x2f86c0d4);
     const VkImageView m_vkImageView = reinterpret_cast<VkImageView>(0x5c19f3a7);
     std::unique_ptr<IImage> m_image;
 };
 
-TEST_F(ImageViewTest, createView)
+TEST_F(ImageViewTest, getView)
 {
-    expectViewCreated(ImageFormat);
-
-    auto view = m_image->createView();
+    auto view = m_image->getView();
     ASSERT_THAT(view, NotNull());
-    EXPECT_THAT(view->getVkImageView(), Eq(m_vkImageView));
+    EXPECT_THAT(view->getVkImageView(), Eq(m_vkDefaultImageView));
     EXPECT_THAT(view->getVkImage(), Eq(m_vkImage));
+
+    // The view is created once, with the image:
+    EXPECT_THAT(m_image->getView(), Eq(view));
 }
 
 TEST_F(ImageViewTest, createView_withOtherFormat)
 {
     constexpr VkFormat ViewFormat = VK_FORMAT_R8G8B8A8_UNORM;
-    expectViewCreated(ViewFormat);
+    expectViewCreated(m_vkImage, ViewFormat, VK_IMAGE_ASPECT_COLOR_BIT, m_vkImageView);
 
     auto view = m_image->createView(ViewFormat);
     ASSERT_THAT(view, NotNull());

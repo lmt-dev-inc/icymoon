@@ -72,7 +72,7 @@ public:
     {
     }
 
-    auto createView() const -> std::unique_ptr<IImageView> override { return m_rMock.createView(); }
+    auto getView() const -> std::shared_ptr<const IImageView> override { return m_rMock.getView(); }
     auto createView(VkFormat vkFormat) const -> std::unique_ptr<IImageView> override
     {
         return m_rMock.createView(vkFormat);
@@ -81,6 +81,7 @@ public:
     auto getVkImage() const -> VkImage override { return m_rMock.getVkImage(); }
     auto getVkExtent() const -> VkExtent2D override { return m_rMock.getVkExtent(); }
     auto getVkFormat() const -> VkFormat override { return m_rMock.getVkFormat(); }
+    auto getConfig() const -> const ImageConfig& override { return m_rMock.getConfig(); }
     auto getVkSubresourceLayers() const -> VkImageSubresourceLayers override
     {
         return m_rMock.getVkSubresourceLayers();
@@ -101,7 +102,8 @@ MockImage::MockImage()
             .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
             .layerCount = 1U,
         }));
-    ON_CALL(*this, createView()).WillByDefault(Invoke([this] { return m_mockView.createMockProxy(); }));
+    ON_CALL(*this, getView()).WillByDefault(Invoke([this] { return m_mockViewProxy; }));
+    ON_CALL(*this, getConfig()).WillByDefault(ReturnRef(m_mockConfig));
     ON_CALL(*this, createView(_)).WillByDefault(Invoke([this](Unused) { return m_mockView.createMockProxy(); }));
     ON_CALL(*this, getMetadata()).WillByDefault(Invoke([this] { return m_mockMetadata.createMockProxy(); }));
     ON_CALL(Const(*this), getMetadata()).WillByDefault(Invoke([this] { return m_mockMetadata.createMockProxy(); }));

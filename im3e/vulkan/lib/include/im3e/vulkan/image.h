@@ -45,11 +45,16 @@ class IImage
 public:
     virtual ~IImage() = default;
 
-    /// @brief Create a view of the image, with the image's format.
-    virtual auto createView() const -> std::unique_ptr<IImageView> = 0;
+    /// @brief Get the view of the whole image with the image's format, created with the image.
+    /// @details The view is shared, rather than created when needed, so that it lives as long as the image: commands
+    /// that use it can still be executing after the code that recorded them has returned.
+    /// @return The view, or null if the image's usage allows no view: views require one of the sampled, storage, or
+    /// color, depth/stencil, input or transient attachment usages.
+    virtual auto getView() const -> std::shared_ptr<const IImageView> = 0;
 
     /// @brief Create a view that reads and writes the image with another format, e.g. an `_UNORM` view of an `_SRGB`
-    /// image, which accesses the encoded values without converting them.
+    /// image, which accesses the encoded values without converting them. The caller keeps it alive for as long as
+    /// commands that use it are executing.
     /// @pre The image is created with `VK_IMAGE_CREATE_MUTABLE_FORMAT_BIT`, and `vkFormat` is compatible with the
     /// image's format (same size per texel, e.g. `VK_FORMAT_R8G8B8A8_UNORM` for `VK_FORMAT_R8G8B8A8_SRGB`).
     /// @param vkFormat Format of the view.
@@ -58,6 +63,8 @@ public:
     virtual auto getVkImage() const -> VkImage = 0;
     virtual auto getVkExtent() const -> VkExtent2D = 0;
     virtual auto getVkFormat() const -> VkFormat = 0;
+    /// @brief Get the configuration the image was created with, e.g. to read its usage or sample count.
+    virtual auto getConfig() const -> const ImageConfig& = 0;
     virtual auto getVkSubresourceLayers() const -> VkImageSubresourceLayers = 0;
     virtual auto getMetadata() -> std::shared_ptr<IImageMetadata> = 0;
     virtual auto getMetadata() const -> std::shared_ptr<const IImageMetadata> = 0;
