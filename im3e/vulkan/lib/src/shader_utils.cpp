@@ -158,7 +158,7 @@ auto im3e::createVkGraphicsPipeline(const IDevice& device, VkPipelineLayout vkPi
 
     const VkPipelineMultisampleStateCreateInfo vkMultisampleStateCreateInfo{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
-        .rasterizationSamples = VK_SAMPLE_COUNT_1_BIT,
+        .rasterizationSamples = config.vkSampleCount,
     };
 
     const VkPipelineDepthStencilStateCreateInfo vkDepthStencilStateCreateInfo{
