@@ -21,6 +21,7 @@ namespace {
 constexpr VulkanRenderTargetFormat RenderFormat{
     .vkColorFormat = VK_FORMAT_R8G8B8A8_SRGB,
     .vkDepthFormat = VK_FORMAT_D32_SFLOAT,
+    .vkSampleCount = VK_SAMPLE_COUNT_4_BIT,
 };
 
 struct VulkanPlaneRendererTest : public Test
@@ -44,11 +45,14 @@ TEST_F(VulkanPlaneRendererTest, constructor)
                 const auto& vkInputAssemblyState = *vkCreateInfo->pInputAssemblyState;
                 EXPECT_THAT(vkInputAssemblyState.topology, Eq(VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN));
 
-                const auto& vkRenderingCreateInfo = *reinterpret_cast<const VkPipelineRenderingCreateInfo*>(
+                const auto& vkMultisampleState = *vkCreateInfo->pMultisampleState;
+                EXPECT_THAT(vkMultisampleState.rasterizationSamples, Eq(RenderFormat.vkSampleCount));
+
+                const auto& vkRenderingInfo = *reinterpret_cast<const VkPipelineRenderingCreateInfo*>(
                     vkCreateInfo->pNext);
-                EXPECT_THAT(vkRenderingCreateInfo.colorAttachmentCount, Eq(1U));
-                EXPECT_THAT(*vkRenderingCreateInfo.pColorAttachmentFormats, Eq(RenderFormat.vkColorFormat));
-                EXPECT_THAT(vkRenderingCreateInfo.depthAttachmentFormat, Eq(RenderFormat.vkDepthFormat));
+                EXPECT_THAT(vkRenderingInfo.colorAttachmentCount, Eq(1U));
+                EXPECT_THAT(*vkRenderingInfo.pColorAttachmentFormats, Eq(RenderFormat.vkColorFormat));
+                EXPECT_THAT(vkRenderingInfo.depthAttachmentFormat, Eq(RenderFormat.vkDepthFormat));
                 return VK_SUCCESS;
             }));
     }
