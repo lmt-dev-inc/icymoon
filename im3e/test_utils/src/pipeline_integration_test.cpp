@@ -102,7 +102,8 @@ void PipelineIntegrationTest::initialize(Config config, PipelineFct pipelineFct)
         .name = "PipelineTestOutputImage",
         .vkExtent = m_config.vkOutputExtent,
         .vkFormat = m_config.vkOutputFormat,
-        .vkUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+        .vkUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
+                   VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
     });
     m_hostVisibleOutputImage = imageFactory->createHostVisibleImage(ImageConfig{
         .name = "PipelineTestOutputImage",

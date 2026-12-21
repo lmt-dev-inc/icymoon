@@ -142,7 +142,7 @@ void initializeImguiVulkan(const ILogger& rLogger, const IDevice& rDevice, VkDes
 auto beginRenderPass(const VulkanDeviceFcts& rFcts, VkCommandBuffer vkCommandBuffer, VkRenderPass vkRenderPass,
                      VkFramebuffer vkFramebuffer, const VkExtent2D& rExtent)
 {
-    VkClearValue vkClearValue{};
+    VkClearValue vkClearValue{.color{.float32{0.0F, 0.0F, 0.0F, 1.0F}}};
 
     VkRenderPassBeginInfo vkBeginInfo{
         .sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO,

@@ -176,7 +176,7 @@ TEST_F(VulkanRenderTargetTest, startScopedRendering_beginsRendering)
             EXPECT_THAT(colorAttachment.imageLayout, Eq(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL));
             EXPECT_THAT(colorAttachment.loadOp, Eq(VK_ATTACHMENT_LOAD_OP_CLEAR));
             EXPECT_THAT(colorAttachment.storeOp, Eq(VK_ATTACHMENT_STORE_OP_STORE));
-            EXPECT_THAT(colorAttachment.clearValue.color.float32, ElementsAre(0.0F, 0.0F, 0.0F, 0.0F));
+            EXPECT_THAT(colorAttachment.clearValue.color.float32, ElementsAre(0.0F, 0.0F, 0.0F, 1.0F));
 
             ASSERT_THAT(pRenderingInfo->pDepthAttachment, NotNull());
             const auto& depthAttachment = *pRenderingInfo->pDepthAttachment;

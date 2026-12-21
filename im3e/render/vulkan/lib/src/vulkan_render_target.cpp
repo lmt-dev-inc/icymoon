@@ -55,7 +55,7 @@ auto createColorAttachmentInfo(const IImage& colorImage, const IImage& outputIma
         .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
         // When not multisampled, the image must be stored so that it can be later blit into the output image:
         .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = VkClearValue{},
+        .clearValue = VkClearValue{.color{.float32{0.0F, 0.0F, 0.0F, 1.0F}}},
     };
     if (colorImage.getConfig().vkSampleCount != VK_SAMPLE_COUNT_1_BIT)
     {
