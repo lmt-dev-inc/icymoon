@@ -21,9 +21,9 @@ Done before this list: the render target's color image has the format of the out
 
 - [x] Add a sample count to `GraphicsPipelineConfig` ([shader_utils.h](../../im3e/vulkan/lib/include/im3e/vulkan/shader_utils.h)), 1 by default.
 - [x] Use it in `rasterizationSamples` in [shader_utils.cpp](../../im3e/vulkan/lib/src/shader_utils.cpp).
-- [ ] Add the sample count to `VulkanRenderTargetFormat`, or next to it, so that the plane renderer and the render target get the same value.
-- [ ] Pass it from `createVulkanPlaneRenderer` to the pipeline config.
-- [ ] Unit tests in [test_shader_utils.cpp](../../im3e/vulkan/test/unit/test_shader_utils.cpp) and [test_vulkan_plane_renderer.cpp](../../im3e/render/vulkan/test/unit/test_vulkan_plane_renderer.cpp).
+- [x] Add the sample count to `VulkanRenderTargetFormat`, or next to it, so that the plane renderer and the render target get the same value.
+- [x] Pass it from `createVulkanPlaneRenderer` to the pipeline config.
+- [x] Unit tests in [test_shader_utils.cpp](../../im3e/vulkan/test/unit/test_shader_utils.cpp) and [test_vulkan_plane_renderer.cpp](../../im3e/render/vulkan/test/unit/test_vulkan_plane_renderer.cpp).
 
 ## 4. Multisampled render target with resolve
 

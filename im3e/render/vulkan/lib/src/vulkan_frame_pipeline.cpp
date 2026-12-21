@@ -22,6 +22,7 @@ using namespace im3e;
 namespace {
 
 constexpr VkFormat DepthFormat = VK_FORMAT_D32_SFLOAT;
+constexpr VkSampleCountFlagBits SampleCount = VK_SAMPLE_COUNT_4_BIT;
 
 auto calculateViewProjectionMatrix(const VkExtent2D& vkViewportSize, const ICamera& camera)
 {
@@ -64,6 +65,7 @@ public:
         const VulkanRenderTargetFormat format{
             .vkColorFormat = vkFormat,
             .vkDepthFormat = DepthFormat,
+            .vkSampleCount = getSupportedSampleCount(m_device->getVkPhysicalDeviceProperties().limits, SampleCount),
         };
 
         // The graphics pipelines of the renderers depend on the format, not on the extent:
