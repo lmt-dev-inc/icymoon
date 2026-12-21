@@ -14,8 +14,8 @@ Done before this list: the render target's color image has the format of the out
 
 - [x] Query the sample counts the device supports for the render target: `framebufferColorSampleCounts & framebufferDepthSampleCounts` from `VkPhysicalDeviceLimits`. MSAA is not a feature to enable at device creation.
 - [x] Decide where it lives: on `IDevice` (and `MockDevice`), or a helper in `im3e_vulkan` taking the physical device.
-- [ ] Add a helper that picks the highest supported count not above a requested one, e.g. 4 requested on a device supporting 1 and 2 gives 2.
-- [ ] Unit tests for both.
+- [x] Add a helper that picks the highest supported count not above a requested one, e.g. 4 requested on a device supporting 1 and 2 gives 2.
+- [x] Unit tests for both.
 
 ## 3. Sample count in the graphics pipeline
 

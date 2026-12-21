@@ -96,6 +96,15 @@ auto getUnormFormat(VkFormat vkFormat) -> VkFormat;
 /// `false` for any other format.
 auto isSrgb(VkFormat vkFormat) -> bool;
 
+/// @brief Get the highest sample count, not above a requested one, that a device supports for both color and depth
+/// attachments.
+/// @param vkLimits Limits of the physical device, from `IDevice::getVkPhysicalDeviceProperties()`.
+/// @param vkRequestedCount Preferred sample count.
+/// @return The highest count of both `framebufferColorSampleCounts` and `framebufferDepthSampleCounts` that isn't
+/// above `vkRequestedCount`, or `VK_SAMPLE_COUNT_1_BIT`, which every device supports, when there is none.
+auto getSupportedSampleCount(const VkPhysicalDeviceLimits& vkLimits, VkSampleCountFlagBits vkRequestedCount)
+    -> VkSampleCountFlagBits;
+
 inline auto toVkExtent3D(const VkExtent2D& rVkExtent2d)
 {
     return VkExtent3D{
