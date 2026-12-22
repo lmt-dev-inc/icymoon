@@ -203,7 +203,7 @@ private:
 
         fcts.vkCmdEndRendering(vkCommandBuffer);
 
-        if (m_format.vkSampleCount == VK_SAMPLE_COUNT_1_BIT)
+        if (m_image->getConfig().vkSampleCount == VK_SAMPLE_COUNT_1_BIT)
         {
             setupPreBlitBarriers(commandBuffer, *m_image, *outputImage);
 
