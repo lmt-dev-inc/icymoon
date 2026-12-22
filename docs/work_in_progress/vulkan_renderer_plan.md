@@ -418,7 +418,7 @@ Work:
 
 ### Splitting `im3e_test_utils`
 
-`im3e_test_utils` is used as it is until milestone 6. Before that milestone, a separate issue splits it into a group of libraries, which closes finding T1 of the review: today every test links Vulkan, GLFW and ImGui through it, including the unit tests of `im3e_utils_core`.
+`im3e_test_utils` is used as it is until milestone 6. Before that milestone, a separate issue splits it into a group of libraries, which closes finding T1 of the review: today every test links Vulkan, GLFW and ImGui through it, including the unit tests of `im3e_utils`.
 
 - **`im3e_testing_core`** in `im3e/testing/core/`: the GoogleTest names imported into `im3e` (`test_utils.h`), printers and matchers for GLM and standard types, `IntegrationTest`, and the test output path helper. Depends on GoogleTest, glm, fmt and `im3e_utils`.
 - **`im3e_testing_vulkan`** in `im3e/testing/vulkan/`: printers for Vulkan types, `DeviceIntegrationTest` and `PipelineIntegrationTest`, and later the runner interface of milestone 6 and the benchmark runner. Depends on `im3e_testing_core` and `im3e_vulkan`.
@@ -429,7 +429,7 @@ Design points:
 - **`vulkan` and `interactive` stay separate.** `im3e_guis` depends on `im3e_vulkan`, so Vulkan fixtures that linked it would make the integration tests of `im3e_vulkan` link a library built on top of it. Executables without the `INTERACTIVE` option of milestone 6 must also not link GLFW and ImGui.
 - **`im3e_guis` is dropped.** `im3e_test_utils` links it publicly, but none of its files includes a header of it.
 - **The GoogleTest `main` comes from the test functions.** `im3e_test_utils` links `GTest::gtest_main` publicly, so every test executable gets its `main`, and `im3e_testing_interactive` couldn't provide another one. `im3e_add_unit_tests_executable` and `im3e_add_integration_tests_executable` link `gtest_main` instead, and milestone 6 makes the second one link the interactive `main` when asked.
-- **`IntegrationTest` needs the loggers of `im3e_utils`**, so the unit tests of `im3e_utils_core` link `im3e_utils` through `im3e_testing_core`. That is much less than today. It can move to a library of its own once `im3e_utils` follows the library folder rules.
+- **`IntegrationTest` needs the loggers of `im3e_utils`**, so `im3e_testing_core` links `im3e_utils`, and the unit tests of `im3e_utils` use a test library built on top of the library they test. That is much less than today. `IntegrationTest` can move to a library of its own if that becomes a problem.
 - **The issue touches every test.** About 80 files include `<im3e/test_utils/...>` or link `im3e_test_utils`, and the [code standards](../standards/code_standards.md#tests) and architecture documents name them.
 
 ## Later

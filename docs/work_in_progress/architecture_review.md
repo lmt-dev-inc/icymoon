@@ -54,7 +54,7 @@ Each finding has an identifier that the [roadmap](#roadmap) refers to.
 *Status: Vulkan half done (#105).* The Vulkan headers and `frame_pipeline.h` moved to `im3e_vulkan`, `height_map.h` to `im3e_geo`. `im3e_api` only holds `gui.h` and `window.h`, which still use Vulkan types, and links `im3e_vulkan`.
 
 **L3. `im3e_utils` mixes unrelated layers.** It holds foundation services (loggers, stats), rendering math (camera transforms, view frustum) and Vulkan helpers. `core` and `properties` are subfolders of `utils`, but `utils` itself depends on `core`, so the folder tree does not match the dependency tree.
-*Status: partly done.* The Vulkan helpers moved to `im3e_vulkan` (#105), and properties to `im3e_property` (#100). `core` is still a subfolder of `utils`.
+*Status: mostly done.* The Vulkan helpers moved to `im3e_vulkan` (#105), properties to `im3e_property` (#100), and camera transforms to `im3e_scene` (#72). `im3e_utils_core` is merged into `im3e_utils`, which follows the library layout (#167). Rays and the view frustum remain in `im3e_utils`.
 
 **L4. Renderer-independent logic lives in the ANARI module.**
 - `AnariMapCamera` mixes map navigation (orbit state, mouse handling), camera state (projection and view transform, frustum) and ANARI parameter updates.
@@ -75,7 +75,7 @@ Each finding has an identifier that the [roadmap](#roadmap) refers to.
 **B4. Names do not describe content.** `devices` is Vulkan only; `guis` is GLFW, Vulkan and ImGui; `im3e/resources` and the top-level `resources/` are different things; `im3e/usd` is not a library. Folder names mix plural and singular (`devices`, `guis`, `geo`, `anari`).
 
 **B5. Mocks live in three kinds of places:** the API mocks in a top-level `im3e/mock/` rather than next to `api/`, and the others in `utils/mock/` and `devices/vulkan_loaders/mock/`.
-*Status: mostly done (#105).* `im3e/mock/` is gone: its mocks moved to `mock_im3e_vulkan` and `mock_im3e_geo`, next to their libraries, and the loader's mock is a test helper of `im3e_vulkan`. `utils/mock/` remains, until `im3e_utils` moves to the new layout.
+*Status: done (#105, #167).* `im3e/mock/` is gone: its mocks moved to `mock_im3e_vulkan` and `mock_im3e_geo`, next to their libraries, and the loader's mock is a test helper of `im3e_vulkan`. `utils/mock/` is now `mock_im3e_utils`, in the layout of the other libraries.
 
 **B6. All dependencies are required.** `find_package(anari REQUIRED)` and `find_package(GDAL REQUIRED)` make ANARI and GDAL mandatory even for code that does not use them, such as a future headless Python module.
 
@@ -89,7 +89,7 @@ Each finding has an identifier that the [roadmap](#roadmap) refers to.
 
 ### Tests
 
-**T1. `im3e_test_utils` publicly links `im3e_devices` and `im3e_guis`.** The unit tests of `im3e_utils_core`, at the bottom of the dependency graph, link Vulkan, GLFW and ImGui.
+**T1. `im3e_test_utils` publicly links `im3e_devices` and `im3e_guis`.** The unit tests of `im3e_utils`, at the bottom of the dependency graph, link Vulkan, GLFW and ImGui.
 
 **T2. Coverage gaps.** `im3e_anari` has no tests, and `im3e_geo` only tests the quad tree. Part of the ANARI module cannot be unit tested without mocking ANARI because of L4.
 

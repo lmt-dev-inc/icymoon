@@ -1,7 +1,7 @@
 #include "test_utils.h"
 
-#include <im3e/utils/core/path_utils.h>
-#include <im3e/utils/core/platform_utils.h>
+#include <im3e/utils/path_utils.h>
+#include <im3e/utils/platform_utils.h>
 
 #include <fmt/format.h>
 

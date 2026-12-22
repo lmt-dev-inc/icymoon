@@ -1,6 +1,6 @@
 #include "vulkan_render_target.h"
 
-#include <im3e/utils/core/throw_utils.h>
+#include <im3e/utils/throw_utils.h>
 #include <im3e/vulkan/image.h>
 
 #include <cstdint>

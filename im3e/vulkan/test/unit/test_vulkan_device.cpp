@@ -1,8 +1,8 @@
 #include "vulkan_device.h"
 
 #include <im3e/test_utils/test_utils.h>
-#include <im3e/utils/mock/mock_logger.h>
-#include <im3e/utils/mock/mock_stats.h>
+#include <im3e/utils/mock_logger.h>
+#include <im3e/utils/mock_stats.h>
 #include <im3e/vulkan/test/mock_vulkan_instance.h>
 #include <im3e/vulkan/test/mock_vulkan_memory_allocator.h>
 

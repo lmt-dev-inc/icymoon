@@ -1,7 +1,7 @@
 #include <im3e/vulkan/mock_vulkan_functions.h>
 
 #include <im3e/test_utils/test_utils.h>
-#include <im3e/utils/core/throw_utils.h>
+#include <im3e/utils/throw_utils.h>
 
 using namespace im3e;
 

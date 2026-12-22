@@ -1,6 +1,6 @@
 #include "presenter.h"
 
-#include <im3e/utils/core/throw_utils.h>
+#include <im3e/utils/throw_utils.h>
 #include <im3e/vulkan/sync_utils.h>
 
 #include <fmt/format.h>

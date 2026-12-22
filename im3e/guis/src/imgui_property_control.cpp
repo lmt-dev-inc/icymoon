@@ -1,10 +1,10 @@
 #include "imgui_property_control.h"
 
-#include <im3e/utils/core/color.h>
-#include <im3e/utils/core/color_utils.h>
-#include <im3e/utils/core/throw_utils.h>
-#include <im3e/utils/core/types.h>
+#include <im3e/utils/color.h>
+#include <im3e/utils/color_utils.h>
 #include <im3e/utils/imgui_utils.h>
+#include <im3e/utils/throw_utils.h>
+#include <im3e/utils/types.h>
 
 #include <imgui.h>
 #include <imgui_stdlib.h>

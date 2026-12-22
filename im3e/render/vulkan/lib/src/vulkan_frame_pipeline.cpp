@@ -4,8 +4,8 @@
 #include "vulkan_render_target.h"
 #include "vulkan_render_target_format.h"
 
-#include <im3e/utils/core/throw_utils.h>
 #include <im3e/utils/loggers.h>
+#include <im3e/utils/throw_utils.h>
 #include <im3e/vulkan/image.h>
 #include <im3e/vulkan/shader_utils.h>
 #include <im3e/vulkan/utils.h>

@@ -1,7 +1,7 @@
 #include "pipeline_integration_test.h"
 
 #include <im3e/test_utils/glm.h>
-#include <im3e/utils/core/color_utils.h>
+#include <im3e/utils/color_utils.h>
 #include <im3e/vulkan/utils.h>
 
 #include <fmt/format.h>

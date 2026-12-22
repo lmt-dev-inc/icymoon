@@ -57,7 +57,7 @@ Each rule says whether it is checked automatically today. Rules without automati
   using namespace std::chrono_literals;       // OK: enables 100ms
   using namespace std::filesystem;            // Not allowed: write std::filesystem::path
   ```
-- Code lives in the `im3e` namespace. Sub-namespaces group related free functions, e.g. `im3e::path` (`im3e/utils/core/path_utils.h`).
+- Code lives in the `im3e` namespace. Sub-namespaces group related free functions, e.g. `im3e::path` (`im3e/utils/path_utils.h`).
 - `.cpp` files may use `using namespace im3e;`. Headers never use `using namespace`.
 - Implementation details of a `.cpp` file go in an anonymous namespace.
 - Calls to standard functions are always qualified, including those that would compile without the prefix through argument-dependent lookup (`std::move`, `std::pow`, `std::back_inserter`...). Without the prefix, a call can silently resolve to another function: unqualified `pow(float, float)` calls the C function `::pow(double, double)`.
@@ -319,7 +319,7 @@ im3e/shader/
 ## Error handling
 
 - Errors are reported with exceptions.
-- Checks that throw when a condition fails use the helpers of `im3e/utils/core/throw_utils.h` (`throwIfNull`, `throwIfArgNull`, `throwIfFalse`) rather than an `if` followed by a `throw`. Vulkan results are checked with `throwIfVkFailed` (`im3e/vulkan/utils.h`).
+- Checks that throw when a condition fails use the helpers of `im3e/utils/throw_utils.h` (`throwIfNull`, `throwIfArgNull`, `throwIfFalse`) rather than an `if` followed by a `throw`. Vulkan results are checked with `throwIfVkFailed` (`im3e/vulkan/utils.h`).
 - Constructors validate their dependencies with `throwIfArgNull`, e.g. `m_device(throwIfArgNull(std::move(device), "... requires a device"))`.
 
 *Automated:* no.
@@ -327,7 +327,7 @@ im3e/shader/
 ## Text encoding and paths
 
 - Text is UTF-8 in `std::string` / `std::string_view`. Use `std::wstring` only to call Windows APIs that require it.
-- `std::filesystem::path` is UTF-16 on Windows: its `c_str()` returns `const wchar_t*`. To pass a path to a library that takes UTF-8 strings (GDAL, ImGui...), or to build a path from one, use `path::toUtf8()` / `path::fromUtf8()` from `im3e/utils/core/path_utils.h`.
+- `std::filesystem::path` is UTF-16 on Windows: its `c_str()` returns `const wchar_t*`. To pass a path to a library that takes UTF-8 strings (GDAL, ImGui...), or to build a path from one, use `path::toUtf8()` / `path::fromUtf8()` from `im3e/utils/path_utils.h`.
 - Don't use `std::filesystem::path::string()` to pass a path to a library: on Windows it converts to the process code page, which isn't UTF-8 and can't represent every character.
 - To format a path, pass it to `fmt::format` directly and include `<fmt/std.h>`. Use `{:g}` for `/` separators on every OS.
 

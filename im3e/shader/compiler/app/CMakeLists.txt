@@ -15,7 +15,7 @@ target_link_libraries(im3e_shader_compiler
     CLI11::CLI11
     fmt::fmt
     im3e_shader
-    im3e_utils_core
+    im3e_utils
     slang::slang
 )
 

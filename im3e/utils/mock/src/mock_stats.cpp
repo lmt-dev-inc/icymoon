@@ -1,4 +1,4 @@
-#include "mock_stats.h"
+#include <im3e/utils/mock_stats.h>
 
 using namespace im3e;
 

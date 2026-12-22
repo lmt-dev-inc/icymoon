@@ -154,7 +154,7 @@ A single static target, `im3e_property`, in [im3e/property/](../../im3e/property
 | [property.h](../../im3e/property/lib/include/im3e/property/property.h)                     | `Property<T>`, header-only.                                                                                |
 | [property_group.h](../../im3e/property/lib/include/im3e/property/property_group.h)         | `PropertyGroup`.                                                                                           |
 
-Change notification relies on `CallbackRegistry` and `CallbackRegistration` from [callback_registry.h](../../im3e/utils/core/callback_registry.h).
+Change notification relies on `CallbackRegistry` and `CallbackRegistration` from [callback_registry.h](../../im3e/utils/lib/include/im3e/utils/callback_registry.h).
 
 ## Interfaces
 

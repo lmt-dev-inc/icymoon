@@ -3,7 +3,7 @@
 
 #include <im3e/shader/compiled_shader.h>
 #include <im3e/test_utils/test_utils.h>
-#include <im3e/utils/core/path_utils.h>
+#include <im3e/utils/path_utils.h>
 
 #include <fmt/format.h>
 

@@ -5,7 +5,7 @@
 #include <im3e/scene/camera.h>
 #include <im3e/scene/scene.h>
 #include <im3e/test_utils/pipeline_integration_test.h>
-#include <im3e/utils/core/color.h>
+#include <im3e/utils/color.h>
 #include <im3e/vulkan/command_buffer.h>
 #include <im3e/vulkan/image.h>
 #include <im3e/vulkan/utils.h>

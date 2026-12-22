@@ -1,6 +1,6 @@
 #include <im3e/guis/guis.h>
-#include <im3e/utils/core/path_utils.h>
 #include <im3e/utils/loggers.h>
+#include <im3e/utils/path_utils.h>
 
 #include <filesystem>
 

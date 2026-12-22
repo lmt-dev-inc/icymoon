@@ -2,9 +2,9 @@
 
 #include "device_integration_test.h"
 
-#include <im3e/utils/core/color.h>
-#include <im3e/utils/core/types.h>
+#include <im3e/utils/color.h>
 #include <im3e/utils/loggers.h>
+#include <im3e/utils/types.h>
 #include <im3e/vulkan/device.h>
 #include <im3e/vulkan/frame_pipeline.h>
 #include <im3e/vulkan/image.h>

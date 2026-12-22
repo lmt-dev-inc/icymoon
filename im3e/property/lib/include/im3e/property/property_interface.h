@@ -1,6 +1,6 @@
 #pragma once
 
-#include <im3e/utils/core/callback_registry.h>
+#include <im3e/utils/callback_registry.h>
 
 #include <any>
 #include <functional>

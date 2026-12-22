@@ -1,6 +1,6 @@
 #include "vulkan_command_barrier_recorder.h"
 
-#include <im3e/utils/core/throw_utils.h>
+#include <im3e/utils/throw_utils.h>
 #include <im3e/vulkan/image.h>
 
 #include <cstdint>
