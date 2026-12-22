@@ -26,6 +26,7 @@ struct VulkanFramePipelineTest : public Test
         auto& mockDevice = m_mockContext.getMockDevice();
         ON_CALL(mockDevice.getMockImageFactory(), createImage(_)).WillByDefault(Invoke([this](ImageConfig config) {
             m_imageFormats.push_back(config.vkFormat);
+            m_imageSampleCounts.push_back(config.vkSampleCount);
             return m_mockImage.createMockProxy();
         }));
         ON_CALL(mockDevice.getMockDeviceFcts(), vkCreateGraphicsPipelines(_, _, _, _, _, _))
@@ -33,6 +34,7 @@ struct VulkanFramePipelineTest : public Test
                 const auto& vkRenderingCreateInfo = *reinterpret_cast<const VkPipelineRenderingCreateInfo*>(
                     vkCreateInfo->pNext);
                 m_pipelineColorFormats.push_back(*vkRenderingCreateInfo.pColorAttachmentFormats);
+                m_pipelineSampleCounts.push_back(vkCreateInfo->pMultisampleState->rasterizationSamples);
                 return VK_SUCCESS;
             }));
     }
@@ -49,6 +51,8 @@ struct VulkanFramePipelineTest : public Test
 
     std::vector<VkFormat> m_imageFormats;
     std::vector<VkFormat> m_pipelineColorFormats;
+    std::vector<VkSampleCountFlagBits> m_imageSampleCounts;
+    std::vector<VkSampleCountFlagBits> m_pipelineSampleCounts;
 };
 
 }  // namespace
@@ -88,6 +92,19 @@ TEST_F(VulkanFramePipelineTest, resize)
     // The color image and the graphics pipeline have the format of the output image:
     EXPECT_THAT(m_imageFormats, ElementsAre(VK_FORMAT_B8G8R8A8_SRGB, VK_FORMAT_D32_SFLOAT));
     EXPECT_THAT(m_pipelineColorFormats, ElementsAre(VK_FORMAT_B8G8R8A8_SRGB));
+}
+
+TEST_F(VulkanFramePipelineTest, resize_sampleCountFromConfig)
+{
+    // Differs from the default of VulkanRenderConfig, so that the test fails if the config isn't used:
+    m_mockContext.getMockConfig().vkSampleCount = VK_SAMPLE_COUNT_2_BIT;
+
+    auto framePipeline = createFramePipeline();
+    framePipeline->resize(OutputVkExtent, VK_FORMAT_B8G8R8A8_SRGB, FrameInFlightCount);
+
+    // The color image, the depth buffer and the graphics pipeline have the sample count of the config:
+    EXPECT_THAT(m_imageSampleCounts, ElementsAre(VK_SAMPLE_COUNT_2_BIT, VK_SAMPLE_COUNT_2_BIT));
+    EXPECT_THAT(m_pipelineSampleCounts, ElementsAre(VK_SAMPLE_COUNT_2_BIT));
 }
 
 TEST_F(VulkanFramePipelineTest, resize_sameFormatKeepsGraphicsPipeline)

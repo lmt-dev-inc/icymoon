@@ -22,7 +22,6 @@ using namespace im3e;
 namespace {
 
 constexpr VkFormat DepthFormat = VK_FORMAT_D32_SFLOAT;
-constexpr VkSampleCountFlagBits SampleCount = VK_SAMPLE_COUNT_4_BIT;
 
 auto calculateViewProjectionMatrix(const VkExtent2D& vkViewportSize, const ICamera& camera)
 {
@@ -60,12 +59,14 @@ public:
 
     void resize(const VkExtent2D& vkExtent, VkFormat vkFormat, [[maybe_unused]] uint32_t frameInFlightCount) override
     {
+        const auto& config = m_context->getConfig();
+
         // The color image has the format of the output image, so that it can later be resolved into it when rendering
         // with multi-sampling. With an sRGB format, the hardware still blends in linear space.
         const VulkanRenderTargetFormat format{
             .vkColorFormat = vkFormat,
             .vkDepthFormat = DepthFormat,
-            .vkSampleCount = getSupportedSampleCount(m_device->getVkPhysicalDeviceProperties().limits, SampleCount),
+            .vkSampleCount = config.vkSampleCount,
         };
 
         // The graphics pipelines of the renderers depend on the format, not on the extent:

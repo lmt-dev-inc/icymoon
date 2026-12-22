@@ -127,7 +127,9 @@ auto main(int argc, char* argv[]) -> int
         tiltedPlane2->setPosition(glm::vec3{1.0F, 0.0F, 0.0F});
         tiltedPlane2->setNormal(glm::vec3{1.0F, 1.0F, 0.0F}, glm::vec3{1.0F, -1.0F, 0.0F});
 
-        auto renderEngine = createVulkanRenderEngine(device);
+        auto renderEngine = createVulkanRenderEngine(device, VulkanRenderConfig{
+                                                                 .vkSampleCount = VK_SAMPLE_COUNT_4_BIT,
+                                                             });
         auto renderPipeline = renderEngine->createFramePipeline(scene, camera);
 
         PropertyGroup properties{

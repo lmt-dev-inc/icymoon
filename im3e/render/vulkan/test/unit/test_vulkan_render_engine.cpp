@@ -14,20 +14,21 @@ namespace {
 
 struct VulkanRenderEngineTest : public Test
 {
-    auto createEngine() { return createVulkanRenderEngine(m_device); }
+    auto createEngine() { return createVulkanRenderEngine(m_device, m_config); }
 
     NiceMock<MockDevice> m_mockDevice;
     std::shared_ptr<MockScene> m_mockScene = std::make_shared<NiceMock<MockScene>>();
     std::shared_ptr<MockCamera> m_mockCamera = std::make_shared<NiceMock<MockCamera>>();
 
     std::shared_ptr<IDevice> m_device{m_mockDevice.createMockProxy()};
+    VulkanRenderConfig m_config;
 };
 
 }  // namespace
 
 TEST_F(VulkanRenderEngineTest, constructor_withoutDevice)
 {
-    EXPECT_THROW(createVulkanRenderEngine(nullptr), std::invalid_argument);
+    EXPECT_THROW(createVulkanRenderEngine(nullptr, m_config), std::invalid_argument);
 }
 
 TEST_F(VulkanRenderEngineTest, constructor)

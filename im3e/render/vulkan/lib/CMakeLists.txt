@@ -2,6 +2,7 @@ im3e_add_library(
   TARGET
     im3e_render_vulkan
   SOURCES
+    include/im3e/render/vulkan/vulkan_render_config.h
     include/im3e/render/vulkan/vulkan_render_engine.h
     src/vulkan_frame_pipeline.cpp
     src/vulkan_frame_pipeline.h

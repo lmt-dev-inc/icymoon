@@ -14,10 +14,10 @@ namespace {
 class VulkanRenderEngine : public IVulkanRenderEngine
 {
 public:
-    explicit VulkanRenderEngine(std::shared_ptr<IDevice> device)
+    explicit VulkanRenderEngine(std::shared_ptr<IDevice> device, VulkanRenderConfig config)
       : m_device(throwIfArgNull(std::move(device), "Vulkan render engine requires a device"))
       , m_logger(m_device->createLogger("VulkanRenderEngine"))
-      , m_context(createVulkanRenderContext(m_device))
+      , m_context(createVulkanRenderContext(m_device, std::move(config)))
     {
     }
 
@@ -35,7 +35,8 @@ private:
 
 }  // namespace
 
-auto im3e::createVulkanRenderEngine(std::shared_ptr<IDevice> device) -> std::unique_ptr<IVulkanRenderEngine>
+auto im3e::createVulkanRenderEngine(std::shared_ptr<IDevice> device, VulkanRenderConfig config)
+    -> std::unique_ptr<IVulkanRenderEngine>
 {
-    return std::make_unique<VulkanRenderEngine>(std::move(device));
+    return std::make_unique<VulkanRenderEngine>(std::move(device), std::move(config));
 }

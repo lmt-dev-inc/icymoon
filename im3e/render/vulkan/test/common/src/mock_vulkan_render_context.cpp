@@ -19,6 +19,7 @@ public:
 
     auto getDevice() -> std::shared_ptr<IDevice> override { return m_mock.getDevice(); }
     auto getDevice() const -> std::shared_ptr<const IDevice> override { return std::as_const(m_mock).getDevice(); }
+    auto getConfig() const -> const VulkanRenderConfig& override { return m_mock.getConfig(); }
 
 private:
     MockVulkanRenderContext& m_mock;
@@ -32,6 +33,7 @@ MockVulkanRenderContext::MockVulkanRenderContext()
     ON_CALL(Const(*this), getDevice()).WillByDefault(Invoke([this] {
         return std::shared_ptr<const IDevice>(m_device);
     }));
+    ON_CALL(Const(*this), getConfig()).WillByDefault(ReturnRef(m_mockConfig));
 }
 
 MockVulkanRenderContext::~MockVulkanRenderContext() = default;

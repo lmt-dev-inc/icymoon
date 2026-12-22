@@ -15,7 +15,7 @@ namespace {
 struct VulkanFramePipelineIntegrationTest : public PipelineIntegrationTest
 {
     VulkanFramePipelineIntegrationTest()
-      : m_engine(createVulkanRenderEngine(getDevice()))
+      : m_engine(createVulkanRenderEngine(getDevice(), m_config))
       , m_camera(createCamera())
       , m_scene(createScene("Test Scene"))
     {
@@ -39,6 +39,7 @@ struct VulkanFramePipelineIntegrationTest : public PipelineIntegrationTest
         runTest();
     }
 
+    VulkanRenderConfig m_config;
     std::unique_ptr<IVulkanRenderEngine> m_engine;
     std::shared_ptr<ICamera> m_camera;
     std::shared_ptr<IScene> m_scene;
