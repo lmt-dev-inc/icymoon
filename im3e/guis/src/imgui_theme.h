@@ -1,6 +1,6 @@
 #pragma once
 
-#include <im3e/utils/core/color.h>
+#include <im3e/utils/color.h>
 
 #include <imgui.h>
 

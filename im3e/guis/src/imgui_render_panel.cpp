@@ -1,6 +1,6 @@
 #include "imgui_render_panel.h"
 
-#include <im3e/utils/core/throw_utils.h>
+#include <im3e/utils/throw_utils.h>
 #include <im3e/vulkan/utils.h>
 
 #include <imgui.h>

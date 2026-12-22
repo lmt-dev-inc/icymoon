@@ -1,6 +1,6 @@
 #include "imgui_theme.h"
 
-#include <im3e/utils/core/color_utils.h>
+#include <im3e/utils/color_utils.h>
 
 #include <glm/vec4.hpp>
 

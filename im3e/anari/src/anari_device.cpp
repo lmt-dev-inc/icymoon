@@ -3,8 +3,8 @@
 #include "anari_frame_pipeline.h"
 #include "anari_world.h"
 
-#include <im3e/utils/core/throw_utils.h>
 #include <im3e/utils/loggers.h>
+#include <im3e/utils/throw_utils.h>
 
 #include <fmt/format.h>
 #include <fmt/ranges.h>

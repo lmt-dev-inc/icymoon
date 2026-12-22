@@ -2,8 +2,8 @@
 
 #include "test_utils.h"
 
-#include <im3e/utils/core/types.h>
 #include <im3e/utils/loggers.h>
+#include <im3e/utils/types.h>
 #include <im3e/vulkan/device.h>
 
 #include <filesystem>

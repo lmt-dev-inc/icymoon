@@ -3,8 +3,8 @@
 #include "imgui_theme.h"
 
 #include <im3e/resources/resources.h>
-#include <im3e/utils/core/path_utils.h>
-#include <im3e/utils/core/throw_utils.h>
+#include <im3e/utils/path_utils.h>
+#include <im3e/utils/throw_utils.h>
 #include <im3e/vulkan/utils.h>
 
 #include <fmt/format.h>

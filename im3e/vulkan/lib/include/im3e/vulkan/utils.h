@@ -1,8 +1,8 @@
 #pragma once
 
-#include <im3e/utils/core/throw_utils.h>
-#include <im3e/utils/core/types.h>
 #include <im3e/utils/loggers.h>
+#include <im3e/utils/throw_utils.h>
+#include <im3e/utils/types.h>
 
 #include <fmt/format.h>
 #include <vk_mem_alloc.h>

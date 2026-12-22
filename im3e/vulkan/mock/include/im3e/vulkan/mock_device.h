@@ -1,7 +1,7 @@
 #pragma once
 
-#include <im3e/utils/mock/mock_logger.h>
-#include <im3e/utils/mock/mock_stats.h>
+#include <im3e/utils/mock_logger.h>
+#include <im3e/utils/mock_stats.h>
 #include <im3e/vulkan/device.h>
 #include <im3e/vulkan/mock_command_buffer.h>
 #include <im3e/vulkan/mock_image.h>

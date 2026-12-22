@@ -11,5 +11,5 @@ im3e_add_library(
 
 target_link_libraries(im3e_shader
   PUBLIC
-    im3e_utils_core
+    im3e_utils
 )

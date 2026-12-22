@@ -1,6 +1,6 @@
 #include "anari_instance_set.h"
 
-#include <im3e/utils/core/throw_utils.h>
+#include <im3e/utils/throw_utils.h>
 
 #include <utility>
 

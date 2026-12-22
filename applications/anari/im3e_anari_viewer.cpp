@@ -4,9 +4,9 @@
 #include <im3e/geo/geo.h>
 #include <im3e/guis/guis.h>
 #include <im3e/property/property_group.h>
-#include <im3e/utils/core/throw_utils.h>
-#include <im3e/utils/core/types.h>
 #include <im3e/utils/loggers.h>
+#include <im3e/utils/throw_utils.h>
+#include <im3e/utils/types.h>
 #include <im3e/vulkan/device.h>
 
 #include <anari/anari.h>

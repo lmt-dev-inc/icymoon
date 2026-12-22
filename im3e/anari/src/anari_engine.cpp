@@ -3,7 +3,7 @@
 #include "anari_device.h"
 #include "anari_frame_pipeline.h"
 
-#include <im3e/utils/core/throw_utils.h>
+#include <im3e/utils/throw_utils.h>
 
 #include <memory>
 

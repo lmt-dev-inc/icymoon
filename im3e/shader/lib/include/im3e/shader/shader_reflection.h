@@ -1,6 +1,6 @@
 #pragma once
 
-#include <im3e/utils/core/flags.h>
+#include <im3e/utils/flags.h>
 
 #include <cstdint>
 #include <optional>

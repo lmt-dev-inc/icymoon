@@ -1,0 +1,39 @@
+im3e_add_library(
+  TARGET
+    im3e_utils
+  SOURCES
+    include/im3e/utils/callback_registry.h
+    include/im3e/utils/color.h
+    include/im3e/utils/color_utils.h
+    include/im3e/utils/flags.h
+    include/im3e/utils/imgui_utils.h
+    include/im3e/utils/loggers.h
+    include/im3e/utils/math_utils.h
+    include/im3e/utils/path.h
+    include/im3e/utils/path_utils.h
+    include/im3e/utils/platform_utils.h
+    include/im3e/utils/ray.h
+    include/im3e/utils/stats.h
+    include/im3e/utils/throw_utils.h
+    include/im3e/utils/transform.h
+    include/im3e/utils/types.h
+    include/im3e/utils/view_frustum.h
+    src/color.cpp
+    src/color_utils.cpp
+    src/path.cpp
+    src/path_utils.cpp
+    src/platform_utils.cpp
+    src/ray.cpp
+    src/stats_provider.cpp
+    src/stream_logger.cpp
+    src/stream_logger.h
+    src/view_frustum.cpp
+)
+
+target_link_libraries(im3e_utils
+  PUBLIC
+    fmt::fmt
+    glm::glm
+  PRIVATE
+    whereami::whereami
+)

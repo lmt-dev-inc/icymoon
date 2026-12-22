@@ -1,7 +1,7 @@
 #include "map_camera_controller.h"
 
-#include <im3e/utils/core/throw_utils.h>
 #include <im3e/utils/ray.h>
+#include <im3e/utils/throw_utils.h>
 
 #include <glm/gtc/quaternion.hpp>
 

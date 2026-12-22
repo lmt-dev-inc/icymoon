@@ -1,6 +1,6 @@
 #pragma once
 
-#include <im3e/utils/core/types.h>
+#include <im3e/utils/types.h>
 #include <im3e/vulkan/vulkan_functions.h>
 
 #include <memory>

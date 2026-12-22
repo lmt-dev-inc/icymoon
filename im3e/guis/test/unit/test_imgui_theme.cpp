@@ -1,7 +1,7 @@
 #include "imgui_theme.h"
 
 #include <im3e/test_utils/test_utils.h>
-#include <im3e/utils/core/color_utils.h>
+#include <im3e/utils/color_utils.h>
 
 #include <fmt/format.h>
 #include <imgui.h>

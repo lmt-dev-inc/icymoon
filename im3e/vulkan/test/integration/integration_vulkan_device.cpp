@@ -1,6 +1,6 @@
 #include <im3e/test_utils/test_utils.h>
-#include <im3e/utils/core/platform_utils.h>
 #include <im3e/utils/loggers.h>
+#include <im3e/utils/platform_utils.h>
 #include <im3e/vulkan/device.h>
 
 #include <filesystem>

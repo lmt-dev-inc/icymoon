@@ -1,7 +1,7 @@
 #include "vulkan_extensions.h"
 
 #include <im3e/test_utils/test_utils.h>
-#include <im3e/utils/mock/mock_logger.h>
+#include <im3e/utils/mock_logger.h>
 #include <im3e/vulkan/test/mock_vulkan_helper.h>
 #include <im3e/vulkan/test/mock_vulkan_loader.h>
 

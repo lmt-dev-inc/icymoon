@@ -3,7 +3,7 @@
 #include "vulkan_frame_pipeline.h"
 #include "vulkan_render_context.h"
 
-#include <im3e/utils/core/throw_utils.h>
+#include <im3e/utils/throw_utils.h>
 
 #include <utility>
 

@@ -19,8 +19,8 @@
 // Arguments are read as UTF-8 on every OS. On Windows, argv uses the code page of the process, so CLI11 reads them
 // from the UTF-16 command line instead.
 #include <im3e/shader/shader_reflection.h>
-#include <im3e/utils/core/path_utils.h>
-#include <im3e/utils/core/throw_utils.h>
+#include <im3e/utils/path_utils.h>
+#include <im3e/utils/throw_utils.h>
 
 #include <fmt/format.h>
 #include <fmt/std.h>

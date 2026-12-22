@@ -1,6 +1,6 @@
 #include "anari_height_field_tile.h"
 
-#include <im3e/utils/core/throw_utils.h>
+#include <im3e/utils/throw_utils.h>
 
 using namespace im3e;
 

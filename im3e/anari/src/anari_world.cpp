@@ -1,6 +1,6 @@
 #include "anari_world.h"
 
-#include <im3e/utils/core/throw_utils.h>
+#include <im3e/utils/throw_utils.h>
 
 #include <algorithm>
 #include <ranges>

@@ -6,8 +6,8 @@
 
 #include <im3e/property/property.h>
 #include <im3e/property/property_group.h>
-#include <im3e/utils/core/types.h>
 #include <im3e/utils/transform.h>
+#include <im3e/utils/types.h>
 
 #include <string>
 
