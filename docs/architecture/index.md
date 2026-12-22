@@ -8,7 +8,7 @@ This document describes how IcyMoon is structured: the libraries it is made of, 
   - [Libraries](#libraries)
     - [Dependency graph](#dependency-graph)
     - [Summary](#summary)
-    - [Foundation: `im3e_utils_core`, `im3e_utils`, `im3e_property`](#foundation-im3e_utils_core-im3e_utils-im3e_property)
+    - [Foundation: `im3e_utils`, `im3e_property`](#foundation-im3e_utils-im3e_property)
     - [Interfaces: `im3e_api`](#interfaces-im3e_api)
     - [GPU device: `im3e_vulkan`](#gpu-device-im3e_vulkan)
     - [Geospatial data: `im3e_geo`](#geospatial-data-im3e_geo)
@@ -56,7 +56,7 @@ Every header is included through its path from the repository root, e.g. `#inclu
 
 ## Libraries
 
-Libraries are moving to the layout of [Library folders](../standards/code_standards.md#library-folders) in the code standards, where each library is a group of targets (`lib/`, `mock/`, `test/...`) and only exposes its own `include/` folder. `im3e_property`, `im3e_shader`, `im3e_vulkan` and `im3e_render_vulkan` follow it. The older libraries (`im3e_utils`, `im3e_api`, `im3e_geo`, `im3e_guis`, `im3e_anari`, `im3e_test_utils`) still use the previous layout:
+Libraries are moving to the layout of [Library folders](../standards/code_standards.md#library-folders) in the code standards, where each library is a group of targets (`lib/`, `mock/`, `test/...`) and only exposes its own `include/` folder. `im3e_utils`, `im3e_property`, `im3e_shader`, `im3e_vulkan` and `im3e_render_vulkan` follow it. The older libraries (`im3e_api`, `im3e_geo`, `im3e_guis`, `im3e_anari`, `im3e_test_utils`) still use the previous layout:
 
 ```
 im3e/<module>/
@@ -74,9 +74,8 @@ Public (transitive) dependencies are solid arrows, private ones are dashed. Thir
 
 ```mermaid
 flowchart BT
-    core[im3e_utils_core]
-    props[im3e_property]
     utils[im3e_utils]
+    props[im3e_property]
     api[im3e_api]
     vulkan[im3e_vulkan]
     geo[im3e_geo]
@@ -86,14 +85,13 @@ flowchart BT
     anari[im3e_anari]
     rvulkan[im3e_render_vulkan]
 
-    utils --> core
-    props --> core
-    resources --> core
+    props --> utils
+    resources --> utils
     vulkan --> utils
     vulkan --> shader
     api --> vulkan
     geo --> utils
-    shader -.-> core
+    shader --> utils
     guis --> api
     guis --> props
     guis --> vulkan
@@ -120,9 +118,8 @@ There are no cycles. Modules talk to each other through interfaces: the Vulkan c
 
 | Target               | Kind      | Role                                                                                         | Key third-party dependencies |
 | -------------------- | --------- | -------------------------------------------------------------------------------------------- | ---------------------------- |
-| `im3e_utils_core`    | static    | Lowest-level helpers with no graphics dependency: flags, paths, errors, platform.            | fmt, whereami                |
+| `im3e_utils`         | static    | Foundation helpers: flags, errors, paths, platform, colors, logging, stats, math, rays.      | fmt, glm, whereami           |
 | `im3e_property`      | static    | Property interfaces and implementations, groups, change notification.                        | fmt                          |
-| `im3e_utils`         | static    | Logging, stats, math, rays, view frustum.                                                    | glm                          |
 | `im3e_api`           | interface | Abstract interfaces shared between modules: GUI and windows.                                 | glm                          |
 | `im3e_vulkan`        | static    | Vulkan interfaces (device, images, commands, frame pipeline) and their implementation.       | Vulkan headers, VMA, CImg    |
 | `im3e_geo`           | static    | Height maps from GeoTIFF files, tile pyramid, quad tree for visibility.                      | GDAL                         |
@@ -134,18 +131,17 @@ There are no cycles. Modules talk to each other through interfaces: the Vulkan c
 | `im3e_test_utils`    | static    | Test fixtures and GoogleTest printers/matchers for Vulkan and GLM types.                     | GoogleTest                   |
 | `mock_im3e*`         | static    | GoogleMock implementations of the interfaces.                                                | GoogleMock                   |
 
-### Foundation: `im3e_utils_core`, `im3e_utils`, `im3e_property`
+### Foundation: `im3e_utils`, `im3e_property`
 
-**`im3e_utils_core`** ([im3e/utils/core/](../../im3e/utils/core/)) holds what every other target can use without pulling graphics headers:
+**`im3e_utils`** ([im3e/utils/](../../im3e/utils/)) holds the helpers and services that every other target can use, without pulling graphics headers. Its headers are in [lib/include/im3e/utils/](../../im3e/utils/lib/include/im3e/utils/):
 
 - `flags.h`: type-safe bit flags over enums (`Flags<E>`, enabled per enum with `IsFlagEnum<E>`).
 - `throw_utils.h`: `throwIfNull`, `throwIfFalse`, `throwIfArgNull`... used for argument checking in constructors.
 - `types.h`: `UniquePtrWithDeleter<T>` (a `unique_ptr` with a `std::function` deleter), used everywhere to own C handles from Vulkan, ANARI, GDAL and GLFW.
 - `path_utils.h`: UTF-8 ⇄ `std::filesystem::path` conversions that do not depend on the Windows code page.
 - `platform_utils.h`: `getCurrentExecutableFolder()`.
-
-**`im3e_utils`** ([im3e/utils/](../../im3e/utils/)) adds the services used across modules:
-
+- `color.h`, `color_utils.h`: colors and linear ⇄ sRGB conversions.
+- `callback_registry.h`: `CallbackRegistry` and `CallbackRegistration`, for change notifications.
 - `loggers.h`: `ILogger` with hierarchical children (`createChild`) and trackers that collect errors from a logger tree (used by tests to fail on logged errors). Implementations: terminal and file loggers.
 - `stats.h`: `IStatsProvider` records nested timing spans per thread (`startScopedSpan`), forwarded to `IStatsReceiver`s. The stats panel of the GUI is one such receiver.
 - `path.h`: `Path`, an absolute path in a tree of named nodes (`/camera/view`) that always uses `/`, unlike `std::filesystem::path`.
@@ -274,7 +270,7 @@ The context will create and own the resources shared between views, as they are 
 - `mock_im3e_vulkan` ([im3e/vulkan/mock/](../../im3e/vulkan/mock/)) mocks the interfaces of `im3e_vulkan`: device, images, command buffers, Vulkan function tables. `mock_im3e_geo` ([im3e/geo/mock/](../../im3e/geo/mock/)) mocks the height maps of `im3e_geo`, and `mock_im3e_utils` mocks loggers and stats. Mocks of private interfaces, such as `MockVulkanLoader`, are test helpers of their library, in its `test/common/` target (`test_common_im3e_vulkan`, and `test_common_im3e_render_vulkan` for `MockVulkanRenderContext`).
 - Test executables are declared with `im3e_add_unit_tests_executable` and `im3e_add_integration_tests_executable` ([cmake/im3e_tests.cmake](../../cmake/im3e_tests.cmake)), which label them for `ctest -L` and exclude them from coverage.
 
-Current coverage by module: `utils`, `utils/core`, `vulkan` and `render/vulkan` have unit and integration tests; `property` and `scene` have unit tests; `geo` tests the quad tree; `guis` has integration tests only; `anari` has no tests yet.
+Current coverage by module: `vulkan` and `render/vulkan` have unit and integration tests; `utils`, `property` and `scene` have unit tests; `geo` tests the quad tree; `guis` has integration tests only; `anari` has no tests yet.
 
 ## Applications
 
