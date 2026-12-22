@@ -29,6 +29,7 @@ public:
                                                   .vkColorFormat = format.vkColorFormat,
                                                   .vkDepthFormat = format.vkDepthFormat,
                                                   .vkPrimitiveTopology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_FAN,
+                                                  .vkSampleCount = format.vkSampleCount,
                                               }))
     {
     }

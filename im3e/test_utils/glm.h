@@ -27,9 +27,10 @@ namespace im3e {
 
 inline auto Eq(const glm::u8vec4& vec)
 {
-    return testing::AllOf(
-        testing::Field(&glm::u8vec4::x, testing::Eq(vec.x)), testing::Field(&glm::u8vec4::y, testing::Eq(vec.y)),
-        testing::Field(&glm::u8vec4::z, testing::Eq(vec.z)), testing::Field(&glm::u8vec4::w, testing::Eq(vec.w)));
+    return testing::AllOf(testing::Field("x", &glm::u8vec4::x, testing::Eq(vec.x)),
+                          testing::Field("y", &glm::u8vec4::y, testing::Eq(vec.y)),
+                          testing::Field("z", &glm::u8vec4::z, testing::Eq(vec.z)),
+                          testing::Field("w", &glm::u8vec4::w, testing::Eq(vec.w)));
 }
 
 inline auto Near(uint8_t value, uint8_t maxAbsError)
@@ -41,38 +42,39 @@ inline auto Near(uint8_t value, uint8_t maxAbsError)
 
 inline auto Near(const glm::u8vec4& vec, uint8_t maxAbsError)
 {
-    return testing::AllOf(testing::Field(&glm::u8vec4::x, Near(vec.x, maxAbsError)),
-                          testing::Field(&glm::u8vec4::y, Near(vec.y, maxAbsError)),
-                          testing::Field(&glm::u8vec4::z, Near(vec.z, maxAbsError)),
-                          testing::Field(&glm::u8vec4::w, Near(vec.w, maxAbsError)));
+    return testing::AllOf(testing::Field("x", &glm::u8vec4::x, Near(vec.x, maxAbsError)),
+                          testing::Field("y", &glm::u8vec4::y, Near(vec.y, maxAbsError)),
+                          testing::Field("z", &glm::u8vec4::z, Near(vec.z, maxAbsError)),
+                          testing::Field("w", &glm::u8vec4::w, Near(vec.w, maxAbsError)));
 }
 
 inline auto FloatEq(const glm::vec2& vec)
 {
-    return testing::AllOf(testing::Field(&glm::vec2::x, testing::FloatEq(vec.x)),
-                          testing::Field(&glm::vec2::y, testing::FloatEq(vec.y)));
+    return testing::AllOf(testing::Field("x", &glm::vec2::x, testing::FloatEq(vec.x)),
+                          testing::Field("y", &glm::vec2::y, testing::FloatEq(vec.y)));
 }
 
 inline auto FloatEq(const glm::vec3& vec)
 {
-    return testing::AllOf(testing::Field(&glm::vec3::x, testing::FloatEq(vec.x)),
-                          testing::Field(&glm::vec3::y, testing::FloatEq(vec.y)),
-                          testing::Field(&glm::vec3::z, testing::FloatEq(vec.z)));
+    return testing::AllOf(testing::Field("x", &glm::vec3::x, testing::FloatEq(vec.x)),
+                          testing::Field("y", &glm::vec3::y, testing::FloatEq(vec.y)),
+                          testing::Field("z", &glm::vec3::z, testing::FloatEq(vec.z)));
 }
 
 inline auto FloatEq(const glm::vec4& vec)
 {
-    return testing::AllOf(
-        testing::Field(&glm::vec4::x, testing::FloatEq(vec.x)), testing::Field(&glm::vec4::y, testing::FloatEq(vec.y)),
-        testing::Field(&glm::vec4::z, testing::FloatEq(vec.z)), testing::Field(&glm::vec4::w, testing::FloatEq(vec.w)));
+    return testing::AllOf(testing::Field("x", &glm::vec4::x, testing::FloatEq(vec.x)),
+                          testing::Field("y", &glm::vec4::y, testing::FloatEq(vec.y)),
+                          testing::Field("z", &glm::vec4::z, testing::FloatEq(vec.z)),
+                          testing::Field("w", &glm::vec4::w, testing::FloatEq(vec.w)));
 }
 
 inline auto FloatEq(const glm::quat& quat)
 {
-    return testing::AllOf(testing::Field(&glm::quat::w, testing::FloatEq(quat.w)),
-                          testing::Field(&glm::quat::x, testing::FloatEq(quat.x)),
-                          testing::Field(&glm::quat::y, testing::FloatEq(quat.y)),
-                          testing::Field(&glm::quat::z, testing::FloatEq(quat.z)));
+    return testing::AllOf(testing::Field("w", &glm::quat::w, testing::FloatEq(quat.w)),
+                          testing::Field("x", &glm::quat::x, testing::FloatEq(quat.x)),
+                          testing::Field("y", &glm::quat::y, testing::FloatEq(quat.y)),
+                          testing::Field("z", &glm::quat::z, testing::FloatEq(quat.z)));
 }
 
 inline auto FloatEq(const glm::mat4& mat)
@@ -85,31 +87,31 @@ inline auto FloatEq(const glm::mat4& mat)
 
 inline auto FloatNear(const glm::vec2& vec, float maxAbsError = std::numeric_limits<float>::epsilon())
 {
-    return testing::AllOf(testing::Field(&glm::vec2::x, testing::FloatNear(vec.x, maxAbsError)),
-                          testing::Field(&glm::vec2::y, testing::FloatNear(vec.y, maxAbsError)));
+    return testing::AllOf(testing::Field("x", &glm::vec2::x, testing::FloatNear(vec.x, maxAbsError)),
+                          testing::Field("y", &glm::vec2::y, testing::FloatNear(vec.y, maxAbsError)));
 }
 
 inline auto FloatNear(const glm::vec3& vec, float maxAbsError = std::numeric_limits<float>::epsilon())
 {
-    return testing::AllOf(testing::Field(&glm::vec3::x, testing::FloatNear(vec.x, maxAbsError)),
-                          testing::Field(&glm::vec3::y, testing::FloatNear(vec.y, maxAbsError)),
-                          testing::Field(&glm::vec3::z, testing::FloatNear(vec.z, maxAbsError)));
+    return testing::AllOf(testing::Field("x", &glm::vec3::x, testing::FloatNear(vec.x, maxAbsError)),
+                          testing::Field("y", &glm::vec3::y, testing::FloatNear(vec.y, maxAbsError)),
+                          testing::Field("z", &glm::vec3::z, testing::FloatNear(vec.z, maxAbsError)));
 }
 
 inline auto FloatNear(const glm::vec4& vec, float maxAbsError = std::numeric_limits<float>::epsilon())
 {
-    return testing::AllOf(testing::Field(&glm::vec4::x, testing::FloatNear(vec.x, maxAbsError)),
-                          testing::Field(&glm::vec4::y, testing::FloatNear(vec.y, maxAbsError)),
-                          testing::Field(&glm::vec4::z, testing::FloatNear(vec.z, maxAbsError)),
-                          testing::Field(&glm::vec4::w, testing::FloatNear(vec.w, maxAbsError)));
+    return testing::AllOf(testing::Field("x", &glm::vec4::x, testing::FloatNear(vec.x, maxAbsError)),
+                          testing::Field("y", &glm::vec4::y, testing::FloatNear(vec.y, maxAbsError)),
+                          testing::Field("z", &glm::vec4::z, testing::FloatNear(vec.z, maxAbsError)),
+                          testing::Field("w", &glm::vec4::w, testing::FloatNear(vec.w, maxAbsError)));
 }
 
 inline auto FloatNear(const glm::quat& quat, float maxAbsError = std::numeric_limits<float>::epsilon())
 {
-    return testing::AllOf(testing::Field(&glm::quat::w, testing::FloatNear(quat.w, maxAbsError)),
-                          testing::Field(&glm::quat::x, testing::FloatNear(quat.x, maxAbsError)),
-                          testing::Field(&glm::quat::y, testing::FloatNear(quat.y, maxAbsError)),
-                          testing::Field(&glm::quat::z, testing::FloatNear(quat.z, maxAbsError)));
+    return testing::AllOf(testing::Field("w", &glm::quat::w, testing::FloatNear(quat.w, maxAbsError)),
+                          testing::Field("x", &glm::quat::x, testing::FloatNear(quat.x, maxAbsError)),
+                          testing::Field("y", &glm::quat::y, testing::FloatNear(quat.y, maxAbsError)),
+                          testing::Field("z", &glm::quat::z, testing::FloatNear(quat.z, maxAbsError)));
 }
 
 inline auto FloatNear(const glm::mat4& mat, float maxAbsError = std::numeric_limits<float>::epsilon())

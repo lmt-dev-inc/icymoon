@@ -205,6 +205,69 @@ TEST(VkUtilsTest, isSrgb_otherFormatsFalse)
     EXPECT_THAT(isSrgb(VK_FORMAT_PVRTC1_2BPP_UNORM_BLOCK_IMG), IsFalse());
 }
 
+namespace {
+
+constexpr VkSampleCountFlags SampleCountsUpTo8 = VK_SAMPLE_COUNT_1_BIT | VK_SAMPLE_COUNT_2_BIT | VK_SAMPLE_COUNT_4_BIT |
+                                                 VK_SAMPLE_COUNT_8_BIT;
+
+auto createVkLimits(VkSampleCountFlags vkColorCounts, VkSampleCountFlags vkDepthCounts) -> VkPhysicalDeviceLimits
+{
+    return VkPhysicalDeviceLimits{
+        .framebufferColorSampleCounts = vkColorCounts,
+        .framebufferDepthSampleCounts = vkDepthCounts,
+    };
+}
+
+}  // namespace
+
+TEST(VkUtilsTest, getSupportedSampleCount)
+{
+    const auto vkLimits = createVkLimits(SampleCountsUpTo8, SampleCountsUpTo8);
+    EXPECT_THAT(getSupportedSampleCount(vkLimits, VK_SAMPLE_COUNT_1_BIT), Eq(VK_SAMPLE_COUNT_1_BIT));
+    EXPECT_THAT(getSupportedSampleCount(vkLimits, VK_SAMPLE_COUNT_2_BIT), Eq(VK_SAMPLE_COUNT_2_BIT));
+    EXPECT_THAT(getSupportedSampleCount(vkLimits, VK_SAMPLE_COUNT_4_BIT), Eq(VK_SAMPLE_COUNT_4_BIT));
+    EXPECT_THAT(getSupportedSampleCount(vkLimits, VK_SAMPLE_COUNT_8_BIT), Eq(VK_SAMPLE_COUNT_8_BIT));
+}
+
+TEST(VkUtilsTest, getSupportedSampleCount_aboveSupportedGivesHighest)
+{
+    const auto vkLimits = createVkLimits(SampleCountsUpTo8, SampleCountsUpTo8);
+    EXPECT_THAT(getSupportedSampleCount(vkLimits, VK_SAMPLE_COUNT_64_BIT), Eq(VK_SAMPLE_COUNT_8_BIT));
+}
+
+TEST(VkUtilsTest, getSupportedSampleCount_limitedByColor)
+{
+    const auto vkLimits = createVkLimits(VK_SAMPLE_COUNT_1_BIT | VK_SAMPLE_COUNT_2_BIT, SampleCountsUpTo8);
+    EXPECT_THAT(getSupportedSampleCount(vkLimits, VK_SAMPLE_COUNT_4_BIT), Eq(VK_SAMPLE_COUNT_2_BIT));
+}
+
+TEST(VkUtilsTest, getSupportedSampleCount_limitedByDepth)
+{
+    const auto vkLimits = createVkLimits(SampleCountsUpTo8, VK_SAMPLE_COUNT_1_BIT | VK_SAMPLE_COUNT_2_BIT);
+    EXPECT_THAT(getSupportedSampleCount(vkLimits, VK_SAMPLE_COUNT_4_BIT), Eq(VK_SAMPLE_COUNT_2_BIT));
+}
+
+TEST(VkUtilsTest, getSupportedSampleCount_skipsCountsNotSupportedByBoth)
+{
+    // Only 1 and 8 are supported by both:
+    const auto vkLimits = createVkLimits(VK_SAMPLE_COUNT_1_BIT | VK_SAMPLE_COUNT_2_BIT | VK_SAMPLE_COUNT_8_BIT,
+                                         VK_SAMPLE_COUNT_1_BIT | VK_SAMPLE_COUNT_4_BIT | VK_SAMPLE_COUNT_8_BIT);
+    EXPECT_THAT(getSupportedSampleCount(vkLimits, VK_SAMPLE_COUNT_8_BIT), Eq(VK_SAMPLE_COUNT_8_BIT));
+    EXPECT_THAT(getSupportedSampleCount(vkLimits, VK_SAMPLE_COUNT_4_BIT), Eq(VK_SAMPLE_COUNT_1_BIT));
+}
+
+TEST(VkUtilsTest, getSupportedSampleCount_notPowerOfTwoRoundsDown)
+{
+    const auto vkLimits = createVkLimits(SampleCountsUpTo8, SampleCountsUpTo8);
+    EXPECT_THAT(getSupportedSampleCount(vkLimits, static_cast<VkSampleCountFlagBits>(6)), Eq(VK_SAMPLE_COUNT_4_BIT));
+}
+
+TEST(VkUtilsTest, getSupportedSampleCount_belowOneGivesOne)
+{
+    const auto vkLimits = createVkLimits(SampleCountsUpTo8, SampleCountsUpTo8);
+    EXPECT_THAT(getSupportedSampleCount(vkLimits, static_cast<VkSampleCountFlagBits>(0)), Eq(VK_SAMPLE_COUNT_1_BIT));
+}
+
 TEST(VkUtilsTest, toVkExtent3D)
 {
     VkExtent2D vkExtent2d{.width = 800U, .height = 600U};

@@ -3,6 +3,8 @@
 #include <im3e/test_utils/test_utils.h>
 #include <im3e/vulkan/image.h>
 
+#include <memory>
+
 namespace im3e {
 
 class MockImageView : public IImageView
@@ -41,12 +43,13 @@ public:
     MockImage();
     ~MockImage() override;
 
-    MOCK_METHOD(std::unique_ptr<IImageView>, createView, (), (const, override));
+    MOCK_METHOD(std::shared_ptr<const IImageView>, getView, (), (const, override));
     MOCK_METHOD(std::unique_ptr<IImageView>, createView, (VkFormat vkFormat), (const, override));
 
     MOCK_METHOD(VkImage, getVkImage, (), (const, override));
     MOCK_METHOD(VkExtent2D, getVkExtent, (), (const, override));
     MOCK_METHOD(VkFormat, getVkFormat, (), (const, override));
+    MOCK_METHOD(const ImageConfig&, getConfig, (), (const, override));
     MOCK_METHOD(VkImageSubresourceLayers, getVkSubresourceLayers, (), (const, override));
     MOCK_METHOD(std::shared_ptr<IImageMetadata>, getMetadata, (), (override));
     MOCK_METHOD(std::shared_ptr<const IImageMetadata>, getMetadata, (), (const, override));
@@ -55,9 +58,14 @@ public:
 
     auto getMockImageView() -> MockImageView& { return m_mockView; }
     auto getMockMetadata() -> MockImageMetadata& { return m_mockMetadata; }
+    /// Configuration returned by getConfig(), which tests can change.
+    auto getMockConfig() -> ImageConfig& { return m_mockConfig; }
 
 private:
+    ImageConfig m_mockConfig;
     NiceMock<MockImageView> m_mockView;
+    // Created once, so that every call to getView() returns the same view, as images do.
+    std::shared_ptr<const IImageView> m_mockViewProxy{m_mockView.createMockProxy()};
     NiceMock<MockImageMetadata> m_mockMetadata;
 };
 

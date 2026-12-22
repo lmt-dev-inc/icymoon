@@ -25,7 +25,7 @@ public:
     void prepareExecution(const ICommandBuffer& rCommandBuffer, const VkExtent2D& rVkViewportSize,
                           std::shared_ptr<IImage> pOutputImage) override;
 
-    void resize(const VkExtent2D& rVkExtent, uint32_t frameInFlightCount) override;
+    void resize(const VkExtent2D& rVkExtent, VkFormat vkFormat, uint32_t frameInFlightCount) override;
 
     auto getDevice() const -> std::shared_ptr<const IDevice> override { return m_pDevice; }
 

@@ -61,8 +61,8 @@ TEST_F(ImguiPipelineIntegration, emptyWorkspace)
     runTest(3U);
 
     auto pImageMapping = mapOutputImage();
-    expectRgbaPixel(*pImageMapping, {137U, 158U}, glm::u8vec4{0U, 0U, 0U, 0U});
-    expectRgbaPixel(*pImageMapping, {376U, 253U}, glm::u8vec4{0U, 0U, 0U, 0U});
+    expectRgbaPixel(*pImageMapping, {137U, 158U}, glm::u8vec4{0U, 0U, 0U, 255U});
+    expectRgbaPixel(*pImageMapping, {376U, 253U}, glm::u8vec4{0U, 0U, 0U, 255U});
     expectRgbaPixel(*pImageMapping, {766U, 19U}, glm::u8vec4{29U, 32U, 36U, 255U});
     expectRgbaPixel(*pImageMapping, {745U, 20U}, glm::u8vec4{29U, 32U, 36U, 255U});
     expectRgbaPixel(*pImageMapping, {589, 5U}, glm::u8vec4{29U, 32U, 36U, 255U});

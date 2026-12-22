@@ -21,7 +21,8 @@ public:
     /// Width and height must be greater than zero: callers don't call prepareExecution() when there is nothing to
     /// render, e.g. when the window is minimized. Must not be larger than the extent given to the last call to
     /// resize(), nor than the output image.
-    /// @param outputImage Image that the pipeline should write the final results to.
+    /// @param outputImage Image that the pipeline should write the final results to. Its format must be the one given
+    /// to the last call to resize().
     virtual void prepareExecution(const ICommandBuffer& commandBuffer, const VkExtent2D& vkViewportSize,
                                   std::shared_ptr<IImage> outputImage) = 0;
 
@@ -31,8 +32,9 @@ public:
     /// they use.
     /// @param vkExtent Largest viewport size that prepareExecution() can be given until the next call to resize().
     /// Width and height must be greater than zero.
+    /// @param vkFormat Format of the output images that prepareExecution() is given until the next call to resize().
     /// @param frameInFlightCount Number of frames that can be executing at the same time.
-    virtual void resize(const VkExtent2D& vkExtent, uint32_t frameInFlightCount) = 0;
+    virtual void resize(const VkExtent2D& vkExtent, VkFormat vkFormat, uint32_t frameInFlightCount) = 0;
 
     virtual auto getDevice() const -> std::shared_ptr<const IDevice> = 0;
 };

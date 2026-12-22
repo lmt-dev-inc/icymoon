@@ -38,6 +38,10 @@ struct GraphicsPipelineConfig
 
     /// Type of primitives sent to the pipeline:
     VkPrimitiveTopology vkPrimitiveTopology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+
+    /// Sample count when applying multi-sampling anti-aliasing (MSAA). Must match the sample count of color and depth
+    /// attachment. Set to VK_SAMPLE_COUNT_1_BIT to disable MSAA.
+    VkSampleCountFlagBits vkSampleCount = VK_SAMPLE_COUNT_1_BIT;
 };
 
 /// @brief Create a graphics pipeline for dynamic rendering, without render pass objects.

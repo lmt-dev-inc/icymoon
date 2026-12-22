@@ -159,6 +159,7 @@ TEST_F(ShaderUtilsTest, createVkGraphicsPipeline)
     const auto config = GraphicsPipelineConfig{
         .vkColorFormat = VK_FORMAT_R8G8B8A8_SRGB,
         .vkDepthFormat = VK_FORMAT_D16_UNORM,
+        .vkSampleCount = VK_SAMPLE_COUNT_16_BIT,
     };
     const auto shader = createGraphicsShader();
     const auto expectedVkPipeline = reinterpret_cast<VkPipeline>(0x4ff7de);
@@ -168,46 +169,53 @@ TEST_F(ShaderUtilsTest, createVkGraphicsPipeline)
         .WillOnce(DoAll(SetArgPointee<3>(mockVkModule), Return(VK_SUCCESS)));
 
     EXPECT_CALL(m_mockFcts, vkCreateGraphicsPipelines(m_mockVkDevice, IsNull(), 1U, NotNull(), IsNull(), NotNull()))
-        .WillOnce(Invoke(
-            [&](Unused, Unused, Unused, const VkGraphicsPipelineCreateInfo* vkCreateInfo, Unused, auto* vkPipeline) {
-                EXPECT_THAT(vkCreateInfo->sType, Eq(VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO));
-                EXPECT_THAT(vkCreateInfo->stageCount, Eq(2U));
-                if (vkCreateInfo->stageCount >= 2U && vkCreateInfo->pStages != nullptr)
-                {
-                    auto* vertexStage = vkCreateInfo->pStages;
-                    EXPECT_THAT(vertexStage->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO));
-                    EXPECT_THAT(vertexStage->stage, Eq(VK_SHADER_STAGE_VERTEX_BIT));
-                    EXPECT_THAT(vertexStage->module, Eq(mockVkModule));
-                    EXPECT_THAT(vertexStage->pName, StrEq("vertexShader"));
+        .WillOnce(Invoke([&](Unused, Unused, Unused, const VkGraphicsPipelineCreateInfo* vkCreateInfo, Unused,
+                             auto* vkPipeline) {
+            EXPECT_THAT(vkCreateInfo->sType, Eq(VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO));
+            EXPECT_THAT(vkCreateInfo->stageCount, Eq(2U));
+            if (vkCreateInfo->stageCount >= 2U && vkCreateInfo->pStages != nullptr)
+            {
+                auto* vertexStage = vkCreateInfo->pStages;
+                EXPECT_THAT(vertexStage->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO));
+                EXPECT_THAT(vertexStage->stage, Eq(VK_SHADER_STAGE_VERTEX_BIT));
+                EXPECT_THAT(vertexStage->module, Eq(mockVkModule));
+                EXPECT_THAT(vertexStage->pName, StrEq("vertexShader"));
 
-                    auto* fragmentStage = vkCreateInfo->pStages + 1;
-                    EXPECT_THAT(fragmentStage->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO));
-                    EXPECT_THAT(fragmentStage->stage, Eq(VK_SHADER_STAGE_FRAGMENT_BIT));
-                    EXPECT_THAT(fragmentStage->module, Eq(mockVkModule));
-                    EXPECT_THAT(fragmentStage->pName, StrEq("fragmentMain"));
-                }
-                EXPECT_THAT(vkCreateInfo->layout, Eq(m_mockVkLayout));
+                auto* fragmentStage = vkCreateInfo->pStages + 1;
+                EXPECT_THAT(fragmentStage->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO));
+                EXPECT_THAT(fragmentStage->stage, Eq(VK_SHADER_STAGE_FRAGMENT_BIT));
+                EXPECT_THAT(fragmentStage->module, Eq(mockVkModule));
+                EXPECT_THAT(fragmentStage->pName, StrEq("fragmentMain"));
+            }
+            EXPECT_THAT(vkCreateInfo->layout, Eq(m_mockVkLayout));
 
-                const auto* vkDepthStencilCreateInfo = vkCreateInfo->pDepthStencilState;
-                EXPECT_THAT(vkDepthStencilCreateInfo, NotNull());
-                EXPECT_THAT(vkDepthStencilCreateInfo->sType,
-                            Eq(VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO));
-                EXPECT_THAT(vkDepthStencilCreateInfo->depthTestEnable, Eq(VK_TRUE));
-                EXPECT_THAT(vkDepthStencilCreateInfo->depthWriteEnable, Eq(VK_TRUE));
-                EXPECT_THAT(vkDepthStencilCreateInfo->depthCompareOp, Eq(VK_COMPARE_OP_GREATER_OR_EQUAL));
-                EXPECT_THAT(vkDepthStencilCreateInfo->depthBoundsTestEnable, Eq(VK_FALSE));
-                EXPECT_THAT(vkDepthStencilCreateInfo->stencilTestEnable, Eq(VK_FALSE));
+            const auto* vkMultisampleState = vkCreateInfo->pMultisampleState;
+            EXPECT_THAT(vkMultisampleState, NotNull());
+            if (vkMultisampleState != nullptr)
+            {
+                EXPECT_THAT(vkMultisampleState->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO));
+                EXPECT_THAT(vkMultisampleState->rasterizationSamples, Eq(config.vkSampleCount));
+            }
 
-                auto* vkRenderCreateInfo = reinterpret_cast<const VkPipelineRenderingCreateInfo*>(vkCreateInfo->pNext);
-                EXPECT_THAT(vkRenderCreateInfo, NotNull());
-                EXPECT_THAT(vkRenderCreateInfo->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO));
-                EXPECT_THAT(vkRenderCreateInfo->colorAttachmentCount, Eq(1U));
-                EXPECT_THAT(*vkRenderCreateInfo->pColorAttachmentFormats, Eq(config.vkColorFormat));
-                EXPECT_THAT(vkRenderCreateInfo->depthAttachmentFormat, Eq(config.vkDepthFormat));
+            const auto* vkDepthStencilState = vkCreateInfo->pDepthStencilState;
+            EXPECT_THAT(vkDepthStencilState, NotNull());
+            EXPECT_THAT(vkDepthStencilState->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO));
+            EXPECT_THAT(vkDepthStencilState->depthTestEnable, Eq(VK_TRUE));
+            EXPECT_THAT(vkDepthStencilState->depthWriteEnable, Eq(VK_TRUE));
+            EXPECT_THAT(vkDepthStencilState->depthCompareOp, Eq(VK_COMPARE_OP_GREATER_OR_EQUAL));
+            EXPECT_THAT(vkDepthStencilState->depthBoundsTestEnable, Eq(VK_FALSE));
+            EXPECT_THAT(vkDepthStencilState->stencilTestEnable, Eq(VK_FALSE));
 
-                *vkPipeline = expectedVkPipeline;
-                return VK_SUCCESS;
-            }));
+            auto* vkRenderCreateInfo = reinterpret_cast<const VkPipelineRenderingCreateInfo*>(vkCreateInfo->pNext);
+            EXPECT_THAT(vkRenderCreateInfo, NotNull());
+            EXPECT_THAT(vkRenderCreateInfo->sType, Eq(VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO));
+            EXPECT_THAT(vkRenderCreateInfo->colorAttachmentCount, Eq(1U));
+            EXPECT_THAT(*vkRenderCreateInfo->pColorAttachmentFormats, Eq(config.vkColorFormat));
+            EXPECT_THAT(vkRenderCreateInfo->depthAttachmentFormat, Eq(config.vkDepthFormat));
+
+            *vkPipeline = expectedVkPipeline;
+            return VK_SUCCESS;
+        }));
 
     const auto vkPipeline = createVkGraphicsPipeline(m_mockDevice, m_mockVkLayout, shader, config);
     EXPECT_THAT(vkPipeline.get(), Eq(expectedVkPipeline));

@@ -20,7 +20,8 @@ auto throwIfFormatInvalid(VulkanRenderTargetFormat format) -> VulkanRenderTarget
     return format;
 }
 
-void setupPreRenderBarriers(const ICommandBuffer& commandBuffer, IImage& image, IImage& depthBuffer)
+void setupPreRenderBarriers(const ICommandBuffer& commandBuffer, IImage& image, IImage& depthBuffer,
+                            IImage& outputImage)
 {
     auto barrier = commandBuffer.startScopedBarrier("barrierBeforeRendering");
     barrier->addImageBarrier(image, ImageBarrierConfig{
@@ -35,20 +36,44 @@ void setupPreRenderBarriers(const ICommandBuffer& commandBuffer, IImage& image, 
                                                                  VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
                                               .vkLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
                                           });
+    if (image.getConfig().vkSampleCount != VK_SAMPLE_COUNT_1_BIT)
+    {
+        barrier->addImageBarrier(outputImage, ImageBarrierConfig{
+                                                  .vkDstStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                                                  .vkDstAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+                                                  .vkLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                                              });
+    }
 }
 
-void beginRendering(VkCommandBuffer vkCommandBuffer, const VulkanDeviceFcts& fcts, const VkExtent2D& vkViewportSize,
-                    const IImageView& imageView, const IImageView& depthBufferView)
+auto createColorAttachmentInfo(const IImage& colorImage, const IImage& outputImage) -> VkRenderingAttachmentInfo
 {
-    const VkRenderingAttachmentInfo vkColorAttachmentInfo{
+    VkRenderingAttachmentInfo vkColorAttachmentInfo{
         .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
-        .imageView = imageView.getVkImageView(),
+        .imageView = colorImage.getView()->getVkImageView(),
         .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
         .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+        // When not multisampled, the image must be stored so that it can be later blit into the output image:
         .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-        .clearValue = VkClearValue{},
+        .clearValue = VkClearValue{.color{.float32{0.0F, 0.0F, 0.0F, 1.0F}}},
     };
-    const VkRenderingAttachmentInfo vkDepthAttachmentInfo{
+    if (colorImage.getConfig().vkSampleCount != VK_SAMPLE_COUNT_1_BIT)
+    {
+        // When multisampled, the image never needs to store as we resolve directly into the output image view:
+        vkColorAttachmentInfo.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+        vkColorAttachmentInfo.resolveMode = VK_RESOLVE_MODE_AVERAGE_BIT;
+        const auto outputImageView = throwIfNull<std::invalid_argument>(
+            outputImage.getView(),
+            "Vulkan render target requires an output image with the color attachment usage to resolve into");
+        vkColorAttachmentInfo.resolveImageView = outputImageView->getVkImageView();
+        vkColorAttachmentInfo.resolveImageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    }
+    return vkColorAttachmentInfo;
+}
+
+auto createDepthAttachmentInfo(const IImageView& depthBufferView) -> VkRenderingAttachmentInfo
+{
+    return VkRenderingAttachmentInfo{
         .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
         .imageView = depthBufferView.getVkImageView(),
         .imageLayout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
@@ -56,7 +81,12 @@ void beginRendering(VkCommandBuffer vkCommandBuffer, const VulkanDeviceFcts& fct
         .storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
         .clearValue = VkClearValue{.depthStencil{.depth = 0.0F}},
     };
-    const VkRenderingInfo vkRenderingInfo{
+}
+
+auto createRenderingInfo(const VkExtent2D& vkViewportSize, const VkRenderingAttachmentInfo& vkColorAttachmentInfo,
+                         const VkRenderingAttachmentInfo& vkDepthAttachmentInfo) -> VkRenderingInfo
+{
+    return VkRenderingInfo{
         .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
         .renderArea = VkRect2D{.extent = vkViewportSize},
         .layerCount = 1U,
@@ -64,7 +94,6 @@ void beginRendering(VkCommandBuffer vkCommandBuffer, const VulkanDeviceFcts& fct
         .pColorAttachments = &vkColorAttachmentInfo,
         .pDepthAttachment = &vkDepthAttachmentInfo,
     };
-    fcts.vkCmdBeginRendering(vkCommandBuffer, &vkRenderingInfo);
 }
 
 auto createViewportFromExtent(const VkExtent2D& vkViewportSize) -> VkViewport
@@ -122,16 +151,15 @@ public:
             .vkExtent = vkExtent,
             .vkFormat = m_format.vkColorFormat,
             .vkUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
+            .vkSampleCount = format.vkSampleCount,
         }))
-      , m_imageView(m_image->createView())
-
       , m_depthBuffer(m_imageFactory->createImage(ImageConfig{
             .name = "VulkanPipelineDepthBuffer",
             .vkExtent = vkExtent,
             .vkFormat = m_format.vkDepthFormat,
             .vkUsage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT,
+            .vkSampleCount = format.vkSampleCount,
         }))
-      , m_depthBufferView(m_depthBuffer->createView())
     {
     }
 
@@ -141,8 +169,15 @@ public:
         const auto vkCommandBuffer = commandBuffer.getVkCommandBuffer();
         auto& fcts = m_device->getFcts();
 
-        setupPreRenderBarriers(commandBuffer, *m_image, *m_depthBuffer);
-        beginRendering(vkCommandBuffer, fcts, vkViewportSize, *m_imageView, *m_depthBufferView);
+        setupPreRenderBarriers(commandBuffer, *m_image, *m_depthBuffer, *outputImage);
+        {
+            // The images are color and depth attachments, so they have views:
+            const auto vkColorAttachmentInfo = createColorAttachmentInfo(*m_image, *outputImage);
+            const auto vkDepthAttachmentInfo = createDepthAttachmentInfo(*m_depthBuffer->getView());
+            const auto vkRenderingInfo = createRenderingInfo(vkViewportSize, vkColorAttachmentInfo,
+                                                             vkDepthAttachmentInfo);
+            fcts.vkCmdBeginRendering(vkCommandBuffer, &vkRenderingInfo);
+        }
 
         const auto vkViewport = createViewportFromExtent(vkViewportSize);
         fcts.vkCmdSetViewport(vkCommandBuffer, 0U, 1U, &vkViewport);
@@ -168,12 +203,15 @@ private:
 
         fcts.vkCmdEndRendering(vkCommandBuffer);
 
-        setupPreBlitBarriers(commandBuffer, *m_image, *outputImage);
+        if (m_image->getConfig().vkSampleCount == VK_SAMPLE_COUNT_1_BIT)
+        {
+            setupPreBlitBarriers(commandBuffer, *m_image, *outputImage);
 
-        const auto vkRegion = createImageBlitRegion(vkViewportSize, *m_image, *outputImage);
-        fcts.vkCmdBlitImage(vkCommandBuffer, m_image->getVkImage(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
-                            outputImage->getVkImage(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1U, &vkRegion,
-                            VK_FILTER_NEAREST);
+            const auto vkRegion = createImageBlitRegion(vkViewportSize, *m_image, *outputImage);
+            fcts.vkCmdBlitImage(vkCommandBuffer, m_image->getVkImage(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                                outputImage->getVkImage(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1U, &vkRegion,
+                                VK_FILTER_NEAREST);
+        }
     }
 
     std::shared_ptr<IDevice> m_device;
@@ -183,10 +221,7 @@ private:
     VkExtent2D m_vkExtent;
 
     std::unique_ptr<IImage> m_image;
-    std::unique_ptr<IImageView> m_imageView;
-
     std::unique_ptr<IImage> m_depthBuffer;
-    std::unique_ptr<IImageView> m_depthBufferView;
 };
 
 }  // namespace

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <im3e/render/vulkan/vulkan_render_config.h>
 #include <im3e/scene/camera.h>
 #include <im3e/scene/scene.h>
 #include <im3e/vulkan/device.h>
@@ -34,6 +35,7 @@ public:
 /// @param device Device that the engine and its frame pipelines render with. Must not be null.
 /// @return A new render engine.
 /// @throws std::invalid_argument if device is null.
-auto createVulkanRenderEngine(std::shared_ptr<IDevice> device) -> std::unique_ptr<IVulkanRenderEngine>;
+auto createVulkanRenderEngine(std::shared_ptr<IDevice> device, VulkanRenderConfig config)
+    -> std::unique_ptr<IVulkanRenderEngine>;
 
 }  // namespace im3e

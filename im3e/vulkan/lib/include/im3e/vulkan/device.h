@@ -24,6 +24,7 @@ public:
 
     virtual auto getVkInstance() const -> VkInstance = 0;
     virtual auto getVkPhysicalDevice() const -> VkPhysicalDevice = 0;
+    virtual auto getVkPhysicalDeviceProperties() const -> const VkPhysicalDeviceProperties& = 0;
     virtual auto getVkDevice() const -> VkDevice = 0;
     virtual auto getFcts() const -> const VulkanDeviceFcts& = 0;
     virtual auto getInstanceFcts() const -> const VulkanInstanceFcts& = 0;

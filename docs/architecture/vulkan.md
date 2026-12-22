@@ -10,6 +10,7 @@ This document gives an overview of `im3e_vulkan`, the library that holds the Vul
   - [Function loading](#function-loading)
   - [Memory and images](#memory-and-images)
   - [Commands and synchronization](#commands-and-synchronization)
+  - [Lifetimes of GPU resources](#lifetimes-of-gpu-resources)
   - [Frame pipelines](#frame-pipelines)
   - [Tests](#tests)
   - [Known limitations](#known-limitations)
@@ -65,12 +66,26 @@ A private loader opens the system Vulkan library at run time and fills these tab
 - **VMA** (Vulkan Memory Allocator) allocates memory, behind a private interface. Its Vulkan functions also come from the loader.
 - **The image factory** creates device-local images, host-visible images that the CPU can map (e.g. to save the output of a failed pipeline integration test), and proxy images for images the device does not own, such as swapchain images.
 - **Image metadata** tracks the current layout and last access of each image. Barriers therefore only need the destination state: the source state comes from the metadata, which the barrier then updates.
+- **Image views:** each image creates a view of itself in its own format when it is created, returned by `getView()`, so that a view lives as long as its image (see [Lifetimes of GPU resources](#lifetimes-of-gpu-resources)). Vulkan only allows views of images with a sampled, storage or attachment usage, so images with transfer usages only have none, and `getView()` returns null. `createView(vkFormat)` creates other views of a mutable-format image, e.g. a UNORM view of an sRGB image. A view holds its image's memory, so it stays valid after the `IImage` is destroyed.
 
 ## Commands and synchronization
 
 - Command buffers are **scoped**: they are submitted when they go out of scope, either waiting for completion (sync) or not (async). A future backed by the submission's fence waits for asynchronous commands.
 - Image barriers are also scoped: the images added to a barrier recorder get their barriers recorded together, with `synchronization2`, when it goes out of scope.
 - Submissions can wait on and signal semaphores, to synchronize with the swapchain for presentation.
+
+## Lifetimes of GPU resources
+
+The GPU executes commands after the code that recorded them has returned. A CPU object that owns a Vulkan resource, such as an image, a view or a pipeline, must therefore stay alive until every submitted command that uses it has finished executing, not only until the commands are recorded.
+
+The engine guarantees it by waiting for the queue to be idle before releasing resources, at a few points:
+
+- **The `Presenter`'s destructor** waits before the frame pipeline, and everything it owns, is destroyed.
+- **`Presenter::reset()`** waits before recreating the swapchain and calling `resize()` on its frame pipeline. This is why `IFramePipeline::resize()` requires that no command is still executing: pipelines may destroy and recreate their resources there, and their nested pipelines theirs, through `onWindowResized`.
+
+Between these points, a resource is safe if its owner lives at least until the next of them: an object owned by a frame pipeline, or recreated by `resize()`. This is why images own their views (see [Memory and images](#memory-and-images)): a view created while recording a frame and destroyed at the end of the function would be destroyed before the GPU uses it.
+
+A resource created for a single frame, such as a staging buffer for an upload, has no such owner yet. It needs one that outlives the frame, e.g. one resource per frame in flight, reused when that frame's commands have completed, or a command buffer that holds it until its fence signals. The command buffers don't offer the latter yet.
 
 ## Frame pipelines
 

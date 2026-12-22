@@ -15,7 +15,7 @@ namespace {
 struct VulkanFramePipelineIntegrationTest : public PipelineIntegrationTest
 {
     VulkanFramePipelineIntegrationTest()
-      : m_engine(createVulkanRenderEngine(getDevice()))
+      : m_engine(createVulkanRenderEngine(getDevice(), m_config))
       , m_camera(createCamera())
       , m_scene(createScene("Test Scene"))
     {
@@ -39,6 +39,7 @@ struct VulkanFramePipelineIntegrationTest : public PipelineIntegrationTest
         runTest();
     }
 
+    VulkanRenderConfig m_config;
     std::unique_ptr<IVulkanRenderEngine> m_engine;
     std::shared_ptr<ICamera> m_camera;
     std::shared_ptr<IScene> m_scene;
@@ -64,18 +65,18 @@ TEST_F(VulkanFramePipelineIntegrationTest, simplePlane_rgb8)
     runTest();
 
     constexpr glm::u8vec4 PlaneColor{41U, 70U, 91U, 255U};
-    constexpr glm::u8vec4 BackgroundColor{0U, 0U, 0U, 0U};
+    constexpr glm::u8vec4 BackgroundColor{0U, 0U, 0U, 255U};
     constexpr auto Tolerance = 1U;  // we add a tolerance because of rounding of the triangle color (1.0, 0.5, 0.0)
 
     auto imageMapping = mapOutputImage();
     expectRgbaPixel(*imageMapping, {139U, 53U}, BackgroundColor, Tolerance);
-    expectRgbaPixel(*imageMapping, {140U, 53U}, PlaneColor, Tolerance);
-    expectRgbaPixel(*imageMapping, {659U, 67U}, PlaneColor, Tolerance);
+    expectRgbaPixel(*imageMapping, {141U, 53U}, PlaneColor, Tolerance);
+    expectRgbaPixel(*imageMapping, {658U, 67U}, PlaneColor, Tolerance);
     expectRgbaPixel(*imageMapping, {660U, 67U}, BackgroundColor, Tolerance);
 
     expectRgbaPixel(*imageMapping, {613U, 39U}, BackgroundColor, Tolerance);
-    expectRgbaPixel(*imageMapping, {613U, 40U}, PlaneColor, Tolerance);
-    expectRgbaPixel(*imageMapping, {302U, 559U}, PlaneColor, Tolerance);
+    expectRgbaPixel(*imageMapping, {613U, 41U}, PlaneColor, Tolerance);
+    expectRgbaPixel(*imageMapping, {302U, 558U}, PlaneColor, Tolerance);
     expectRgbaPixel(*imageMapping, {302U, 560U}, BackgroundColor, Tolerance);
 }
 
@@ -92,15 +93,65 @@ TEST_F(VulkanFramePipelineIntegrationTest, simplePlane_srgb8)
     initializeAndRunFramePipeline();
 
     constexpr glm::u8vec4 PlaneColor{112U, 143U, 161U, 255U};
-    constexpr glm::u8vec4 BackgroundColor{0U, 0U, 0U, 0U};
+    constexpr glm::u8vec4 BackgroundColor{0U, 0U, 0U, 255U};
     constexpr auto Tolerance = 1U;  // we add a tolerance because of rounding of the triangle color (1.0, 0.5, 0.0)
 
     auto imageMapping = mapOutputImage();
     expectRgbaPixel(*imageMapping, {15U, 221U}, BackgroundColor, Tolerance);
     expectRgbaPixel(*imageMapping, {15U, 222U}, PlaneColor, Tolerance);
-    expectRgbaPixel(*imageMapping, {775U, 411U}, PlaneColor, Tolerance);
+    expectRgbaPixel(*imageMapping, {775U, 410U}, PlaneColor, Tolerance);
     expectRgbaPixel(*imageMapping, {775U, 412U}, BackgroundColor, Tolerance);
     expectRgbaPixel(*imageMapping, {326U, 316U}, PlaneColor, Tolerance);
+}
+
+/// Render a rotated plane to verify that anti-aliasing is on:
+TEST_F(VulkanFramePipelineIntegrationTest, simplePlane_msaa)
+{
+    constexpr Color PlaneColor = Color::Blue;
+    constexpr Color BackgroundColor = Color::Black;
+
+    m_camera->setPosition(glm::vec3{0.0F, 1.0F, 0.0F});
+    m_camera->setDirection(glm::vec3{0.0F, -1.0F, 0.0F}, glm::vec3{0.0F, 0.0F, -1.0F});
+
+    auto plane = m_scene->createPlane("Ground");
+    plane->setNormal(glm::vec3{0.0F, 1.0F, 0.0F}, glm::vec3{1.0F, 0.0F, 0.8F});
+    plane->setColor(PlaneColor);
+
+    initializeAndRunFramePipeline();
+
+    auto imageMapping = mapOutputImage();
+    expectRgbaPixel(*imageMapping, {191U, 143U}, BackgroundColor);
+    expectRgbaPixel(*imageMapping, {192U, 143U}, glm::u8vec4{0U, 0U, 187U, 255U});
+    expectRgbaPixel(*imageMapping, {193U, 143U}, PlaneColor);
+    expectRgbaPixel(*imageMapping, {194U, 140U}, glm::u8vec4{0U, 0U, 137U, 255U});
+    expectRgbaPixel(*imageMapping, {194U, 141U}, glm::u8vec4{0U, 0U, 225U, 255U});
+}
+
+/// Renders the scene of simplePlane_msaa without multi-sampling, to verify that the color image is blitted to the
+/// output image, and that edge pixels are no longer blended.
+TEST_F(VulkanFramePipelineIntegrationTest, simplePlane_noMsaa)
+{
+    constexpr Color PlaneColor = Color::Blue;
+    constexpr Color BackgroundColor = Color::Black;
+
+    m_engine = createVulkanRenderEngine(getDevice(), VulkanRenderConfig{.vkSampleCount = VK_SAMPLE_COUNT_1_BIT});
+
+    m_camera->setPosition(glm::vec3{0.0F, 1.0F, 0.0F});
+    m_camera->setDirection(glm::vec3{0.0F, -1.0F, 0.0F}, glm::vec3{0.0F, 0.0F, -1.0F});
+
+    auto plane = m_scene->createPlane("Ground");
+    plane->setNormal(glm::vec3{0.0F, 1.0F, 0.0F}, glm::vec3{1.0F, 0.0F, 0.8F});
+    plane->setColor(PlaneColor);
+
+    initializeAndRunFramePipeline();
+
+    // The pixels blended by simplePlane_msaa are either the plane or the background:
+    auto imageMapping = mapOutputImage();
+    expectRgbaPixel(*imageMapping, {191U, 143U}, BackgroundColor);
+    expectRgbaPixel(*imageMapping, {192U, 143U}, PlaneColor);
+    expectRgbaPixel(*imageMapping, {193U, 143U}, PlaneColor);
+    expectRgbaPixel(*imageMapping, {194U, 140U}, BackgroundColor);
+    expectRgbaPixel(*imageMapping, {194U, 141U}, PlaneColor);
 }
 
 /// Renders a scene with intersecting planes to verify depth testing is enabled.
@@ -129,11 +180,11 @@ TEST_F(VulkanFramePipelineIntegrationTest, depthTesting)
 
     auto imageMapping = mapOutputImage();
     expectRgbaPixel(*imageMapping, {139U, 224U}, Color::Blue);
-    expectRgbaPixel(*imageMapping, {140U, 209U}, Color::Red);
+    expectRgbaPixel(*imageMapping, {141U, 209U}, Color::Red);
     expectRgbaPixel(*imageMapping, {195U, 173U}, Color::Red);
     expectRgbaPixel(*imageMapping, {196U, 428U}, Color::Blue);
     expectRgbaPixel(*imageMapping, {603U, 296U}, Color::Blue);
     expectRgbaPixel(*imageMapping, {604U, 351U}, Color::Green);
-    expectRgbaPixel(*imageMapping, {659U, 342U}, Color::Green);
+    expectRgbaPixel(*imageMapping, {658U, 342U}, Color::Green);
     expectRgbaPixel(*imageMapping, {660U, 364U}, Color::Blue);
 }

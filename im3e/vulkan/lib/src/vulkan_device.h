@@ -31,6 +31,10 @@ public:
 
     auto getVkInstance() const -> VkInstance override { return m_instance->getVkInstance(); }
     auto getVkPhysicalDevice() const -> VkPhysicalDevice override { return m_physicalDevice.vkPhysicalDevice; }
+    virtual auto getVkPhysicalDeviceProperties() const -> const VkPhysicalDeviceProperties& override
+    {
+        return m_physicalDevice.vkDeviceProperties;
+    }
     auto getVkDevice() const -> VkDevice override { return m_vkDevice.get(); }
     auto getFcts() const -> const VulkanDeviceFcts& override { return m_fcts; }
     auto getInstanceFcts() const -> const VulkanInstanceFcts& override { return m_instance->getFcts(); }

@@ -260,6 +260,8 @@ void Presenter::reset()
     // cannot have a fence for these calls:
     m_device->getCommandQueue()->waitIdle();
 
+    // The images are destroyed before the swapchain that owns them, as they may hold views of them:
+    m_images.clear();
     m_vkSwapchain.reset();
 
     const auto vkCreateInfo = createVkSwapchainCreateInfo(*m_logger, *m_device, m_vkSurface);
@@ -280,7 +282,7 @@ void Presenter::reset()
     m_commandFutures.resize(m_images.size());
     m_commandIndex = {};
 
-    m_framePipeline->resize(m_vkExtent, static_cast<uint32_t>(m_images.size()));
+    m_framePipeline->resize(m_vkExtent, vkCreateInfo.imageFormat, static_cast<uint32_t>(m_images.size()));
 
     m_isOutOfDate = false;
     m_logger->debug(fmt::format("Successfully initialized swapchain with {} images", m_images.size()));

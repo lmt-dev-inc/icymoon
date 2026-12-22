@@ -166,8 +166,9 @@ void ImguiPipeline::prepareExecution(const ICommandBuffer& rCommandBuffer, const
     blitToOutputImage(m_pDevice->getFcts(), rCommandBuffer.getVkCommandBuffer(), *m_pFrame, *pOutputImage);
 }
 
-void ImguiPipeline::resize(const VkExtent2D& rVkExtent, uint32_t frameInFlightCount)
+void ImguiPipeline::resize(const VkExtent2D& rVkExtent, VkFormat, uint32_t frameInFlightCount)
 {
+    // ImGui renders in FrameFormat whatever the output format: the blit to the output image converts it.
     auto pContextGuard = m_pContext->makeCurrent();
 
     m_pFrame = m_pDevice->getImageFactory()->createImage(ImageConfig{

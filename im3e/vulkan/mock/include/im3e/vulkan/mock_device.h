@@ -25,6 +25,7 @@ public:
 
     MOCK_METHOD(VkInstance, getVkInstance, (), (const, override));
     MOCK_METHOD(VkPhysicalDevice, getVkPhysicalDevice, (), (const, override));
+    MOCK_METHOD(const VkPhysicalDeviceProperties&, getVkPhysicalDeviceProperties, (), (const, override));
     MOCK_METHOD(VkDevice, getVkDevice, (), (const, override));
     MOCK_METHOD(const VulkanDeviceFcts&, getFcts, (), (const, override));
     MOCK_METHOD(const VulkanInstanceFcts&, getInstanceFcts, (), (const, override));
@@ -40,6 +41,7 @@ public:
     auto getMockStatsProvider() -> MockStatsProvider& { return m_mockStatsProvider; }
     auto getMockVkInstance() const -> VkInstance { return m_vkInstance; }
     auto getMockVkPhysicalDevice() const -> VkPhysicalDevice { return m_vkPhysicalDevice; }
+    auto getMockVkPhysicalDeviceProperties() -> VkPhysicalDeviceProperties& { return m_mockVkProperties; }
     auto getMockVkDevice() const -> VkDevice { return m_vkDevice; }
     auto getMockDeviceFcts() -> MockVulkanDeviceFcts& { return m_mockFcts.getMockDeviceFcts(); }
     auto getMockImageFactory() -> MockImageFactory& { return m_mockImageFactory; }
@@ -49,6 +51,8 @@ private:
     const VkInstance m_vkInstance = reinterpret_cast<VkInstance>(0x35e2ca18b3e);
     const VkPhysicalDevice m_vkPhysicalDevice = reinterpret_cast<VkPhysicalDevice>(0xef45a3c4);
     const VkDevice m_vkDevice = reinterpret_cast<VkDevice>(0xbaef532f3e4a);
+
+    VkPhysicalDeviceProperties m_mockVkProperties{};
 
     ::testing::NiceMock<MockLogger> m_mockLogger;
     ::testing::NiceMock<MockStatsProvider> m_mockStatsProvider;

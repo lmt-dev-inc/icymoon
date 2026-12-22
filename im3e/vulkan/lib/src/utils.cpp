@@ -2,6 +2,8 @@
 
 #include <fmt/format.h>
 
+#include <bit>
+#include <cstdint>
 #include <stdexcept>
 
 using namespace im3e;
@@ -95,4 +97,22 @@ auto im3e::isSrgb(VkFormat vkFormat) -> bool
         case VK_FORMAT_PVRTC2_4BPP_SRGB_BLOCK_IMG: return true;
         default: return false;
     }
+}
+
+auto im3e::getSupportedSampleCount(const VkPhysicalDeviceLimits& vkLimits, VkSampleCountFlagBits vkRequestedCount)
+    -> VkSampleCountFlagBits
+{
+    // We assume that both color and depth attachments are used, which must share the same sample count:
+    const auto vkSupportedCounts = vkLimits.framebufferColorSampleCounts & vkLimits.framebufferDepthSampleCounts;
+
+    // Each count is a single bit whose value is the count, so the candidates are the powers of two from the requested
+    // count down to 2:
+    for (auto count = std::bit_floor(static_cast<uint32_t>(vkRequestedCount)); count > 1U; count >>= 1U)
+    {
+        if (vkFlagsContain(vkSupportedCounts, count))
+        {
+            return static_cast<VkSampleCountFlagBits>(count);
+        }
+    }
+    return VK_SAMPLE_COUNT_1_BIT;
 }

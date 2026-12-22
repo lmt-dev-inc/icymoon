@@ -22,6 +22,11 @@ constexpr VulkanRenderTargetFormat RenderFormat{
     .vkColorFormat = VK_FORMAT_R8G8B8A8_UNORM,
     .vkDepthFormat = VK_FORMAT_D32_SFLOAT,
 };
+constexpr VulkanRenderTargetFormat MsaaRenderFormat{
+    .vkColorFormat = VK_FORMAT_R8G8B8A8_UNORM,
+    .vkDepthFormat = VK_FORMAT_D32_SFLOAT,
+    .vkSampleCount = VK_SAMPLE_COUNT_4_BIT,
+};
 constexpr VkExtent2D TargetVkExtent{.width = 800U, .height = 600U};
 constexpr VkExtent2D ViewportVkExtent{.width = 640U, .height = 480U};
 
@@ -38,8 +43,11 @@ struct VulkanRenderTargetTest : public Test
     {
         ON_CALL(m_mockDevice->getMockImageFactory(), createImage(_)).WillByDefault(Invoke([this](ImageConfig config) {
             const auto isDepthBuffer = (config.vkFormat == RenderFormat.vkDepthFormat);
+            auto& mockImage = isDepthBuffer ? m_mockDepthBuffer : m_mockColorImage;
+            // Like a real image, the created image returns its configuration, including its sample count:
+            mockImage.getMockConfig() = config;
             m_imageConfigs.emplace_back(std::move(config));
-            return isDepthBuffer ? m_mockDepthBuffer.createMockProxy() : m_mockColorImage.createMockProxy();
+            return mockImage.createMockProxy();
         }));
 
         ON_CALL(m_mockColorImage, getVkImage()).WillByDefault(Return(m_mockColorVkImage));
@@ -47,6 +55,7 @@ struct VulkanRenderTargetTest : public Test
         ON_CALL(m_mockDepthBuffer, getVkImage()).WillByDefault(Return(m_mockDepthVkImage));
         ON_CALL(m_mockDepthBuffer.getMockImageView(), getVkImageView()).WillByDefault(Return(m_mockDepthVkImageView));
         ON_CALL(m_mockOutputImage, getVkImage()).WillByDefault(Return(m_mockOutputVkImage));
+        ON_CALL(m_mockOutputImage.getMockImageView(), getVkImageView()).WillByDefault(Return(m_mockOutputVkImageView));
 
         ON_CALL(m_mockCommandBuffer.getMockBarrierRecorder(), addImageBarrier(_, _))
             .WillByDefault(Invoke([this](IImage& image, ImageBarrierConfig config) {
@@ -54,7 +63,10 @@ struct VulkanRenderTargetTest : public Test
             }));
     }
 
-    auto createRenderTarget() { return createVulkanRenderTarget(m_mockDevice, RenderFormat, TargetVkExtent); }
+    auto createRenderTarget(const VulkanRenderTargetFormat& format = RenderFormat)
+    {
+        return createVulkanRenderTarget(m_mockDevice, format, TargetVkExtent);
+    }
 
     auto startScopedRendering(IVulkanRenderTarget& renderTarget)
     {
@@ -75,6 +87,7 @@ struct VulkanRenderTargetTest : public Test
 
     NiceMock<MockImage> m_mockOutputImage;
     const VkImage m_mockOutputVkImage = reinterpret_cast<VkImage>(0x0a7c5d);
+    const VkImageView m_mockOutputVkImageView = reinterpret_cast<VkImageView>(0x0a7d6e);
 
     NiceMock<MockCommandBuffer> m_mockCommandBuffer;
     const VkCommandBuffer m_mockVkCommandBuffer = m_mockCommandBuffer.getMockVkCommandBuffer();
@@ -123,12 +136,28 @@ TEST_F(VulkanRenderTargetTest, constructor)
                 Eq(VkImageUsageFlags{VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT}));
     EXPECT_THAT(colorConfig.vkExtent.width, Eq(TargetVkExtent.width));
     EXPECT_THAT(colorConfig.vkExtent.height, Eq(TargetVkExtent.height));
+    EXPECT_THAT(colorConfig.vkSampleCount, Eq(VK_SAMPLE_COUNT_1_BIT));
 
     const auto& depthConfig = m_imageConfigs[1];
     EXPECT_THAT(depthConfig.vkFormat, Eq(RenderFormat.vkDepthFormat));
     EXPECT_THAT(depthConfig.vkUsage, Eq(VkImageUsageFlags{VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT}));
     EXPECT_THAT(depthConfig.vkExtent.width, Eq(TargetVkExtent.width));
     EXPECT_THAT(depthConfig.vkExtent.height, Eq(TargetVkExtent.height));
+    EXPECT_THAT(depthConfig.vkSampleCount, Eq(VK_SAMPLE_COUNT_1_BIT));
+}
+
+/// With multisampling, the color image and the depth buffer both have the format's sample count.
+TEST_F(VulkanRenderTargetTest, constructor_withMultisampling)
+{
+    auto renderTarget = createRenderTarget(MsaaRenderFormat);
+    ASSERT_THAT(renderTarget, NotNull());
+    EXPECT_THAT(renderTarget->getFormat().vkSampleCount, Eq(MsaaRenderFormat.vkSampleCount));
+
+    ASSERT_THAT(m_imageConfigs.size(), Eq(2U));
+    EXPECT_THAT(m_imageConfigs[0].vkFormat, Eq(MsaaRenderFormat.vkColorFormat));
+    EXPECT_THAT(m_imageConfigs[0].vkSampleCount, Eq(MsaaRenderFormat.vkSampleCount));
+    EXPECT_THAT(m_imageConfigs[1].vkFormat, Eq(MsaaRenderFormat.vkDepthFormat));
+    EXPECT_THAT(m_imageConfigs[1].vkSampleCount, Eq(MsaaRenderFormat.vkSampleCount));
 }
 
 /// Before rendering, the color image and the depth buffer are transitioned to their attachment layouts.
@@ -176,7 +205,10 @@ TEST_F(VulkanRenderTargetTest, startScopedRendering_beginsRendering)
             EXPECT_THAT(colorAttachment.imageLayout, Eq(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL));
             EXPECT_THAT(colorAttachment.loadOp, Eq(VK_ATTACHMENT_LOAD_OP_CLEAR));
             EXPECT_THAT(colorAttachment.storeOp, Eq(VK_ATTACHMENT_STORE_OP_STORE));
-            EXPECT_THAT(colorAttachment.clearValue.color.float32, ElementsAre(0.0F, 0.0F, 0.0F, 0.0F));
+            EXPECT_THAT(colorAttachment.clearValue.color.float32, ElementsAre(0.0F, 0.0F, 0.0F, 1.0F));
+            // Without multisampling, nothing is resolved: the color image is blitted at the end of the scope.
+            EXPECT_THAT(colorAttachment.resolveMode, Eq(VK_RESOLVE_MODE_NONE));
+            EXPECT_THAT(colorAttachment.resolveImageView, IsNull());
 
             ASSERT_THAT(pRenderingInfo->pDepthAttachment, NotNull());
             const auto& depthAttachment = *pRenderingInfo->pDepthAttachment;
@@ -279,4 +311,75 @@ TEST_F(VulkanRenderTargetTest, startScopedRendering_blitsToOutputImage)
     EXPECT_THAT(outputBarrier.config.vkDstStageMask, Eq(VK_PIPELINE_STAGE_2_BLIT_BIT));
     EXPECT_THAT(outputBarrier.config.vkDstAccessMask, Eq(VK_ACCESS_2_TRANSFER_WRITE_BIT));
     EXPECT_THAT(outputBarrier.config.vkLayout, Eq(VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL));
+}
+
+/// With multisampling, the output image is also transitioned before rendering, as it is resolved into.
+TEST_F(VulkanRenderTargetTest, startScopedRendering_withMultisampling_barriersBeforeRendering)
+{
+    auto renderTarget = createRenderTarget(MsaaRenderFormat);
+    auto rendering = startScopedRendering(*renderTarget);
+
+    ASSERT_THAT(m_barriers.size(), Eq(3U));
+    EXPECT_THAT(m_barriers[0].vkImage, Eq(m_mockColorVkImage));
+    EXPECT_THAT(m_barriers[1].vkImage, Eq(m_mockDepthVkImage));
+
+    const auto& outputBarrier = m_barriers[2];
+    EXPECT_THAT(outputBarrier.vkImage, Eq(m_mockOutputVkImage));
+    EXPECT_THAT(outputBarrier.config.vkDstStageMask, Eq(VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT));
+    EXPECT_THAT(outputBarrier.config.vkDstAccessMask, Eq(VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT));
+    EXPECT_THAT(outputBarrier.config.vkLayout, Eq(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL));
+}
+
+/// With multisampling, the color image is resolved into the output image by the render pass, and isn't stored.
+TEST_F(VulkanRenderTargetTest, startScopedRendering_withMultisampling_resolvesIntoOutputImage)
+{
+    auto renderTarget = createRenderTarget(MsaaRenderFormat);
+
+    EXPECT_CALL(m_mockFcts, vkCmdBeginRendering(m_mockVkCommandBuffer, NotNull()))
+        .WillOnce(Invoke([this](Unused, const VkRenderingInfo* pRenderingInfo) {
+            ASSERT_THAT(pRenderingInfo->colorAttachmentCount, Eq(1U));
+            ASSERT_THAT(pRenderingInfo->pColorAttachments, NotNull());
+            const auto& colorAttachment = *pRenderingInfo->pColorAttachments;
+            EXPECT_THAT(colorAttachment.imageView, Eq(m_mockColorVkImageView));
+            EXPECT_THAT(colorAttachment.imageLayout, Eq(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL));
+            EXPECT_THAT(colorAttachment.loadOp, Eq(VK_ATTACHMENT_LOAD_OP_CLEAR));
+            EXPECT_THAT(colorAttachment.storeOp, Eq(VK_ATTACHMENT_STORE_OP_DONT_CARE));
+            EXPECT_THAT(colorAttachment.resolveMode, Eq(VK_RESOLVE_MODE_AVERAGE_BIT));
+            EXPECT_THAT(colorAttachment.resolveImageView, Eq(m_mockOutputVkImageView));
+            EXPECT_THAT(colorAttachment.resolveImageLayout, Eq(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL));
+
+            // Depth needs no resolve:
+            ASSERT_THAT(pRenderingInfo->pDepthAttachment, NotNull());
+            const auto& depthAttachment = *pRenderingInfo->pDepthAttachment;
+            EXPECT_THAT(depthAttachment.imageView, Eq(m_mockDepthVkImageView));
+            EXPECT_THAT(depthAttachment.storeOp, Eq(VK_ATTACHMENT_STORE_OP_DONT_CARE));
+            EXPECT_THAT(depthAttachment.resolveMode, Eq(VK_RESOLVE_MODE_NONE));
+        }));
+
+    auto rendering = startScopedRendering(*renderTarget);
+}
+
+/// With multisampling, the output image already holds the result when rendering ends: there is nothing to blit, and
+/// a multisampled image can't be blitted anyway.
+TEST_F(VulkanRenderTargetTest, startScopedRendering_withMultisampling_doesNotBlitAtEndOfScope)
+{
+    auto renderTarget = createRenderTarget(MsaaRenderFormat);
+    auto rendering = startScopedRendering(*renderTarget);
+    m_barriers.clear();
+
+    EXPECT_CALL(m_mockFcts, vkCmdEndRendering(m_mockVkCommandBuffer));
+    EXPECT_CALL(m_mockFcts, vkCmdBlitImage(_, _, _, _, _, _, _, _)).Times(0);
+    rendering.reset();
+
+    EXPECT_THAT(m_barriers, IsEmpty());
+}
+
+/// With multisampling, the output image is a color attachment to resolve into, so it must have a view.
+TEST_F(VulkanRenderTargetTest, startScopedRendering_withMultisampling_withoutOutputImageView)
+{
+    auto renderTarget = createRenderTarget(MsaaRenderFormat);
+    ON_CALL(m_mockOutputImage, getView()).WillByDefault(Return(nullptr));
+
+    EXPECT_CALL(m_mockFcts, vkCmdBeginRendering(_, _)).Times(0);
+    EXPECT_THROW([[maybe_unused]] auto rendering = startScopedRendering(*renderTarget), std::invalid_argument);
 }

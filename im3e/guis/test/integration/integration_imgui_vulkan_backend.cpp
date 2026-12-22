@@ -100,18 +100,14 @@ TEST_F(ImguiVulkanBackendIntegration, renderImgui)
         });
     runTest(2U);
 
-    auto pImageMapping = mapOutputImage();
-    auto expectRgbaPixel = [&](uint32_t x, uint32_t y, std::array<uint8_t, 4U> expected) {
-        const auto& rRgbaPixel = *reinterpret_cast<const std::array<uint8_t, 4U>*>(pImageMapping->getPixel(x, y));
-        EXPECT_THAT(rRgbaPixel, ContainerEq(expected)) << fmt::format("Pixel at [{}; {}]", x, y);
-    };
-    expectRgbaPixel(0U, 0U, {76U, 92U, 125U, 255U});
-    expectRgbaPixel(1U, 1U, {41U, 74U, 122U, 255U});
-    expectRgbaPixel(11U, 8U, {255U, 255U, 255U, 255U});
-    expectRgbaPixel(85U, 10U, {41U, 74U, 122U, 255U});
-    expectRgbaPixel(82U, 143U, {14U, 14U, 14U, 240U});
-    expectRgbaPixel(798U, 535U, {14U, 14U, 14U, 240U});
-    expectRgbaPixel(799U, 524U, {62U, 62U, 71U, 248U});
-    expectRgbaPixel(798U, 598U, {24U, 41U, 61U, 243U});
-    expectRgbaPixel(799U, 599U, {62U, 62U, 71U, 248U});
+    auto imageMapping = mapOutputImage();
+    expectRgbaPixel(*imageMapping, {0U, 0U}, glm::u8vec4{76U, 92U, 125U, 255U});
+    expectRgbaPixel(*imageMapping, {1U, 1U}, glm::u8vec4{41U, 74U, 122U, 255U});
+    expectRgbaPixel(*imageMapping, {11U, 8U}, glm::u8vec4{255U, 255U, 255U, 255U});
+    expectRgbaPixel(*imageMapping, {85U, 10U}, glm::u8vec4{41U, 74U, 122U, 255U});
+    expectRgbaPixel(*imageMapping, {82U, 143U}, glm::u8vec4{14U, 14U, 14U, 255U});
+    expectRgbaPixel(*imageMapping, {798U, 535U}, glm::u8vec4{14U, 14U, 14U, 255U});
+    expectRgbaPixel(*imageMapping, {799U, 524U}, glm::u8vec4{62U, 62U, 71U, 255U});
+    expectRgbaPixel(*imageMapping, {798U, 598U}, glm::u8vec4{24U, 41U, 61U, 255U});
+    expectRgbaPixel(*imageMapping, {799U, 599U}, glm::u8vec4{62U, 62U, 71U, 255U});
 }

@@ -38,6 +38,18 @@ auto getAspectMaskFromImageUsage(VkImageUsageFlags vkImageUsage) -> VkImageAspec
     return VK_IMAGE_ASPECT_COLOR_BIT;
 }
 
+/// Vulkan only allows views of images with one of these usages (VUID-VkImageViewCreateInfo-image-04441). Extension
+/// usages, such as video or fragment shading rate, aren't used here.
+auto isViewAllowed(VkImageUsageFlags vkImageUsage) -> bool
+{
+    constexpr VkImageUsageFlags ViewUsages = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_STORAGE_BIT |
+                                             VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
+                                             VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT |
+                                             VK_IMAGE_USAGE_TRANSIENT_ATTACHMENT_BIT |
+                                             VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT;
+    return (vkImageUsage & ViewUsages) != 0U;
+}
+
 struct VulkanImageBuffer
 {
     VulkanImageBuffer(std::shared_ptr<const IDevice> pDevice, VkImage vkImage, ImageConfig config)
@@ -67,7 +79,7 @@ struct VulkanImageBuffer
             },
             .mipLevels = 1U,
             .arrayLayers = 1U,
-            .samples = VK_SAMPLE_COUNT_1_BIT,
+            .samples = config.vkSampleCount,
             .tiling = vkTiling,
             .usage = m_config.vkUsage,
         };
@@ -155,6 +167,15 @@ private:
     VkUniquePtr<VkImageView> m_pVkImageView;
 };
 
+auto createDefaultView(std::shared_ptr<const VulkanImageBuffer> imageBuffer) -> std::shared_ptr<const IImageView>
+{
+    if (!isViewAllowed(imageBuffer->m_config.vkUsage))
+    {
+        return nullptr;
+    }
+    return std::make_shared<VulkanImageView>(std::move(imageBuffer), imageBuffer->m_config.vkFormat);
+}
+
 class VulkanImageMetadata : public IImageMetadata
 {
 public:
@@ -182,13 +203,11 @@ public:
                                                            std::move(config), VK_IMAGE_TILING_OPTIMAL,
                                                            VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE))
       , m_pMetadata(std::make_shared<VulkanImageMetadata>())
+      , m_view(createDefaultView(m_pImageBuffer))
     {
     }
 
-    auto createView() const -> std::unique_ptr<IImageView> override
-    {
-        return std::make_unique<VulkanImageView>(m_pImageBuffer, m_pImageBuffer->m_config.vkFormat);
-    }
+    auto getView() const -> std::shared_ptr<const IImageView> override { return m_view; }
     auto createView(VkFormat vkFormat) const -> std::unique_ptr<IImageView> override
     {
         return std::make_unique<VulkanImageView>(m_pImageBuffer, vkFormat);
@@ -197,6 +216,7 @@ public:
     auto getVkImage() const -> VkImage override { return m_pImageBuffer->m_vkImage; }
     auto getVkExtent() const -> VkExtent2D override { return m_pImageBuffer->m_config.vkExtent; }
     auto getVkFormat() const -> VkFormat override { return m_pImageBuffer->m_config.vkFormat; }
+    auto getConfig() const -> const ImageConfig& override { return m_pImageBuffer->m_config; }
     auto getVkSubresourceLayers() const -> VkImageSubresourceLayers override
     {
         return m_pImageBuffer->getVkSubresourceLayers();
@@ -207,6 +227,7 @@ public:
 private:
     std::shared_ptr<VulkanImageBuffer> m_pImageBuffer;
     std::shared_ptr<IImageMetadata> m_pMetadata;
+    std::shared_ptr<const IImageView> m_view;
 };
 
 auto mapHostVisibleMemory(std::shared_ptr<IVulkanMemoryAllocator> pAllocator, VmaAllocation vmaAllocation)
@@ -297,13 +318,11 @@ public:
                                                            std::move(config), VK_IMAGE_TILING_LINEAR,
                                                            VMA_MEMORY_USAGE_AUTO_PREFER_HOST))
       , m_pMetadata(std::make_shared<VulkanImageMetadata>())
+      , m_view(createDefaultView(m_pImageBuffer))
     {
     }
 
-    auto createView() const -> std::unique_ptr<IImageView> override
-    {
-        return std::make_unique<VulkanImageView>(m_pImageBuffer, m_pImageBuffer->m_config.vkFormat);
-    }
+    auto getView() const -> std::shared_ptr<const IImageView> override { return m_view; }
     auto createView(VkFormat vkFormat) const -> std::unique_ptr<IImageView> override
     {
         return std::make_unique<VulkanImageView>(m_pImageBuffer, vkFormat);
@@ -321,6 +340,7 @@ public:
     auto getVkImage() const -> VkImage override { return m_pImageBuffer->m_vkImage; }
     auto getVkExtent() const -> VkExtent2D override { return m_pImageBuffer->m_config.vkExtent; }
     auto getVkFormat() const -> VkFormat override { return m_pImageBuffer->m_config.vkFormat; }
+    auto getConfig() const -> const ImageConfig& override { return m_pImageBuffer->m_config; }
     auto getVkSubresourceLayers() const -> VkImageSubresourceLayers override
     {
         return m_pImageBuffer->getVkSubresourceLayers();
@@ -331,6 +351,7 @@ public:
 private:
     std::shared_ptr<VulkanImageBuffer> m_pImageBuffer;
     std::shared_ptr<VulkanImageMetadata> m_pMetadata;
+    std::shared_ptr<const IImageView> m_view;
 };
 
 class VulkanProxyImage : public IImage
@@ -339,13 +360,11 @@ public:
     VulkanProxyImage(std::shared_ptr<const IDevice> pDevice, VkImage vkImage, ImageConfig config)
       : m_pImageBuffer(std::make_shared<VulkanImageBuffer>(std::move(pDevice), vkImage, std::move(config)))
       , m_pMetadata(std::make_shared<VulkanImageMetadata>())
+      , m_view(createDefaultView(m_pImageBuffer))
     {
     }
 
-    auto createView() const -> std::unique_ptr<IImageView> override
-    {
-        return std::make_unique<VulkanImageView>(m_pImageBuffer, m_pImageBuffer->m_config.vkFormat);
-    }
+    auto getView() const -> std::shared_ptr<const IImageView> override { return m_view; }
     auto createView(VkFormat vkFormat) const -> std::unique_ptr<IImageView> override
     {
         return std::make_unique<VulkanImageView>(m_pImageBuffer, vkFormat);
@@ -354,6 +373,7 @@ public:
     auto getVkImage() const -> VkImage override { return m_pImageBuffer->m_vkImage; }
     auto getVkExtent() const -> VkExtent2D override { return m_pImageBuffer->m_config.vkExtent; }
     auto getVkFormat() const -> VkFormat override { return m_pImageBuffer->m_config.vkFormat; }
+    auto getConfig() const -> const ImageConfig& override { return m_pImageBuffer->m_config; }
     auto getVkSubresourceLayers() const -> VkImageSubresourceLayers override
     {
         return m_pImageBuffer->getVkSubresourceLayers();
@@ -364,6 +384,7 @@ public:
 private:
     std::shared_ptr<VulkanImageBuffer> m_pImageBuffer;
     std::shared_ptr<IImageMetadata> m_pMetadata;
+    std::shared_ptr<const IImageView> m_view;
 };
 
 class VulkanImageFactory : public IImageFactory

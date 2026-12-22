@@ -24,7 +24,7 @@ public:
     void prepareExecution(const ICommandBuffer& rCommandBuffer, const VkExtent2D& rVkViewportSize,
                           std::shared_ptr<IImage> pOutputImage) override;
 
-    void resize(const VkExtent2D& rWindowSize, uint32_t frameInFlightCount) override;
+    void resize(const VkExtent2D& rWindowSize, VkFormat vkFormat, uint32_t frameInFlightCount) override;
 
     auto getCameraProperties() -> std::weak_ptr<IPropertyGroupAccessor> override;
     auto getRendererProperties() -> std::weak_ptr<IPropertyGroupAccessor> override;
