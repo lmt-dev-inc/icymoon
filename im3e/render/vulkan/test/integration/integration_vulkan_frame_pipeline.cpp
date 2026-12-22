@@ -127,6 +127,33 @@ TEST_F(VulkanFramePipelineIntegrationTest, simplePlane_msaa)
     expectRgbaPixel(*imageMapping, {194U, 141U}, glm::u8vec4{0U, 0U, 225U, 255U});
 }
 
+/// Renders the scene of simplePlane_msaa without multi-sampling, to verify that the color image is blitted to the
+/// output image, and that edge pixels are no longer blended.
+TEST_F(VulkanFramePipelineIntegrationTest, simplePlane_noMsaa)
+{
+    constexpr Color PlaneColor = Color::Blue;
+    constexpr Color BackgroundColor = Color::Black;
+
+    m_engine = createVulkanRenderEngine(getDevice(), VulkanRenderConfig{.vkSampleCount = VK_SAMPLE_COUNT_1_BIT});
+
+    m_camera->setPosition(glm::vec3{0.0F, 1.0F, 0.0F});
+    m_camera->setDirection(glm::vec3{0.0F, -1.0F, 0.0F}, glm::vec3{0.0F, 0.0F, -1.0F});
+
+    auto plane = m_scene->createPlane("Ground");
+    plane->setNormal(glm::vec3{0.0F, 1.0F, 0.0F}, glm::vec3{1.0F, 0.0F, 0.8F});
+    plane->setColor(PlaneColor);
+
+    initializeAndRunFramePipeline();
+
+    // The pixels blended by simplePlane_msaa are either the plane or the background:
+    auto imageMapping = mapOutputImage();
+    expectRgbaPixel(*imageMapping, {191U, 143U}, BackgroundColor);
+    expectRgbaPixel(*imageMapping, {192U, 143U}, PlaneColor);
+    expectRgbaPixel(*imageMapping, {193U, 143U}, PlaneColor);
+    expectRgbaPixel(*imageMapping, {194U, 140U}, BackgroundColor);
+    expectRgbaPixel(*imageMapping, {194U, 141U}, PlaneColor);
+}
+
 /// Renders a scene with intersecting planes to verify depth testing is enabled.
 TEST_F(VulkanFramePipelineIntegrationTest, depthTesting)
 {

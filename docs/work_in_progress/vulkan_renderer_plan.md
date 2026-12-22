@@ -89,12 +89,12 @@ The tool uses the Slang reflection API rather than `slangc -reflection-json`. Th
 ### Renderer
 
 - **Dynamic rendering** rather than render pass objects. It is core in Vulkan 1.3, which the device already requires.
-- **The pipeline owns its color and depth images and blits to the output image**, as `AnariFramePipeline` does. The output image of `ImguiRenderPanel` only has the `TRANSFER_DST` and `SAMPLED` usages, so it cannot be a render target.
+- **The pipeline owns its color and depth images, in the format of the output image.** Rendering in the output format avoids quantizing colors to UNORM before they are encoded to sRGB, which caused banding in dark colors. `IFramePipeline::resize` takes the output format for this. The output image of `ImguiRenderPanel` has the `COLOR_ATTACHMENT` usage, so that the color image can be resolved into it (see MSAA below).
 - **Geometry comes from the shader until real data needs a buffer.** The triangle and planes are generated in the vertex shader from `SV_VertexID`. Terrain tiles are the first use of buffers.
 - **Push constants carry per-draw data.** Vulkan only guarantees 128 bytes, so data shared by a frame moves to a parameter block when lighting needs it.
 - **Each object type has a small private renderer** (plane, terrain) inside `im3e_render_vulkan`, with its own shader and pipeline. New object types add one.
 - **Uploads are recorded in the frame's command buffer.** The device has a [single queue](../architecture/vulkan.md#known-limitations), so a separate transfer path would not gain anything yet.
-- **Anti-aliasing is MSAA, from milestone 4.** The color and depth images the pipeline owns are multisampled, and dynamic rendering resolves the color image into a single-sampled image (`resolveImageView`), which is then blitted to the output image. The sample count is render state, given at pipeline creation like the attachment formats.
+- **Anti-aliasing is MSAA, from milestone 4.** The color and depth images the pipeline owns are multisampled, and dynamic rendering resolves the color image directly into the output image (`resolveImageView`). With a sample count of 1, the color image is blitted to the output image instead. The sample count is render state, given at pipeline creation like the attachment formats. It comes from `VulkanRenderConfig`, given to `createVulkanRenderEngine` and shared by the frame pipelines of the engine.
 - **Y is flipped in the projection matrix**, so that NDC point down as in Vulkan, as described in [Projection matrices](../standards/math_conventions.md#projection-matrices). Viewports keep a positive height.
 
 ### Camera
@@ -115,7 +115,7 @@ The camera is created by the application and given to the frame pipeline, so tha
 - **Deleted at parity** (milestone 10).
 - Logic the new renderer needs is rewritten in the new libraries, leaving ANARI untouched. The temporary duplication disappears with the deletion.
 - Code that only ANARI uses moves into `im3e_anari` when the new libraries need its names, such as the current camera classes (see [Camera](#camera)).
-- ANARI still has to compile when shared interfaces change, such as `IFramePipeline`. Changes to those are best kept for after milestone 10 where possible.
+- ANARI still has to compile when shared interfaces change, such as `IFramePipeline`. Changes to those are best kept for after milestone 10 where possible. Milestone 4 needed one: `IFramePipeline::resize` takes the output format, and `AnariFramePipeline` was updated for it.
 
 ## Changes to the Architecture Review
 
@@ -235,7 +235,7 @@ Work:
 3. Generate the C++ struct matching the push constants of a shader, with `static_assert`s on its offsets. The per-draw data of a plane is the first to need more than one matrix.
 4. Add the private plane renderer, with its corners generated in the vertex shader. Generating them as a grid of 2 vertices per side (one quad, two triangles) from `SV_VertexID`, with the number of vertices per side as a parameter, keeps the [grid terrain option](#7-one-terrain-tile) open: a flat plane is a grid with zero heights.
 5. Support depth images and add a depth attachment. Barriers currently hard-code the color aspect in [vulkan_command_buffer.cpp](../../im3e/vulkan/lib/src/vulkan_command_buffer.cpp).
-6. Add MSAA, as described in [Renderer](#renderer): multisampled color and depth images, a resolve image, and the sample count in pipeline creation. The frame pipeline takes the sample count when it is created, 4 by default, and lowers it to the highest count the device supports for both color and depth attachments (`framebufferColorSampleCounts` and `framebufferDepthSampleCounts`).
+6. Add MSAA, as described in [Renderer](#renderer): multisampled color and depth images, resolved into the output image, and the sample count in pipeline creation. The render engine takes the sample count in a `VulkanRenderConfig` when it is created, 4 by default, and lowers it to the highest count the device supports for both color and depth attachments (`framebufferColorSampleCounts` and `framebufferDepthSampleCounts`).
 
 **Done when:**
 
