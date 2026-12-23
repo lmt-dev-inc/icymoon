@@ -51,6 +51,7 @@ Out of scope: ray tracing, real-time simulation, Python bindings, and large-terr
 | -------------------------- | --------------------------- | ------------------------------------------------------------------------- | -------------------- |
 | `im3e_shader`              | `im3e/shader/`              | C++ types for compiled shaders and reflection data, shared Slang modules. | 1                    |
 | `im3e_vulkan`              | `im3e/vulkan/`              | Gains shader modules, pipelines, depth images and buffers.                | exists               |
+| `im3e_guis`                | `im3e/guis/`                | Gains the map camera controls.                                            | exists               |
 | `im3e_render_vulkan`       | `im3e/render/vulkan/`       | Frame pipeline, object renderers and their shaders.                       | 2                    |
 | `im3e_scene`               | `im3e/scene/`               | Camera, then scene content: planes, terrains, light.                      | 3                    |
 | `im3e_testing_interactive` | `im3e/testing/interactive/` | Runs the integration tests that render in a window.                       | 6                    |
@@ -102,12 +103,14 @@ The tool uses the Slang reflection API rather than `slangc -reflection-json`. Th
 The camera is created by the application and given to the frame pipeline, so that it can be configured, driven from outside (controllers, animation, GUI), and shared between views, e.g. two render panels comparing two visualizations of one scene. Only what describes the camera itself is shared. What depends on a viewport is computed by each view.
 
 - **The camera holds its pose and its lens:** position and orientation, vertical field of view, near and far distances, published as properties. It has no aspect ratio, so that views of different sizes can share it. The field of view is vertical: a wider view shows more to the sides.
-- **Per-view values are computed, not stored.** The projection matrix, the view frustum and the rays through NDC positions are free functions of the camera and an aspect ratio, in `im3e_scene`. Each user computes them from its own viewport: the frame pipeline to render and cull, the input handling of a render panel to navigate. Rays are created in `im3e_utils` from an inverse view-projection matrix, which works for any projection, including a future orthographic one. The lens parameters are grouped, so that other projections have a place to go. They are added with their first users: the projection matrix and rays with navigation in milestone 5, the frustum with tile selection in milestone 9. Until then, the frame pipeline computes the projection matrix itself.
+- **Per-view values are computed, not stored.** The projection matrix, the view frustum and the rays through NDC positions are free functions of the camera and an aspect ratio, in `im3e_scene`. Each user computes them from its own viewport: the frame pipeline to render and cull, the input handling of a render panel to navigate. Rays are created in `im3e_utils` from an inverse view-projection matrix, which works for any projection, including a future orthographic one. The lens parameters are grouped, so that other projections have a place to go. They are added with their first users: the projection matrix with the frame pipeline, the rays with navigation in milestone 5, the frustum with tile selection in milestone 9.
 - **The orientation is a quaternion.** Direction, up and right are derived from it, so they stay orthonormal, and the camera can be animated like other objects of the scene. They remain visible as read-only properties. The pose is published as a position property and a quaternion orientation property, and the camera computes its view matrix from them. A camera has no scale.
 - **No change callback.** The current camera takes a single `onChanged` callback, set by its creator, which can't serve several readers. The new camera has none: the frame pipeline reads it and computes its matrices every frame. Change notification is added when a reader needs it, through the property system.
-- **The map camera controller takes rays** (milestone 5). `pan` receives the rays of the view the mouse is in, computed by the input handler that knows the size of that view, so the controller doesn't depend on a viewport. Mouse bindings move to the GUI layer, out of the renderer.
+- **The camera is the only state of navigation** (milestone 5). Camera controls read the pose of the camera, change it and write it back, and keep no copy of it: no target point, distance, heading or tilt. Controls can then be swapped, several can drive one camera, and edits made to the camera in the GUI are kept by the next navigation. Controls only publish their settings as properties, such as speeds and the tilt limit.
+- **Navigation functions in the scene, mouse bindings in the GUI.** Pan, orbit and zoom are free functions of an `ICamera` in `im3e_scene`, so that other controls, animations and tests can move a camera the same way. The map camera controls, in `im3e_guis`, implement `IGuiEventListener`: they map mouse input to these functions, and compute rays from the viewport size given by each event, so they don't depend on a viewport. The application creates them and gives them to the render panel, which owns them, so the panel doesn't need to know cameras. Mouse bindings leave the renderer.
+- **The ground is the horizontal plane at height 0, for now.** Pan drags the point under the cursor along it, and orbit and zoom pivot around the point it meets the forward direction at. Picking the scene under the cursor is planned for later (see [Later](#later)).
 - **Per-view work, shared caches.** Work that depends on a frustum, such as tile selection, is done per view, as a wider view needs more tiles. Caches shared between views, such as loaded tiles, serve the requests of all views.
-- **The current camera moves to ANARI.** `ICamera`, `PerspectiveProjection`, `ViewTransform`, `MapCameraController` and `MockCamera` are only used by `im3e_anari`. They become private to it, and are deleted with it in milestone 10. The new camera classes take their names in `im3e_scene`, without a suffix to remove later.
+- **The current camera moves to ANARI.** `ICamera`, `PerspectiveProjection`, `ViewTransform`, `MapCameraController` and `MockCamera` are only used by `im3e_anari`. They become private to it, and are deleted with it in milestone 10. The new camera classes take their names in `im3e_scene`, without a suffix to remove later. `MapCameraController` has no successor class: the navigation functions and the map camera controls replace it.
 
 ### ANARI
 
@@ -247,21 +250,29 @@ Work:
 
 ### 5. Camera navigation
 
-**Goal:** the map camera navigates around the planes with the mouse, as described in [Camera](#camera).
+**Goal:** the planes can be orbited, panned and zoomed with the mouse, by map camera controls that keep no state of their own, as described in [Camera](#camera).
 
 Work:
 
-1. Add ray creation from an inverse view-projection matrix and an NDC position to `im3e_utils`.
-2. Move the projection matrix out of the frame pipeline, to a free function of the camera and an aspect ratio in `im3e_scene`, and add the rays through NDC positions.
-3. Add the new `MapCameraController` to `im3e_scene`, with `pan` taking rays, and writing the orientation of the camera.
-4. Add the controller to the viewer, with a GUI event listener that maps mouse input to controller operations and computes rays from the size of its render panel. Show the controller properties in the properties panel.
-5. Update [Camera](../architecture/camera.md) to describe the new camera, and mark the current one as used by ANARI only, until milestone 10.
+1. Add ray creation from an inverse view-projection matrix and an NDC position to `im3e_utils`. NDC y points down, as in the projection matrices of the project, so the positions of GUI events are used as they are. Rays start on the near plane, at depth 1 as depth is [reversed](../standards/math_conventions.md#reversed-depth), and their direction goes through a point at depth 0.5. The far plane, at depth 0, is avoided: it is infinitely far for an infinite projection, and far from the camera with the far distance of 1,000,000.
+2. Add the rays through NDC positions of a camera for an aspect ratio to `im3e_scene`, next to `calculatePerspectiveProjection`.
+3. Add the map navigation functions to `im3e_scene`, which change the pose of an `ICamera`:
+   - pan, from two rays: the position moves so that the ground point under the first ray ends up under the second one, and the orientation doesn't change;
+   - zoom, by a factor: the position is scaled around the pivot, the ground point in the forward direction, and the orientation doesn't change;
+   - orbit, by heading and tilt changes: the camera turns around the pivot, about the world's Y axis and its right axis. The tilt, the angle between the forward direction and straight down, stays within a range given by the caller. Orbiting removes any roll.
+   - The ground is the horizontal plane at a given height, 0 for now. Decide what zoom and orbit do when the forward direction doesn't meet the ground, e.g. pivot at a fixed distance. Pan does nothing then, as today.
+4. Add the viewport size to `IGuiEventListener::MouseMoveEvent`, set by `ImguiRenderPanel`, so that listeners can compute rays. `AnariMapCamera` ignores it.
+5. Add the map camera controls to `im3e_guis`: an `IGuiEventListener` on an `ICamera`, with the bindings of `AnariMapCamera` (left drag pans, Ctrl + left drag orbits, the wheel zooms), and its settings published as properties: orbit and zoom speeds, and the tilt range.
+6. Give the controls to the render panel of the viewer, and show their settings in the properties panel.
+7. Update [Camera](../architecture/camera.md) to describe the new camera and its controls, and mark the current one as used by ANARI only, until milestone 10.
 
 **Done when:**
 
-- The planes can be orbited, panned and zoomed in the viewer.
+- The planes can be orbited, panned and zoomed in the viewer, and the camera properties edited in the GUI are kept by the next navigation.
 - Unit tests compute the rays of one camera for two aspect ratios.
-- Unit tests cover the operations of the controller.
+- Unit tests cover the navigation functions with a real camera, including roll removal, the tilt range, and a forward direction that doesn't meet the ground.
+- Unit tests cover the bindings of the controls, with mouse events.
+- The controls store no camera pose.
 
 ### 6. Interactive integration tests
 
@@ -281,7 +292,7 @@ Work:
 
 1. Have `PipelineIntegrationTest` run its frames through a runner interface, with a headless runner as the default, so that `im3e_testing_vulkan` doesn't depend on a GUI.
 2. Let tests give the fixture their scene and camera, so that a runner can show them. Tests that don't still run in a window, without navigation or properties.
-3. Create `im3e_testing_interactive` in `im3e/testing/interactive/`, with a windowed runner: a window with a render panel running the test's pipeline, the properties and stats panels, and `MapCameraController` on the test's camera. The pipeline is resized with the panel. The library is named after what a test executable gains by linking it rather than after the GUI it uses.
+3. Create `im3e_testing_interactive` in `im3e/testing/interactive/`, with a windowed runner: a window with a render panel running the test's pipeline, the properties and stats panels, and the map camera controls of milestone 5 on the test's camera. The pipeline is resized with the panel. The library is named after what a test executable gains by linking it rather than after the GUI it uses.
 4. Add a GoogleTest `main` to `im3e_testing_interactive`, which installs the windowed runner when `--interactive` is given. The test is reported as skipped once the window is closed, as its checks don't apply to an image that was resized and navigated.
 5. Give `im3e_add_integration_tests_executable` an `INTERACTIVE` option that links this `main` instead of `gtest_main`, and use it for `integration_im3e_render_vulkan`. Executables without the option, and runs without `--interactive`, don't create a window, so headless runs such as CI are unchanged.
 6. Describe how to run a test interactively in the development documents, including a VS Code launch configuration that asks for the test filter.
@@ -437,6 +448,7 @@ Design points:
 Not part of this plan, but known to be coming:
 
 - **Precision on large terrains.** Depth precision and floating-point precision will both become problems, and need a design for coordinate spaces, including how GPS or equivalent coordinates fit in when overlaying data from different sources.
+- **Picking the ground under the cursor.** Navigation uses the horizontal plane at height 0 (milestone 5), so the point under the cursor slides when the ground is higher or lower, as over terrain. A drag should pick the scene once, when it starts, and drag along the horizontal plane at the height of the picked point: picking at every move makes the plane jump as the ground under the cursor changes. Picking can intersect rays with the scene on the CPU, planes exactly and terrain with the height map and its quad tree, or read the depth buffer back. `IGuiEventListener` then needs an event for the start of a drag. The same pick can give the pivot of orbit and zoom.
 - **Compute shaders and simulation.** Compute pipelines are added to `im3e_vulkan` with their first user. `im3e_shader` and the reflection path already work for them.
 - **Prettier rendering effects**, such as shadows or image-based lighting, as new features of the renderer.
 - **Post-process or temporal anti-aliasing** (FXAA, SMAA, TAA), if MSAA isn't enough. MSAA only smooths geometric edges: distant terrain can still shimmer from shading aliasing, e.g. normals computed per fragment from position derivatives.
