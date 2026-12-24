@@ -11,7 +11,8 @@
       "WebFetch(domain:github.com)",
       "PowerShell(.venv\\\\Scripts\\\\Activate.ps1; cmake --build --preset *)",
       "PowerShell(.venv\\\\Scripts\\\\Activate.ps1; ctest --preset *)",
-      "PowerShell(.venv\\\\Scripts\\\\Activate.ps1; cmake --list-presets)"
+      "PowerShell(.venv\\\\Scripts\\\\Activate.ps1; cmake --list-presets)",
+      "Bash(python -)"
     ]
   }
 }

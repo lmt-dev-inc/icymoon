@@ -92,6 +92,20 @@ auto createCamera() -> std::shared_ptr<ICamera>;
 /// @throws std::invalid_argument if aspectRatio is lower or equal to zero.
 auto calculatePerspectiveProjection(const ICamera& camera, float aspectRatio) -> glm::mat4;
 
+/// @brief Creates the world-space ray of a camera through a position in normalized device coordinates (NDC).
+/// @details The ray starts on the near plane of the camera, not at its position, and points away from the camera. It
+/// matches what is rendered at ndcPoint in a view that uses calculatePerspectiveProjection() with the same aspect
+/// ratio.
+///
+/// Each call inverts the projection matrix. To create many rays for the same view, invert it once and call
+/// createRayFromNdc() instead, which gives rays in view space.
+/// @param camera Camera the ray is created from.
+/// @param aspectRatio Aspect ratio of the view that ndcPoint belongs to: its width divided by its height.
+/// @param ndcPoint Position in NDC, with y pointing down: (-1, -1) is the top-left corner of the view.
+/// @pre aspectRatio > 0.
+/// @return Ray in world space, with a normalized direction.
+/// @throws std::invalid_argument if the camera's near distance is greater than or equal to its far distance.
+/// @throws std::invalid_argument if aspectRatio is lower or equal to zero.
 auto createCameraRayFromNdc(const ICamera& camera, float aspectRatio, const glm::vec2& ndcPoint) -> Ray;
 
 }  // namespace im3e
