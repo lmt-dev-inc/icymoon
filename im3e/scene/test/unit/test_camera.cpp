@@ -5,8 +5,10 @@
 #include <im3e/test_utils/test_utils.h>
 #include <im3e/utils/math_utils.h>
 
+#include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <cmath>
 #include <limits>
 #include <utility>
 
@@ -188,5 +190,96 @@ TEST(CameraTest, calculatePerspectiveProjection_withNearGreaterThanFar)
     EXPECT_CALL(mockCamera, getNear()).WillRepeatedly(Return(100.0F));
     EXPECT_CALL(mockCamera, getFar()).WillRepeatedly(Return(1.0F));
     EXPECT_THROW([[maybe_unused]] const auto result = calculatePerspectiveProjection(mockCamera, TestAspectRatio),
+                 std::invalid_argument);
+}
+
+TEST(CameraTest, createCameraRayFromNdc)
+{
+    constexpr auto TestAspectRatio = 1920.0F / 1080.0F;
+
+    const auto camera = createCamera();
+    const auto ray = createCameraRayFromNdc(*camera, TestAspectRatio, glm::vec2{0.0F, 0.0F});
+    EXPECT_THAT(ray.origin, FloatNear(glm::vec3{0.0F, 0.0F, -camera->getNear()}, 1.0e-6F));
+    EXPECT_THAT(ray.direction, FloatNear(glm::vec3{0.0F, 0.0F, -1.0F}, 1.0e-6F));
+}
+
+TEST(CameraTest, createCameraRayFromNdc_aspectRatios)
+{
+    constexpr glm::vec2 NdcTopRight{1.0F, -1.0F};
+
+    const auto camera = createCamera();
+    const auto tanHalfFovY = std::tan(camera->getFovY() * 0.5F);
+    for (const auto aspectRatio : {0.5F, 2.0F})
+    {
+        // The field of view is vertical: only x depends on the aspect ratio.
+        const glm::vec3 expectedDirection{tanHalfFovY * aspectRatio, tanHalfFovY, -1.0F};
+
+        const auto ray = createCameraRayFromNdc(*camera, aspectRatio, NdcTopRight);
+        EXPECT_THAT(ray.origin, FloatNear(expectedDirection * camera->getNear(), 1.0e-6F))
+            << "aspect ratio " << aspectRatio;
+        EXPECT_THAT(ray.direction, FloatNear(glm::normalize(expectedDirection), 1.0e-6F))
+            << "aspect ratio " << aspectRatio;
+    }
+}
+
+TEST(CameraTest, createCameraRayFromNdc_withPose)
+{
+    constexpr auto TestAspectRatio = 2.0F;
+    constexpr glm::vec2 NdcTopRight{1.0F, -1.0F};
+    constexpr glm::vec3 TestPosition{10.0F, 20.0F, 30.0F};
+    constexpr glm::vec3 TestDirection{1.0F, 0.0F, 0.0F};
+    constexpr glm::vec3 TestUp{0.0F, 1.0F, 0.0F};
+    constexpr glm::vec3 ExpectedRight{0.0F, 0.0F, 1.0F};
+
+    const auto camera = createCamera();
+    camera->setFovY(90.0_fdeg);
+    camera->setNear(1.0F);
+    camera->setPosition(TestPosition);
+    camera->setDirection(TestDirection, TestUp);
+
+    // With a 90 degrees field of view and a near distance of 1, the top of the near plane is 1 above its center:
+    const auto expectedOffset = TestDirection + TestAspectRatio * ExpectedRight + TestUp;
+
+    const auto ray = createCameraRayFromNdc(*camera, TestAspectRatio, NdcTopRight);
+    EXPECT_THAT(ray.origin, FloatNear(TestPosition + expectedOffset, 1.0e-5F));
+    EXPECT_THAT(ray.direction, FloatNear(glm::normalize(expectedOffset), 1.0e-6F));
+}
+
+TEST(CameraTest, createCameraRayFromNdc_farFromWorldOrigin)
+{
+    constexpr auto TestAspectRatio = 2.0F;
+    constexpr glm::vec2 NdcTopRight{1.0F, -1.0F};
+
+    const auto camera = createCamera();
+    const auto expectedRay = createCameraRayFromNdc(*camera, TestAspectRatio, NdcTopRight);
+
+    // The position of the camera must not affect the precision of the direction. It would if the ray was created from
+    // the inverse of the view-projection matrix (see createRayFromNdc).
+    camera->setPosition(glm::vec3{3700.0F, 5000.0F, 4000.0F});
+    const auto ray = createCameraRayFromNdc(*camera, TestAspectRatio, NdcTopRight);
+    EXPECT_THAT(ray.direction, FloatNear(expectedRay.direction, 1.0e-6F));
+}
+
+TEST(CameraTest, createCameraRayFromNdc_nearNextToFar)
+{
+    constexpr auto TestAspectRatio = 2.0F;
+    constexpr glm::vec2 NdcCenter{0.0F, 0.0F};
+    constexpr glm::vec2 NdcTopRight{1.0F, -1.0F};
+
+    const auto camera = createCamera();
+    const auto expectedCornerRay = createCameraRayFromNdc(*camera, TestAspectRatio, NdcTopRight);
+
+    // A near distance greater than far moves far to the next float. The direction must not depend on their gap:
+    camera->setNear(2'000'000.0F);
+    const auto centerRay = createCameraRayFromNdc(*camera, TestAspectRatio, NdcCenter);
+    const auto cornerRay = createCameraRayFromNdc(*camera, TestAspectRatio, NdcTopRight);
+    EXPECT_THAT(centerRay.direction, FloatNear(glm::vec3{0.0F, 0.0F, -1.0F}, 1.0e-6F));
+    EXPECT_THAT(cornerRay.direction, FloatNear(expectedCornerRay.direction, 1.0e-6F));
+}
+
+TEST(CameraTest, createCameraRayFromNdc_withZeroAspectRatio)
+{
+    const auto camera = createCamera();
+    EXPECT_THROW([[maybe_unused]] const auto ray = createCameraRayFromNdc(*camera, 0.0F, glm::vec2{0.0F, 0.0F}),
                  std::invalid_argument);
 }

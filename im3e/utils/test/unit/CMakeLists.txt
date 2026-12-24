@@ -13,6 +13,7 @@ im3e_add_unit_tests_executable(
     test_path.cpp
     test_path_utils.cpp
     test_platform_utils.cpp
+    test_ray.cpp
     test_stream_logger.cpp
     test_stream_logger_global_tracker.cpp
     test_throw_utils.cpp
