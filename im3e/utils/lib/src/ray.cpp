@@ -2,22 +2,21 @@
 
 using namespace im3e;
 
-namespace {
-
-auto unprojectPoint(const glm::mat4& inverseProjection, const glm::vec2& ndcPoint, float depth) -> glm::vec3
-{
-    auto result = inverseProjection * glm::vec4{ndcPoint.x, ndcPoint.y, depth, 1.0F};
-    return glm::vec3{result} / result.w;
-}
-
-}  // namespace
-
 auto im3e::createRayFromNdc(const glm::mat4& inverseProjection, const glm::vec2& ndcPoint) -> Ray
 {
-    const auto nearPoint = unprojectPoint(inverseProjection, ndcPoint, 1.0F);
-    const auto midPoint = unprojectPoint(inverseProjection, ndcPoint, 0.5F);
+    // Unprojecting the NDC point at a given depth gives the homogeneous point nearPoint + (depth - 1) * depthAxis,
+    // which is then divided by its w:
+    const auto nearPoint = inverseProjection * glm::vec4{ndcPoint.x, ndcPoint.y, 1.0F, 1.0F};
+    const auto depthAxis = inverseProjection[2];
+
+    // The direction is the derivative of that division at the near plane, negated as depth decreases away from the
+    // viewer. The factor 1 / w^2 is left out: it is positive, so it only changes the length. Subtracting two
+    // unprojected points instead would lose precision when the near and far planes are close, as the points would be
+    // almost equal.
+    const auto direction = glm::vec3{nearPoint} * depthAxis.w - glm::vec3{depthAxis} * nearPoint.w;
+
     return Ray{
-        .origin = nearPoint,
-        .direction = glm::normalize(midPoint - nearPoint),
+        .origin = glm::vec3{nearPoint} / nearPoint.w,
+        .direction = glm::normalize(direction),
     };
 }

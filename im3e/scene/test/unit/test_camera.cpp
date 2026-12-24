@@ -260,6 +260,23 @@ TEST(CameraTest, createCameraRayFromNdc_farFromWorldOrigin)
     EXPECT_THAT(ray.direction, FloatNear(expectedRay.direction, 1.0e-6F));
 }
 
+TEST(CameraTest, createCameraRayFromNdc_nearNextToFar)
+{
+    constexpr auto TestAspectRatio = 2.0F;
+    constexpr glm::vec2 NdcCenter{0.0F, 0.0F};
+    constexpr glm::vec2 NdcTopRight{1.0F, -1.0F};
+
+    const auto camera = createCamera();
+    const auto expectedCornerRay = createCameraRayFromNdc(*camera, TestAspectRatio, NdcTopRight);
+
+    // A near distance greater than far moves far to the next float. The direction must not depend on their gap:
+    camera->setNear(2'000'000.0F);
+    const auto centerRay = createCameraRayFromNdc(*camera, TestAspectRatio, NdcCenter);
+    const auto cornerRay = createCameraRayFromNdc(*camera, TestAspectRatio, NdcTopRight);
+    EXPECT_THAT(centerRay.direction, FloatNear(glm::vec3{0.0F, 0.0F, -1.0F}, 1.0e-6F));
+    EXPECT_THAT(cornerRay.direction, FloatNear(expectedCornerRay.direction, 1.0e-6F));
+}
+
 TEST(CameraTest, createCameraRayFromNdc_withZeroAspectRatio)
 {
     const auto camera = createCamera();

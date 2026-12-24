@@ -17,8 +17,8 @@ struct Ray
 ///
 /// The ray is in the space that inverseProjection maps NDC to: view space for the inverse of a projection matrix, world
 /// space for the inverse of a view-projection matrix. Prefer the former, and transform the ray to world space with the
-/// pose of the camera: the direction is the difference between two points close to the near plane, which loses precision
-/// when their coordinates are large, i.e. when the camera is far from the world's origin.
+/// pose of the camera: the inverse of a view-projection matrix contains the position of the camera, which has to cancel
+/// out of the direction. This loses precision when the camera is far from the world's origin.
 /// @param inverseProjection Inverse of a projection matrix, or of a view-projection matrix.
 /// @param ndcPoint Position in NDC, with y pointing down: (-1, -1) is the top-left corner of the view.
 /// @pre The inverted matrix follows the project's clip space: depth reversed, 1 at the near plane.
