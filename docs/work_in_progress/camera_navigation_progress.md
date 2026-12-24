@@ -11,20 +11,20 @@ Done:
 
 To do:
 
-- [ ] Add `test_ray.cpp` to `test_im3e_utils`, with matrices built by hand:
-  - [ ] identity matrix: the ray through (0, 0) starts at (0, 0, 1) and points along (0, 0, -1), as depth is reversed;
-  - [ ] translation and non-uniform scale: the origin follows, and the direction is normalized;
-  - [ ] corners (±1, ±1).
+- [x] Add `test_ray.cpp` to `test_im3e_utils`, with matrices built by hand:
+  - [x] identity matrix: the ray through (0, 0) starts at (0, 0, 1) and points along (0, 0, -1), as depth is reversed;
+  - [x] translation and non-uniform scale: the origin follows, and the direction is normalized;
+  - [x] corners (±1, ±1).
 - [x] Add `createCameraRayFromNdc(camera, aspectRatio, ndcPoint)` to [camera.h](../../im3e/scene/lib/include/im3e/scene/camera.h):
   1. create the ray in view space, with `createRayFromNdc(glm::inverse(calculatePerspectiveProjection(camera, aspectRatio)), ndcPoint)`;
   2. transform it to world space: `origin = position + orientation * viewOrigin`, `direction = orientation * viewDirection`.
-- [ ] Test it in `test_camera.cpp`:
-  - [ ] default camera, center ray: starts at (0, 0, -near) and points along (0, 0, -1);
-  - [ ] top right corner, NDC (1, -1), for two aspect ratios: points along (tan(fovY / 2) * aspectRatio, tan(fovY / 2), -1), normalized;
-  - [ ] camera with a position and an orientation;
-  - [ ] camera far from the origin, e.g. (3700, 5000, 4000), with a tight tolerance on the direction: fails if the view-projection matrix is inverted instead;
-  - [ ] aspect ratio of 0 throws.
-- [ ] Build and run the unit tests.
+- [x] Test it in `test_camera.cpp`:
+  - [x] default camera, center ray: starts at (0, 0, -near) and points along (0, 0, -1);
+  - [x] top right corner, NDC (1, -1), for two aspect ratios: points along (tan(fovY / 2) * aspectRatio, tan(fovY / 2), -1), normalized;
+  - [x] camera with a position and an orientation;
+  - [x] camera far from the origin, e.g. (3700, 5000, 4000), with a tight tolerance on the direction: fails if the view-projection matrix is inverted instead;
+  - [X] aspect ratio of 0 throws.
+- [x] Build and run the unit tests.
 
 ## Next stories
 
