@@ -1,6 +1,7 @@
 #pragma once
 
 #include <im3e/property/property_interface.h>
+#include <im3e/utils/ray.h>
 
 #include <glm/glm.hpp>
 #include <glm/gtc/quaternion.hpp>
@@ -90,5 +91,7 @@ auto createCamera() -> std::shared_ptr<ICamera>;
 /// @throws std::invalid_argument if the camera's near distance is greater than or equal to its far distance.
 /// @throws std::invalid_argument if aspectRatio is lower or equal to zero.
 auto calculatePerspectiveProjection(const ICamera& camera, float aspectRatio) -> glm::mat4;
+
+auto createCameraRayFromNdc(const ICamera& camera, float aspectRatio, const glm::vec2& ndcPoint) -> Ray;
 
 }  // namespace im3e

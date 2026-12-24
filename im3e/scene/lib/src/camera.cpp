@@ -139,3 +139,13 @@ auto im3e::calculatePerspectiveProjection(const ICamera& camera, float aspectRat
     matrix[1][1] *= -1.0F;
     return matrix;
 }
+
+auto im3e::createCameraRayFromNdc(const ICamera& camera, float aspectRatio, const glm::vec2& ndcPoint) -> Ray
+{
+    const auto inverseProjection = glm::inverse(calculatePerspectiveProjection(camera, aspectRatio));
+    const auto viewRay = createRayFromNdc(inverseProjection, ndcPoint);
+    return Ray{
+        .origin = camera.getPosition() + viewRay.origin,
+        .direction = camera.getOrientation() * viewRay.direction,
+    };
+}
