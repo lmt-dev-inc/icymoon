@@ -3,9 +3,11 @@ im3e_add_library(
     im3e_scene
   SOURCES
     include/im3e/scene/camera.h
+    include/im3e/scene/map_camera_navigator.h
     include/im3e/scene/plane.h
     include/im3e/scene/scene.h
     src/camera.cpp
+    src/map_camera_navigator.cpp
     src/plane_impl.cpp
     src/plane_impl.h
     src/scene.cpp
