@@ -266,7 +266,7 @@ Each target only exposes its own `include/` folder, so a target can only include
 
 ### Public headers
 
-- One header per public concept, named after its main type: `camera.h` declares `Camera`. A small type that only exists to configure another one can share its header, e.g. `MapCameraState` in `map_camera_controller.h`.
+- One header per public concept, named after its main type: `camera.h` declares `Camera`. A small type that only exists to configure another one can share its header, e.g. `MapCameraNavigatorConfig` in `map_camera_navigator.h`.
 - **No umbrella headers** (a header that includes all the public headers of a library). Code includes the headers it uses (see [Files and includes](#files-and-includes)), in `im3e/` as in applications, so that a change to a header only rebuilds the files that use it.
 
 *Automated:* no. Once every library follows this layout, the build enforces the include directories.
