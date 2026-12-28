@@ -41,7 +41,7 @@ public:
 
     /// @brief Moves the camera horizontally, so that the ground point seen at ndcFrom is then seen at ndcTo.
     /// @details The orientation doesn't change. Nothing happens if the ground isn't visible at one of the positions,
-    /// or is seen there at a grazing angle.
+    /// or is seen there at a grazing angle. Ground closer than the near plane isn't rendered, but can still be dragged.
     /// @param aspectRatio Aspect ratio of the view that the positions belong to: its width divided by its height.
     /// @param ndcFrom Start position in normalized device coordinates (NDC).
     /// @param ndcTo End position in NDC.

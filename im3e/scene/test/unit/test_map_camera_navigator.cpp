@@ -114,6 +114,27 @@ TEST_F(MapCameraNavigatorTest, pan_keepsGroundPointUnderCursor)
     EXPECT_THAT(m_camera->getOrientation(), FloatEq(prevOrientation));
 }
 
+TEST_F(MapCameraNavigatorTest, pan_atNearDistance)
+{
+    constexpr float GroundHeight = 50.0F;
+    constexpr glm::vec2 NdcFrom{-0.3F, 0.2F};
+    constexpr glm::vec2 NdcTo{0.6F, 0.8F};
+    m_camera->setNear(1.0F);
+
+    // At its near distance, the camera is above the ground but the near plane is partly on or below it:
+    MapCameraNavigator navigator(m_camera, {.groundHeight = GroundHeight});
+    for (const auto tilt : {0.0_fdeg, 45.0_fdeg})
+    {
+        lookAt(glm::vec3{0.0F, GroundHeight, 0.0F}, 10.0F, tilt);
+        navigator.scaleDistance(0.01F);
+        const auto draggedPoint = findGroundPoint(*m_camera, NdcFrom, GroundHeight);
+
+        navigator.pan(AspectRatio, NdcFrom, NdcTo);
+        EXPECT_THAT(findGroundPoint(*m_camera, NdcTo, GroundHeight), FloatNear(draggedPoint, 1.0e-4F))
+            << "tilt: " << tilt;
+    }
+}
+
 TEST_F(MapCameraNavigatorTest, pan_withoutGround)
 {
     constexpr glm::vec3 TestPosition{0.0F, 10.0F, 0.0F};

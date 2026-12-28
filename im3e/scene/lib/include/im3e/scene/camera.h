@@ -93,12 +93,12 @@ auto createCamera() -> std::shared_ptr<ICamera>;
 auto calculatePerspectiveProjection(const ICamera& camera, float aspectRatio) -> glm::mat4;
 
 /// @brief Creates the world-space ray of a camera through a position in normalized device coordinates (NDC).
-/// @details The ray starts on the near plane of the camera, not at its position, and points away from the camera. It
-/// matches what is rendered at ndcPoint in a view that uses calculatePerspectiveProjection() with the same aspect
-/// ratio.
+/// @details The ray starts at the position of the camera, and goes through what is rendered at ndcPoint in a view that
+/// uses calculatePerspectiveProjection() with the same aspect ratio. It can also meet objects between the camera and
+/// its near plane, which aren't rendered.
 ///
 /// Each call inverts the projection matrix. To create many rays for the same view, invert it once and call
-/// createRayFromNdc() instead, which gives rays in view space.
+/// createRayFromNdc() instead, which gives rays in view space that start on the near plane.
 /// @param camera Camera the ray is created from.
 /// @param aspectRatio Aspect ratio of the view that ndcPoint belongs to: its width divided by its height.
 /// @param ndcPoint Position in NDC, with y pointing down: (-1, -1) is the top-left corner of the view.

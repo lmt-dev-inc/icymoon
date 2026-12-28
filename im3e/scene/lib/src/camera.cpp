@@ -145,7 +145,9 @@ auto im3e::createCameraRayFromNdc(const ICamera& camera, float aspectRatio, cons
     const auto inverseProjection = glm::inverse(calculatePerspectiveProjection(camera, aspectRatio));
     const auto viewRay = createRayFromNdc(inverseProjection, ndcPoint);
     return Ray{
-        .origin = camera.getPosition() + camera.getOrientation() * viewRay.origin,
+        // The view ray starts on the near plane. In a perspective projection it goes through the camera's position, so
+        // the ray can start there with the same direction:
+        .origin = camera.getPosition(),
         .direction = camera.getOrientation() * viewRay.direction,
     };
 }

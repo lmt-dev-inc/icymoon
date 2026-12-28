@@ -255,7 +255,7 @@ Work:
 Work:
 
 1. Add ray creation from an inverse projection matrix and an NDC position to `im3e_utils`. NDC y points down, as in the projection matrices of the project, so the positions of GUI events are used as they are. Rays start on the near plane, at depth 1 as depth is [reversed](../standards/math_conventions.md#reversed-depth), and their direction goes through a point at depth 0.5. The far plane, at depth 0, is avoided: it is infinitely far for an infinite projection, and far from the camera with the far distance of 1,000,000.
-2. Add the rays through NDC positions of a camera for an aspect ratio to `im3e_scene`, next to `calculatePerspectiveProjection`. They are created in view space, then transformed to world space with the pose of the camera (see [Camera](#camera)).
+2. Add the rays through NDC positions of a camera for an aspect ratio to `im3e_scene`, next to `calculatePerspectiveProjection`. They are created in view space, then transformed to world space with the pose of the camera (see [Camera](#camera)). They start at the position of the camera rather than on the near plane, which can be below the ground when the camera is close to it.
 3. Add `MapCameraNavigator` to `im3e_scene`, which changes the pose of an `ICamera`:
    - `pan`, from two NDC positions and an aspect ratio: the position moves so that the ground point under the first position ends up under the second one, and the orientation doesn't change. It does nothing if a position doesn't show the ground;
    - `scaleDistance`, by a factor: the camera moves closer to its target or farther from it, no closer than its near distance, and the orientation doesn't change. It isn't called zoom, which is kept for a change of focal length;
