@@ -137,7 +137,12 @@ void MapCameraNavigator::scaleDistance(float factor)
     throwIfFalse<std::invalid_argument>(factor > 0.0F, "Map camera distance factor must be greater than 0");
 
     const auto pose = calculateMapPose(*m_camera, m_config);
-    const auto distance = std::max(pose.distance * factor, m_camera->getNear());
+
+    // The camera can already be closer than its near distance. Only moving away brings it back to that distance, so
+    // that moving closer never moves it backwards:
+    const auto near = m_camera->getNear();
+    const auto minDistance = factor > 1.0F ? near : std::min(pose.distance, near);
+    const auto distance = std::max(pose.distance * factor, minDistance);
 
     // Unlike applyMapPose(), this keeps the orientation as it is, including any roll:
     const auto forward = m_camera->getOrientation() * glm::vec3{0.0F, 0.0F, -1.0F};

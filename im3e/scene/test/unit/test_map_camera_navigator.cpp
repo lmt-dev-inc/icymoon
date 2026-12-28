@@ -300,6 +300,26 @@ TEST_F(MapCameraNavigatorTest, scaleDistance_staysAtNearDistance)
     EXPECT_THAT(m_camera->getPosition().y, FloatEq(GroundHeight + 10.0F));
 }
 
+TEST_F(MapCameraNavigatorTest, scaleDistance_closerThanNearDistance)
+{
+    // The default camera is at ground level, so its distance is 0:
+    MapCameraNavigator navigator(m_camera);
+    navigator.scaleDistance(0.5F);
+    EXPECT_THAT(m_camera->getPosition(), FloatNear(glm::vec3{0.0F, 0.0F, 0.0F}, 1.0e-6F));
+
+    // Moving closer never moves the camera backwards:
+    lookAt(glm::vec3{0.0F, 0.0F, 0.0F}, 0.5F, 0.0F);
+    m_camera->setNear(1.0F);
+    navigator.scaleDistance(0.9F);
+    EXPECT_THAT(m_camera->getPosition().y, FloatEq(0.5F));
+    navigator.scaleDistance(1.0F);
+    EXPECT_THAT(m_camera->getPosition().y, FloatEq(0.5F));
+
+    // Moving away brings it back to the near distance:
+    navigator.scaleDistance(1.1F);
+    EXPECT_THAT(m_camera->getPosition().y, FloatEq(1.0F));
+}
+
 TEST_F(MapCameraNavigatorTest, scaleDistance_withInvalidFactor)
 {
     MapCameraNavigator navigator(m_camera);

@@ -58,7 +58,7 @@ public:
 
     /// @brief Moves the camera closer to its target, or farther from it.
     /// @details The orientation doesn't change. The new distance is at least the camera's near distance, so that the
-    /// camera never reaches its target.
+    /// camera never reaches its target. A camera that is already closer than that stays in place when moving closer.
     /// @param factor Factor applied to the distance to the target: less than 1 moves closer, greater than 1 farther.
     /// @throws std::invalid_argument if factor isn't greater than 0.
     void scaleDistance(float factor);
