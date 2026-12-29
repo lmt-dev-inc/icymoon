@@ -79,7 +79,7 @@ TEST_F(MapCameraNavigatorTest, constructor_withInvalidConfig)
 {
     using Config = MapCameraNavigatorConfig;
     EXPECT_THROW(MapCameraNavigator(m_camera, Config{.minTilt = -1.0_fdeg}), std::invalid_argument);
-    EXPECT_THROW(MapCameraNavigator(m_camera, Config{.maxTilt = 181.0_fdeg}), std::invalid_argument);
+    EXPECT_THROW(MapCameraNavigator(m_camera, Config{.maxTilt = 85.0_fdeg}), std::invalid_argument);
     EXPECT_THROW(MapCameraNavigator(m_camera, Config{.minTilt = 50.0_fdeg, .maxTilt = 40.0_fdeg}),
                  std::invalid_argument);
 }
@@ -199,6 +199,22 @@ TEST_F(MapCameraNavigatorTest, orbit_clampsTilt)
 
     navigator.orbit(0.0F, -180.0_fdeg);
     EXPECT_THAT(getForward(*m_camera), FloatNear(createNorthDirection(10.0_fdeg), 1.0e-5F));
+}
+
+TEST_F(MapCameraNavigatorTest, orbit_backFromHighestMaxTilt)
+{
+    constexpr glm::vec3 Target{100.0F, 20.0F, 200.0F};
+    constexpr auto MaxTilt = 84.0_fdeg;
+    lookAt(Target, 50.0F, 30.0_fdeg);
+    const auto prevPosition = m_camera->getPosition();
+
+    // The target must still be the ground point at the highest tilt that the config allows, for the camera to come
+    // back:
+    MapCameraNavigator navigator(m_camera, {.groundHeight = Target.y, .maxTilt = MaxTilt});
+    navigator.orbit(0.0F, 90.0_fdeg);
+    EXPECT_THAT(getForward(*m_camera), FloatNear(createNorthDirection(MaxTilt), 1.0e-5F));
+    navigator.orbit(0.0F, 30.0_fdeg - MaxTilt);
+    EXPECT_THAT(m_camera->getPosition(), FloatNear(prevPosition, 1.0e-2F));
 }
 
 TEST_F(MapCameraNavigatorTest, orbit_lookingStraightDown)
@@ -339,6 +355,40 @@ TEST_F(MapCameraNavigatorTest, scaleDistance_closerThanNearDistance)
     // Moving away brings it back to the near distance:
     navigator.scaleDistance(1.1F);
     EXPECT_THAT(m_camera->getPosition().y, FloatEq(1.0F));
+}
+
+TEST_F(MapCameraNavigatorTest, scaleDistance_lookingAboveHorizon)
+{
+    constexpr float GroundHeight = 50.0F;
+    constexpr float Near = 1.0F;
+    constexpr glm::vec3 TestPosition{0.0F, GroundHeight + 10.0F, 0.0F};
+    m_camera->setNear(Near);
+
+    // Moving away moves the camera down along its view direction. It stops above the ground:
+    MapCameraNavigator navigator(m_camera, {.groundHeight = GroundHeight});
+    for (const auto tilt : {120.0_fdeg, 180.0_fdeg})
+    {
+        const auto direction = createNorthDirection(tilt);
+        const auto expectedPosition = TestPosition - (10.0F - Near) / direction.y * direction;
+        m_camera->setPosition(TestPosition);
+        m_camera->setDirection(direction, std::cos(tilt) * North + std::sin(tilt) * WorldUp);
+
+        navigator.scaleDistance(2.0F);
+        EXPECT_THAT(m_camera->getPosition(), FloatNear(expectedPosition, 1.0e-3F)) << "tilt: " << tilt;
+        navigator.scaleDistance(2.0F);
+        EXPECT_THAT(m_camera->getPosition(), FloatNear(expectedPosition, 1.0e-3F)) << "tilt: " << tilt;
+    }
+
+    // A small step doesn't reach the ground, so it isn't limited:
+    m_camera->setPosition(TestPosition);
+    navigator.scaleDistance(1.05F);
+    EXPECT_THAT(m_camera->getPosition().y, FloatNear(TestPosition.y - 5.0F, 1.0e-3F));
+
+    // A camera that is already lower than the limit stays in place:
+    constexpr glm::vec3 LowPosition{0.0F, GroundHeight + 0.5F * Near, 0.0F};
+    m_camera->setPosition(LowPosition);
+    navigator.scaleDistance(2.0F);
+    EXPECT_THAT(m_camera->getPosition(), FloatNear(LowPosition, 1.0e-4F));
 }
 
 TEST_F(MapCameraNavigatorTest, scaleDistance_withInvalidFactor)

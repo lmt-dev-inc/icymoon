@@ -1,5 +1,6 @@
 #include <im3e/scene/map_camera_navigator.h>
 
+#include <im3e/utils/math_utils.h>
 #include <im3e/utils/ray.h>
 #include <im3e/utils/throw_utils.h>
 
@@ -7,7 +8,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 #include <optional>
 #include <stdexcept>
 #include <utility>
@@ -15,6 +15,14 @@
 using namespace im3e;
 
 namespace {
+
+/// Beyond this distance, the ground point is too far away to be a useful target. Using the height rather than a fixed
+/// distance adapts to the scale of the scene.
+constexpr float MaxTargetDistancePerHeight = 10.0F;
+
+/// Highest tilt, rounded down, at which the ground point is within MaxTargetDistancePerHeight: acos(1 / 10). At higher
+/// tilts, the target would move closer after each orbit, and above 90 degrees the camera would be below the ground.
+constexpr float HighestMaxTilt = 84.0_fdeg;
 
 /// Pose of a camera without roll, relative to the point it looks at.
 struct MapPose
@@ -28,8 +36,8 @@ struct MapPose
 auto validateConfig(MapCameraNavigatorConfig config) -> MapCameraNavigatorConfig
 {
     throwIfFalse<std::invalid_argument>(
-        config.minTilt >= 0.0F && config.minTilt <= config.maxTilt && config.maxTilt <= std::numbers::pi_v<float>,
-        "Map camera navigator requires an ordered tilt range within [0, pi]");
+        config.minTilt >= 0.0F && config.minTilt <= config.maxTilt && config.maxTilt <= HighestMaxTilt,
+        "Map camera navigator requires an ordered tilt range within [0, 84] degrees");
     return config;
 }
 
@@ -61,9 +69,6 @@ auto calculateMapPose(const ICamera& camera, const MapCameraNavigatorConfig& con
     const auto forward = orientation * glm::vec3{0.0F, 0.0F, -1.0F};
     const auto up = orientation * glm::vec3{0.0F, 1.0F, 0.0F};
 
-    // Reached at a tilt of about 84 degrees. Beyond it, the ground point is too far away to be a useful target. Using
-    // the height rather than a fixed distance adapts to the scale of the scene:
-    constexpr float MaxTargetDistancePerHeight = 10.0F;
     const auto maxDistance = MaxTargetDistancePerHeight * std::abs(position.y - config.groundHeight);
 
     const auto distanceOpt = calculateDistanceToGround(Ray{.origin = position, .direction = forward},
@@ -142,9 +147,17 @@ void MapCameraNavigator::scaleDistance(float factor)
     // that moving closer never moves it backwards:
     const auto near = m_camera->getNear();
     const auto minDistance = factor > 1.0F ? near : std::min(pose.distance, near);
-    const auto distance = std::max(pose.distance * factor, minDistance);
+    auto distance = std::max(pose.distance * factor, minDistance);
+
+    // Looking above the horizon, moving away moves the camera down. Stop at the near distance above the ground, or in
+    // place if the camera is already lower:
+    const auto forward = m_camera->getOrientation() * glm::vec3{0.0F, 0.0F, -1.0F};
+    const auto height = m_camera->getPosition().y - m_config.groundHeight;
+    if (forward.y > 0.0F && height >= 0.0F)
+    {
+        distance = std::min(distance, pose.distance + std::max(height - near, 0.0F) / forward.y);
+    }
 
     // Unlike applyMapPose(), this keeps the orientation as it is, including any roll:
-    const auto forward = m_camera->getOrientation() * glm::vec3{0.0F, 0.0F, -1.0F};
     m_camera->setPosition(pose.target - distance * forward);
 }

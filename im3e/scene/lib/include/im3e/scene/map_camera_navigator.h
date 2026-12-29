@@ -17,6 +17,7 @@ struct MapCameraNavigatorConfig
 
     /// Range of the tilt set by MapCameraNavigator::orbit(), in radians. The tilt is the angle between the direction
     /// the camera looks at and straight down: 0 looks straight down, and 90° looks at the horizon.
+    /// The highest maximum is 84°: beyond it, the ground point the camera looks at is too far away to be the target.
     float minTilt{0.0F};
     float maxTilt{70.0_fdeg};
 };
@@ -36,7 +37,7 @@ public:
     /// @param camera Camera to move. Its pose is left unchanged, even if its tilt is outside the range of the config.
     /// @param config Configuration of the navigator.
     /// @throws std::invalid_argument if camera is null.
-    /// @throws std::invalid_argument if the tilt range isn't ordered and within [0°, 180°].
+    /// @throws std::invalid_argument if the tilt range isn't ordered and within [0°, 84°].
     explicit MapCameraNavigator(std::shared_ptr<ICamera> camera, MapCameraNavigatorConfig config = {});
 
     /// @brief Moves the camera horizontally, so that the ground point seen at ndcFrom is then seen at ndcTo.
@@ -59,6 +60,9 @@ public:
     /// @brief Moves the camera closer to its target, or farther from it.
     /// @details The orientation doesn't change. The new distance is at least the camera's near distance, so that the
     /// camera never reaches its target. A camera that is already closer than that stays in place when moving closer.
+    ///
+    /// When the camera looks above the horizon, moving farther also moves it down. It then stops at its near distance
+    /// above the ground, or stays in place if it is already lower.
     /// @param factor Factor applied to the distance to the target: less than 1 moves closer, greater than 1 farther.
     /// @throws std::invalid_argument if factor isn't greater than 0.
     void scaleDistance(float factor);
