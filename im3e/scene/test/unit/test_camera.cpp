@@ -199,7 +199,7 @@ TEST(CameraTest, createCameraRayFromNdc)
 
     const auto camera = createCamera();
     const auto ray = createCameraRayFromNdc(*camera, TestAspectRatio, glm::vec2{0.0F, 0.0F});
-    EXPECT_THAT(ray.origin, FloatNear(glm::vec3{0.0F, 0.0F, -camera->getNear()}, 1.0e-6F));
+    EXPECT_THAT(ray.origin, FloatEq(camera->getPosition()));
     EXPECT_THAT(ray.direction, FloatNear(glm::vec3{0.0F, 0.0F, -1.0F}, 1.0e-6F));
 }
 
@@ -215,8 +215,7 @@ TEST(CameraTest, createCameraRayFromNdc_aspectRatios)
         const glm::vec3 expectedDirection{tanHalfFovY * aspectRatio, tanHalfFovY, -1.0F};
 
         const auto ray = createCameraRayFromNdc(*camera, aspectRatio, NdcTopRight);
-        EXPECT_THAT(ray.origin, FloatNear(expectedDirection * camera->getNear(), 1.0e-6F))
-            << "aspect ratio " << aspectRatio;
+        EXPECT_THAT(ray.origin, FloatEq(camera->getPosition())) << "aspect ratio " << aspectRatio;
         EXPECT_THAT(ray.direction, FloatNear(glm::normalize(expectedDirection), 1.0e-6F))
             << "aspect ratio " << aspectRatio;
     }
@@ -233,16 +232,15 @@ TEST(CameraTest, createCameraRayFromNdc_withPose)
 
     const auto camera = createCamera();
     camera->setFovY(90.0_fdeg);
-    camera->setNear(1.0F);
     camera->setPosition(TestPosition);
     camera->setDirection(TestDirection, TestUp);
 
-    // With a 90 degrees field of view and a near distance of 1, the top of the near plane is 1 above its center:
-    const auto expectedOffset = TestDirection + TestAspectRatio * ExpectedRight + TestUp;
+    // With a 90 degrees field of view, the top of the view is 1 above its center at a distance of 1:
+    const auto expectedDirection = glm::normalize(TestDirection + TestAspectRatio * ExpectedRight + TestUp);
 
     const auto ray = createCameraRayFromNdc(*camera, TestAspectRatio, NdcTopRight);
-    EXPECT_THAT(ray.origin, FloatNear(TestPosition + expectedOffset, 1.0e-5F));
-    EXPECT_THAT(ray.direction, FloatNear(glm::normalize(expectedOffset), 1.0e-6F));
+    EXPECT_THAT(ray.origin, FloatEq(TestPosition));
+    EXPECT_THAT(ray.direction, FloatNear(expectedDirection, 1.0e-6F));
 }
 
 TEST(CameraTest, createCameraRayFromNdc_farFromWorldOrigin)
