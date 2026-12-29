@@ -135,25 +135,67 @@ TEST_F(MapCameraNavigatorTest, pan_atNearDistance)
     }
 }
 
+TEST_F(MapCameraNavigatorTest, pan_nearHorizon)
+{
+    constexpr float Height = 10.0F;
+    constexpr glm::vec3 TestPosition{0.0F, Height, 0.0F};
+    constexpr glm::vec2 NdcGround{0.0F, 0.5F};
+    constexpr float MaxDistance = 10.0F * Height;
+    m_camera->setPosition(TestPosition);  // looks at the horizon
+    const auto groundDistance = -findGroundPoint(*m_camera, NdcGround, 0.0F).z;
+    ASSERT_THAT(groundDistance, Lt(MaxDistance));
+
+    // The ground just below the horizon is much farther than the maximum, and the sky and the horizon have no ground:
+    MapCameraNavigator navigator(m_camera);
+    for (const auto ndcY : {0.01F, 0.002F, 0.0F, -0.5F})
+    {
+        m_camera->setPosition(TestPosition);
+        navigator.pan(AspectRatio, glm::vec2{0.0F, ndcY}, NdcGround);
+        const auto expectedPosition = TestPosition + (MaxDistance - groundDistance) * North;
+        EXPECT_THAT(m_camera->getPosition(), FloatNear(expectedPosition, 1.0e-3F)) << "NDC y: " << ndcY;
+    }
+
+    // Dragging the sky to the right moves the camera to the left:
+    m_camera->setPosition(TestPosition);
+    navigator.pan(AspectRatio, glm::vec2{0.0F, -0.5F}, glm::vec2{0.5F, -0.5F});
+    EXPECT_THAT(m_camera->getPosition().x, Lt(-1.0F));
+    EXPECT_THAT(m_camera->getPosition().y, Eq(Height));
+}
+
+TEST_F(MapCameraNavigatorTest, pan_backFromSky)
+{
+    constexpr glm::vec2 NdcStart{0.0F, 0.2F};
+    constexpr glm::vec2 NdcSky{0.3F, -0.9F};
+    constexpr glm::vec2 NdcEnd{0.6F, 0.4F};
+    lookAt(glm::vec3{0.0F, 0.0F, 0.0F}, 100.0F, 70.0_fdeg);
+    const auto draggedPoint = findGroundPoint(*m_camera, NdcStart, 0.0F);
+
+    // The dragged point is under the cursor again when the cursor comes back to the ground:
+    MapCameraNavigator navigator(m_camera);
+    navigator.pan(AspectRatio, NdcStart, NdcSky);
+    navigator.pan(AspectRatio, NdcSky, NdcEnd);
+    EXPECT_THAT(findGroundPoint(*m_camera, NdcEnd, 0.0F), FloatNear(draggedPoint, 1.0e-2F));
+}
+
 TEST_F(MapCameraNavigatorTest, pan_withoutGround)
 {
-    constexpr glm::vec3 TestPosition{0.0F, 10.0F, 0.0F};
-    constexpr glm::vec2 NdcSky{0.0F, -0.5F};
-    constexpr glm::vec2 NdcHorizon{0.0F, 0.0F};
+    constexpr glm::vec2 NdcCenter{0.0F, 0.0F};
     constexpr glm::vec2 NdcGround{0.0F, 0.5F};
-    m_camera->setPosition(TestPosition);
-
     MapCameraNavigator navigator(m_camera);
-    navigator.pan(AspectRatio, NdcSky, NdcGround);
-    navigator.pan(AspectRatio, NdcGround, NdcSky);
-    navigator.pan(AspectRatio, NdcHorizon, NdcGround);
-    EXPECT_THAT(m_camera->getPosition(), FloatEq(TestPosition));
 
     // Below the ground:
     constexpr glm::vec3 PositionBelowGround{0.0F, -10.0F, 0.0F};
     m_camera->setPosition(PositionBelowGround);
     navigator.pan(AspectRatio, NdcGround, glm::vec2{0.5F, 0.5F});
     EXPECT_THAT(m_camera->getPosition(), FloatEq(PositionBelowGround));
+
+    // Straight up, there is no horizontal direction to find the ground in:
+    constexpr glm::vec3 PositionAboveGround{0.0F, 10.0F, 0.0F};
+    m_camera->setPosition(PositionAboveGround);
+    m_camera->setDirection(WorldUp, North);
+    navigator.pan(AspectRatio, NdcCenter, NdcGround);
+    navigator.pan(AspectRatio, NdcGround, NdcCenter);
+    EXPECT_THAT(m_camera->getPosition(), FloatEq(PositionAboveGround));
 }
 
 TEST_F(MapCameraNavigatorTest, pan_withZeroAspectRatio)

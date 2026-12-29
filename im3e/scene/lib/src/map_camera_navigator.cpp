@@ -16,11 +16,11 @@ using namespace im3e;
 
 namespace {
 
-/// Beyond this distance, the ground point is too far away to be a useful target. Using the height rather than a fixed
-/// distance adapts to the scale of the scene.
-constexpr float MaxTargetDistancePerHeight = 10.0F;
+/// Beyond this distance, a ground point is too far away to be a useful target, or to be dragged. Using the height
+/// rather than a fixed distance adapts to the scale of the scene.
+constexpr float MaxGroundDistancePerHeight = 10.0F;
 
-/// Highest tilt, rounded down, at which the ground point is within MaxTargetDistancePerHeight: acos(1 / 10). At higher
+/// Highest tilt, rounded down, at which the ground point is within MaxGroundDistancePerHeight: acos(1 / 10). At higher
 /// tilts, the target would move closer after each orbit, and above 90 degrees the camera would be below the ground.
 constexpr float HighestMaxTilt = 84.0_fdeg;
 
@@ -69,7 +69,7 @@ auto calculateMapPose(const ICamera& camera, const MapCameraNavigatorConfig& con
     const auto forward = orientation * glm::vec3{0.0F, 0.0F, -1.0F};
     const auto up = orientation * glm::vec3{0.0F, 1.0F, 0.0F};
 
-    const auto maxDistance = MaxTargetDistancePerHeight * std::abs(position.y - config.groundHeight);
+    const auto maxDistance = MaxGroundDistancePerHeight * std::abs(position.y - config.groundHeight);
 
     const auto distanceOpt = calculateDistanceToGround(Ray{.origin = position, .direction = forward},
                                                        config.groundHeight);
@@ -105,22 +105,37 @@ MapCameraNavigator::MapCameraNavigator(std::shared_ptr<ICamera> camera, MapCamer
 
 void MapCameraNavigator::pan(float aspectRatio, const glm::vec2& ndcFrom, const glm::vec2& ndcTo)
 {
-    const auto findGroundPoint = [&](const glm::vec2& ndcPoint) -> std::optional<glm::vec2> {
+    // Returns the horizontal offset from the camera to the ground point:
+    const auto findGroundOffset = [&](const glm::vec2& ndcPoint) -> std::optional<glm::vec2> {
         const auto ray = createCameraRayFromNdc(*m_camera, aspectRatio, ndcPoint);
-
-        // Close to the horizon, a small mouse movement would move the camera very far:
-        constexpr float MinGrazing = 1.0e-3F;
-        const auto distance = calculateDistanceToGround(ray, m_config.groundHeight);
-        if (!distance || ray.direction.y > -MinGrazing)
+        const auto height = ray.origin.y - m_config.groundHeight;
+        if (height < 0.0F)
         {
             return std::nullopt;
         }
-        const auto point = ray.origin + *distance * ray.direction;
-        return glm::vec2{point.x, point.z};
+
+        const glm::vec2 horizontalDirection{ray.direction.x, ray.direction.z};
+        const auto horizontalLength = glm::length(horizontalDirection);
+        const auto maxDistance = MaxGroundDistancePerHeight * height;
+        const auto distance = calculateDistanceToGround(ray, m_config.groundHeight);
+        if (distance && *distance * horizontalLength <= maxDistance)
+        {
+            return *distance * horizontalDirection;
+        }
+
+        // Close to the horizon, a small mouse movement would move the camera very far. Use the point at the maximum
+        // distance in the same direction instead, also for the sky. Ignoring these positions would lose a part of the
+        // drag, and the dragged point wouldn't be under the cursor anymore when it comes back to the ground.
+        constexpr float MinHorizontalLength = 1.0e-3F;
+        if (horizontalLength < MinHorizontalLength)
+        {
+            return std::nullopt;  // straight up
+        }
+        return maxDistance / horizontalLength * horizontalDirection;
     };
 
-    const auto from = findGroundPoint(ndcFrom);
-    const auto to = findGroundPoint(ndcTo);
+    const auto from = findGroundOffset(ndcFrom);
+    const auto to = findGroundOffset(ndcTo);
     if (from && to)
     {
         // Only x and z change, so that rounding errors never make the height of the camera drift:

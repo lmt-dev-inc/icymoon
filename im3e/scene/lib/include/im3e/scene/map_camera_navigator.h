@@ -41,8 +41,15 @@ public:
     explicit MapCameraNavigator(std::shared_ptr<ICamera> camera, MapCameraNavigatorConfig config = {});
 
     /// @brief Moves the camera horizontally, so that the ground point seen at ndcFrom is then seen at ndcTo.
-    /// @details The orientation doesn't change. Nothing happens if the ground isn't visible at one of the positions,
-    /// or is seen there at a grazing angle. Ground closer than the near plane isn't rendered, but can still be dragged.
+    /// @details The orientation doesn't change. Ground closer than the near plane isn't rendered, but can still be
+    /// dragged.
+    ///
+    /// Ground points are limited to a horizontal distance of 10 times the height of the camera above the ground, as the
+    /// camera would move very far for a small drag close to the horizon. A position that shows farther ground or the
+    /// sky stands for the point at that distance in the same horizontal direction. Successive calls therefore keep the
+    /// dragged point under the cursor when it comes back from the sky.
+    ///
+    /// Nothing happens if the camera is below the ground, or if one of the positions is straight up.
     /// @param aspectRatio Aspect ratio of the view that the positions belong to: its width divided by its height.
     /// @param ndcFrom Start position in normalized device coordinates (NDC).
     /// @param ndcTo End position in NDC.
