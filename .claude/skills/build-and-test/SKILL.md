@@ -1,7 +1,7 @@
 ---
 name: build-and-test
 description: How to configure, build and run the tests of IcyMoon (C++/CMake/Conan) on Windows and Linux. Use when asked to build the project, compile a target, run unit or integration tests, or produce a coverage report, and to validate code changes.
-allowed-tools: PowerShell(.venv\Scripts\Activate.ps1), PowerShell(cmake --preset *), PowerShell(cmake --build --preset *), PowerShell(ctest --preset *), PowerShell(cmake --list-presets*), Bash(source .venv/bin/activate), Bash(cmake --preset *), Bash(cmake --build --preset *), Bash(ctest --preset *), Bash(cmake --list-presets*)
+allowed-tools: PowerShell(.venv\Scripts\Activate.ps1), PowerShell(cmake --preset *), PowerShell(cmake --build --preset win-clang-debug), PowerShell(ctest --preset win-clang-debug -LE display --output-on-failure --quiet --output-log build/win-clang-debug/ctest.log), PowerShell(cmake --list-presets*), Bash(source .venv/bin/activate), Bash(cmake --preset *), Bash(cmake --build --preset lnx-gcc-debug), Bash(ctest --preset lnx-gcc-debug -LE display --output-on-failure --quiet --output-log build/lnx-gcc-debug/ctest.log), Bash(cmake --list-presets*)
 ---
 
 # Build and test IcyMoon
@@ -51,7 +51,7 @@ Only when the default commands aren't enough, e.g. to debug one failing test, as
 ## Which tests to run
 
 - **By default, and always before reporting a code change as done:** build everything, then run all the tests that don't open a window, unit and integration, as CI does. The [default commands](#default-commands) do this.
-- **Never run tests labelled `display` without asking:** they open windows, which disrupts the user's work. This includes running `ctest` without `-LE display` or a filter that excludes them. When a change affects what they cover, say so and let the user run them. The user runs all the tests before creating a pull request.
+- **Never run tests labelled `display` without asking:** they open windows, which disrupts the user's work. This includes running `ctest` without `-LE display` or a filter that excludes them. When a change affects what they cover, say so and let the user run them. For this reason, only the exact default build and ctest commands are pre-approved: don't add a `ctest` or `cmake --build` wildcard to the permission rules, as `cmake --build` can also run all the tests with `--target test`. The user runs all the tests before creating a pull request.
 
 ## Troubleshooting
 
