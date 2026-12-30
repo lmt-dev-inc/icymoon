@@ -8,16 +8,16 @@
       "PowerShell(.venv\\\\Scripts\\\\Activate.ps1; cmake --list-presets)",
       "PowerShell(.venv\\\\Scripts\\\\Activate.ps1; cmake --preset win-clang-debug)",
       "PowerShell(.venv\\\\Scripts\\\\Activate.ps1; cmake --build --preset win-clang-debug)",
-      "PowerShell(.venv\\\\Scripts\\\\Activate.ps1; ctest --preset win-clang-debug -LE display --output-on-failure --quiet --output-log build/win-clang-debug/ctest.log)",
+      "PowerShell(.venv\\\\Scripts\\\\Activate.ps1; ctest --preset win-clang-debug -LE display --no-tests=error --output-on-failure --quiet --output-log build/win-clang-debug/ctest.log)",
       "Bash(source .venv/bin/activate)",
       "Bash(cmake --preset *)",
       "Bash(cmake --build --preset lnx-gcc-debug)",
-      "Bash(ctest --preset lnx-gcc-debug -LE display --output-on-failure --quiet --output-log build/lnx-gcc-debug/ctest.log)",
+      "Bash(ctest --preset lnx-gcc-debug -LE display --no-tests=error --output-on-failure --quiet --output-log build/lnx-gcc-debug/ctest.log)",
       "Bash(cmake --list-presets)",
       "Bash(source .venv/bin/activate && cmake --list-presets)",
       "Bash(source .venv/bin/activate && cmake --preset lnx-gcc-debug)",
       "Bash(source .venv/bin/activate && cmake --build --preset lnx-gcc-debug)",
-      "Bash(source .venv/bin/activate && ctest --preset lnx-gcc-debug -LE display --output-on-failure --quiet --output-log build/lnx-gcc-debug/ctest.log)"
+      "Bash(source .venv/bin/activate && ctest --preset lnx-gcc-debug -LE display --no-tests=error --output-on-failure --quiet --output-log build/lnx-gcc-debug/ctest.log)"
     ]
   }
 }
