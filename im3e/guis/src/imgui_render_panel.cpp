@@ -5,8 +5,10 @@
 
 #include <imgui.h>
 #include <imgui_impl_vulkan.h>
+#include <glm/glm.hpp>
 
 #include <array>
+#include <cstdint>
 
 using namespace im3e;
 
@@ -108,7 +110,7 @@ auto createKeyModifiersFromIo(const ImGuiIO& rIo)
     return keyModifiers;
 }
 
-void dispatchEvents(ImGuiIO& rIo, IGuiEventListener& rEventListener)
+void dispatchEvents(ImGuiIO& rIo, const ImVec2& imViewportSize, IGuiEventListener& rEventListener)
 {
     if (ImGui::IsItemHovered() && rIo.MouseWheel)
     {
@@ -118,11 +120,12 @@ void dispatchEvents(ImGuiIO& rIo, IGuiEventListener& rEventListener)
     if (ImGui::IsItemActive() && (rIo.MouseDelta.x || rIo.MouseDelta.y))
     {
         const auto imViewportPos = ImGui::GetItemRectMin();
-        const auto imViewportSize = ImGui::GetItemRectSize();
         rEventListener.onMouseMove(IGuiEventListener::MouseMoveEvent{
             .ndcPrevPosition = convertPosFromPixelsToNdc(rIo.MousePosPrev, imViewportPos, imViewportSize),
             .ndcCurrPosition = convertPosFromPixelsToNdc(rIo.MousePos, imViewportPos, imViewportSize),
             .ndcOffset = convertVecFromPixelsToNdc(rIo.MouseDelta, imViewportSize),
+            .viewportSize = glm::uvec2{static_cast<uint32_t>(imViewportSize.x),
+                                       static_cast<uint32_t>(imViewportSize.y)},
             .mouseButtons = createMouseButtonsFromIo(rIo),
             .keyModifiers = createKeyModifiersFromIo(rIo),
         });
@@ -181,7 +184,7 @@ void ImguiRenderPanel::draw(const ICommandBuffer& rCommandBuffer)
 
     if (m_pEventListener)
     {
-        dispatchEvents(ImGui::GetIO(), *m_pEventListener);
+        dispatchEvents(ImGui::GetIO(), imViewportSize, *m_pEventListener);
     }
 }
 

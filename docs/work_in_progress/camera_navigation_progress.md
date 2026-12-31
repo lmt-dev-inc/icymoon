@@ -5,17 +5,14 @@ Tracks the work on milestone 5 of the [Vulkan Renderer Plan](vulkan_renderer_pla
 ## Done
 
 - [x] **Rays through NDC positions** (#169): `createRayFromNdc` in `im3e_utils`, and `createCameraRayFromNdc` in [camera.h](../../im3e/scene/lib/include/im3e/scene/camera.h).
+- [x] **Map navigation** (#170): `MapCameraNavigator` in `im3e_scene`, in [map_camera_navigator.h](../../im3e/scene/lib/include/im3e/scene/map_camera_navigator.h), with `pan`, `orbit` and `scaleDistance`.
 
-## Current branch: map navigation (#170)
+## Current branch: viewport size in mouse events (#171)
 
-- [x] Add `MapCameraNavigator` to `im3e_scene`, in [map_camera_navigator.h](../../im3e/scene/lib/include/im3e/scene/map_camera_navigator.h), with `pan`, `orbit` and `scaleDistance`.
-- [x] Test it with a real camera, in `test_map_camera_navigator.cpp`.
-- [x] Update the plan.
+- [x] Add it to `IGuiEventListener::MouseMoveEvent`, set by `ImguiRenderPanel`, so that listeners can compute the aspect ratio that `MapCameraNavigator::pan` needs. `AnariMapCamera` ignores it.
 
 ## Next stories
 
-- [ ] **Viewport size in mouse events.** Independent.
-  - Add it to `IGuiEventListener::MouseMoveEvent`, set by `ImguiRenderPanel`, so that listeners can compute the aspect ratio that `MapCameraNavigator::pan` needs. `AnariMapCamera` ignores it.
 - [ ] **Map camera controls**, in `im3e_guis`, used by the viewer. Depends on the navigator and the viewport size.
   - An `IGuiEventListener` with the bindings of [AnariMapCamera](../../im3e/anari/src/anari_map_camera.cpp), which moves the camera with a `MapCameraNavigator`, and its settings as properties.
   - The tilt range is one of these settings, but the configuration of the navigator can't change after its construction yet.
