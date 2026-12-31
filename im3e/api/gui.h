@@ -87,6 +87,9 @@ public:
         glm::vec2 ndcPrevPosition;
         glm::vec2 ndcCurrPosition;
         glm::vec2 ndcOffset;
+
+        glm::uvec2 viewportSize;
+
         MouseButtons mouseButtons;
         KeyModifiers keyModifiers;
     };
