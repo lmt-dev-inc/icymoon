@@ -1,4 +1,5 @@
 #include <im3e/guis/guis.h>
+#include <im3e/guis/map_camera_controls.h>
 #include <im3e/property/property_group.h>
 #include <im3e/render/vulkan/vulkan_render_engine.h>
 #include <im3e/scene/camera.h>
@@ -110,6 +111,7 @@ auto main(int argc, char* argv[]) -> int
         auto camera = createCamera();
         camera->setPosition(glm::vec3{0.0F, 2.0F, 0.0F});
         camera->setDirection(glm::vec3{0.0F, -1.0F, 0.0F}, glm::vec3{0.0F, 0.0F, -1.0F});
+        auto cameraControls = std::make_shared<MapCameraControls>(camera);
 
         auto scene = createScene("World");
 
@@ -120,7 +122,7 @@ auto main(int argc, char* argv[]) -> int
 
         auto ground = scene->createPlane("Ground");
         ground->setColor(Color::Blue);
-        ground->setSize(glm::vec2{4.0F, 1.0F});
+        ground->setSize(glm::vec2{400.0F, 100.0F});
 
         auto tiltedPlane2 = scene->createPlane("Tilted 2");
         tiltedPlane2->setColor(Color::Green);
@@ -137,7 +139,7 @@ auto main(int argc, char* argv[]) -> int
                 .name = "Properties",
                 .description = "Properties of the viewer",
             },
-            {camera->getProperties(), scene->getProperties()},
+            {camera->getProperties(), cameraControls->getProperties(), scene->getProperties()},
         };
 
         // Main Window
@@ -145,7 +147,7 @@ auto main(int argc, char* argv[]) -> int
             auto guiWorkspace = createImguiWorkspace("Workspace");
             guiWorkspace->addPanel(IGuiWorkspace::Location::Left, createImguiPropertyPanel(properties.getAccessor()));
             guiWorkspace->addPanel(IGuiWorkspace::Location::Center,
-                                   createImguiRenderPanel("Renderer", std::move(renderPipeline)));
+                                   createImguiRenderPanel("Renderer", std::move(renderPipeline), cameraControls));
             guiWorkspace->addPanel(IGuiWorkspace::Location::Bottom,
                                    createImguiStatsPanel("Stats", device->getStatsProvider()));
             app->createWindow(WindowConfig{}, guiWorkspace);
