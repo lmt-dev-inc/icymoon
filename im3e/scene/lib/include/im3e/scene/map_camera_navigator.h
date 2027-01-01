@@ -68,6 +68,10 @@ public:
     /// @details The orientation doesn't change. The new distance is at least the camera's near distance, so that the
     /// camera never reaches its target. A camera that is already closer than that stays in place when moving closer.
     ///
+    /// Moving farther stops at half the camera's far distance, so that the target stays visible. A camera that is
+    /// already farther than that stays in place when moving farther. If the near distance is greater than half the far
+    /// distance, the near distance is used for both limits.
+    ///
     /// When the camera looks above the horizon, moving farther also moves it down. It then stops at its near distance
     /// above the ground, or stays in place if it is already lower.
     /// @param factor Factor applied to the distance to the target: less than 1 moves closer, greater than 1 farther.

@@ -24,6 +24,10 @@ constexpr float MaxGroundDistancePerHeight = 10.0F;
 /// tilts, the target would move closer after each orbit, and above 90 degrees the camera would be below the ground.
 constexpr float HighestMaxTilt = 84.0_fdeg;
 
+/// Part of the camera's far distance at which moving away from the target stops. At the far distance itself, the target
+/// would be on the far plane, and the ground behind it wouldn't be rendered.
+constexpr float MaxDistancePerFar = 0.5F;
+
 /// Pose of a camera without roll, relative to the point it looks at.
 struct MapPose
 {
@@ -162,7 +166,12 @@ void MapCameraNavigator::scaleDistance(float factor)
     // that moving closer never moves it backwards:
     const auto near = m_camera->getNear();
     const auto minDistance = factor > 1.0F ? near : std::min(pose.distance, near);
-    auto distance = std::max(pose.distance * factor, minDistance);
+
+    // The camera can also already be beyond its maximum distance. It then stays in place when moving away, and moves
+    // closer without jumping to the maximum. The minimum distance is applied last, as it can be the greater one when
+    // the near and far distances are close to each other:
+    const auto maxDistance = std::max(pose.distance, MaxDistancePerFar * m_camera->getFar());
+    auto distance = std::max(std::min(pose.distance * factor, maxDistance), minDistance);
 
     // Looking above the horizon, moving away moves the camera down. Stop at the near distance above the ground, or in
     // place if the camera is already lower:

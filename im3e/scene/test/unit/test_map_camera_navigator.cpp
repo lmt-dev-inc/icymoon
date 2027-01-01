@@ -399,6 +399,65 @@ TEST_F(MapCameraNavigatorTest, scaleDistance_closerThanNearDistance)
     EXPECT_THAT(m_camera->getPosition().y, FloatEq(1.0F));
 }
 
+TEST_F(MapCameraNavigatorTest, scaleDistance_staysAtHalfFarDistance)
+{
+    constexpr glm::vec3 Target{100.0F, 20.0F, 200.0F};
+    constexpr float Far = 1000.0F;
+    lookAt(Target, 10.0F, 30.0_fdeg);
+    m_camera->setFar(Far);
+    const auto forward = getForward(*m_camera);
+
+    // Without a limit, the position would overflow after this many steps:
+    MapCameraNavigator navigator(m_camera, {.groundHeight = Target.y});
+    for (auto i = 0U; i < 200U; ++i)
+    {
+        navigator.scaleDistance(2.0F);
+    }
+    EXPECT_THAT(m_camera->getPosition(), FloatNear(Target - 0.5F * Far * forward, 1.0e-1F));
+
+    // The camera can still move closer:
+    navigator.scaleDistance(0.5F);
+    EXPECT_THAT(m_camera->getPosition(), FloatNear(Target - 0.25F * Far * forward, 1.0e-1F));
+}
+
+TEST_F(MapCameraNavigatorTest, scaleDistance_fartherThanHalfFarDistance)
+{
+    lookAt(glm::vec3{0.0F, 0.0F, 0.0F}, 800.0F, 0.0F);
+    m_camera->setFar(1000.0F);
+
+    // Moving farther never moves the camera closer:
+    MapCameraNavigator navigator(m_camera);
+    navigator.scaleDistance(2.0F);
+    EXPECT_THAT(m_camera->getPosition().y, FloatEq(800.0F));
+
+    // Moving closer doesn't jump to the limit:
+    navigator.scaleDistance(0.9F);
+    EXPECT_THAT(m_camera->getPosition().y, FloatEq(720.0F));
+}
+
+TEST_F(MapCameraNavigatorTest, scaleDistance_withNearGreaterThanHalfFarDistance)
+{
+    lookAt(glm::vec3{0.0F, 0.0F, 0.0F}, 10.0F, 0.0F);
+    m_camera->setFar(1000.0F);
+    m_camera->setNear(800.0F);
+
+    MapCameraNavigator navigator(m_camera);
+
+    // Because the camera is currently closer (distance = 10) then the near distance (near = 800), scaling up the
+    // distance automatically snaps the camera to near distance i.e. distance = 800, even though half far distance is
+    // lower at 500:
+    navigator.scaleDistance(2.0F);
+    EXPECT_THAT(m_camera->getPosition().y, FloatEq(800.0F));
+
+    // It then stays there, as it's already beyond half the far distance:
+    navigator.scaleDistance(2.0F);
+    EXPECT_THAT(m_camera->getPosition().y, FloatEq(800.0F));
+
+    // Moving closer doesn't go back to half the far distance, as the camera is already at its near distance:
+    navigator.scaleDistance(0.5F);
+    EXPECT_THAT(m_camera->getPosition().y, FloatEq(800.0F));
+}
+
 TEST_F(MapCameraNavigatorTest, scaleDistance_lookingAboveHorizon)
 {
     constexpr float GroundHeight = 50.0F;
