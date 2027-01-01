@@ -1,5 +1,6 @@
 add_library(im3e_guis STATIC
     guis.h
+    map_camera_controls.h
     src/glfw_window.cpp
     src/glfw_window.h
     src/glfw_window_application.cpp
@@ -22,6 +23,7 @@ add_library(im3e_guis STATIC
     src/imgui_vulkan_backend.h
     src/imgui_workspace.cpp
     src/imgui_workspace.h
+    src/map_camera_controls.cpp
     src/presenter.cpp
     src/presenter.h
 )
@@ -38,6 +40,7 @@ target_link_libraries(im3e_guis
   PUBLIC
     im3e_api
     im3e_property
+    im3e_scene
     im3e_utils
     im3e_vulkan
     glm::glm
